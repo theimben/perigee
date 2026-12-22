@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Perigee online</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box;margin:0}body{min-height:100vh;background:#ff3d12;color:#0b0b0d;font:500 18px/1.45 system-ui,sans-serif;padding:32px 24px;display:flex;flex-direction:column;gap:22px;max-width:560px}
+h1{font-size:min(19vw,104px);font-weight:900;letter-spacing:-.06em;line-height:.9}
+#room{font-size:22px;font-weight:700}#room b{display:block;font-size:56px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+a{display:block;padding:16px 18px;font-weight:800;font-size:20px;color:#0b0b0d;background:#f5f1e8;text-decoration:none}a.m{background:#0b0b0d;color:#f5f1e8}a:focus-visible{outline:4px solid #fff}
+nav{display:grid;gap:10px}[hidden]{display:none}
+</style></head><body>
+<h1>Perigee</h1>
+<p id="room" hidden>You’re invited to room <b></b></p>
+<p id="lede">Anti-gravity racing for up to eight people, on Android or in a browser.</p>
+<nav><a class="m" id="open" href="#">Open in the app</a><a href="/Perigee.apk">Get the Android app</a><a id="play" href="/play">Play in this browser</a></nav>
+<p>New to it? Get the app, open the download to install it, then come back here and tap Open in the app.</p>
+<script>
+var c=new URLSearchParams(location.search).get('c');if(!/^\d{6}$/.test(c||''))c='';
+var q='s='+encodeURIComponent(location.host)+(c?'&c='+c:'');
+document.getElementById('open').href='intent://join?'+q+'#Intent;scheme=perigee;package=com.perigee.racer;end';
+if(!/Android/.test(navigator.userAgent))document.getElementById('open').hidden=true;
+if(c){document.querySelector('#room b').textContent=c.slice(0,3)+' '+c.slice(3);document.getElementById('room').hidden=false;document.getElementById('play').href='/play?c='+c}
+</script></body></html>
