@@ -9,13 +9,13 @@ nav{display:grid;gap:10px}[hidden]{display:none}
 </style></head><body>
 <h1>Perigee</h1>
 <p id="room" hidden>You’re invited to room <b></b></p>
-<p id="lede">Anti-gravity racing for up to eight people, on Android or in a browser.</p>
+<p id="lede">Anti-gravity canyon racing for up to eight people, on Android or in a browser.</p>
 <nav><a class="m" id="open" href="#">Open in the app</a><a href="/Perigee.apk">Get the Android app</a><a id="play" href="/play">Play in this browser</a></nav>
-<p>New to it? Get the app, open the download to install it, then come back here and tap Open in the app.</p>
+<p>New to it? Get the app, open the download to install it, then tap Online to see races to join.</p>
 <script>
 var c=new URLSearchParams(location.search).get('c');if(!/^\d{6}$/.test(c||''))c='';
-var q='s='+encodeURIComponent(location.host)+(c?'&c='+c:'');
-document.getElementById('open').href='intent://join?'+q+'#Intent;scheme=perigee;package=com.perigee.racer;end';
+document.getElementById('open').href='intent://join'+(c?'?c='+c:'')+'#Intent;scheme=perigee;package=com.perigee.racer;end';
 if(!/Android/.test(navigator.userAgent))document.getElementById('open').hidden=true;
 if(c){document.querySelector('#room b').textContent=c.slice(0,3)+' '+c.slice(3);document.getElementById('room').hidden=false;document.getElementById('play').href='/play?c='+c}
-</script></body></html>
+</script>
+<p style="font-size:15px">Rock, sand and ice textures: <a style="display:inline;padding:0;background:none;font-size:15px;text-decoration:underline" href="https://polyhaven.com">Poly Haven</a>, free for any use (CC0).</p></body></html>
