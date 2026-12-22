@@ -1,21 +1,5 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Perigee online</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<style>
-*{box-sizing:border-box;margin:0}body{min-height:100vh;background:#ff3d12;color:#0b0b0d;font:500 18px/1.45 system-ui,sans-serif;padding:32px 24px;display:flex;flex-direction:column;gap:22px;max-width:560px}
-h1{font-size:min(19vw,104px);font-weight:900;letter-spacing:-.06em;line-height:.9}
-#room{font-size:22px;font-weight:700}#room b{display:block;font-size:56px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
-a{display:block;padding:16px 18px;font-weight:800;font-size:20px;color:#0b0b0d;background:#f5f1e8;text-decoration:none}a.m{background:#0b0b0d;color:#f5f1e8}a:focus-visible{outline:4px solid #fff}
-nav{display:grid;gap:10px}[hidden]{display:none}
-</style></head><body>
-<h1>Perigee</h1>
-<p id="room" hidden>You’re invited to room <b></b></p>
-<p id="lede">Anti-gravity canyon racing for up to eight people, on Android or in a browser.</p>
-<nav><a class="m" id="open" href="#">Open in the app</a><a href="/Perigee.apk">Get the Android app</a><a id="play" href="/play">Play in this browser</a></nav>
-<p>New to it? Get the app, open the download to install it, then tap Online to see races to join.</p>
-<script>
-var c=new URLSearchParams(location.search).get('c');if(!/^\d{6}$/.test(c||''))c='';
-document.getElementById('open').href='intent://join'+(c?'?c='+c:'')+'#Intent;scheme=perigee;package=com.perigee.racer;end';
-if(!/Android/.test(navigator.userAgent))document.getElementById('open').hidden=true;
-if(c){document.querySelector('#room b').textContent=c.slice(0,3)+' '+c.slice(3);document.getElementById('room').hidden=false;document.getElementById('play').href='/play?c='+c}
-</script>
-<p style="font-size:15px">Rock, sand and ice textures: <a style="display:inline;padding:0;background:none;font-size:15px;text-decoration:underline" href="https://polyhaven.com">Poly Haven</a>, free for any use (CC0). <a style="display:inline;padding:0;background:none;font-size:15px;text-decoration:underline" href="/privacy">Privacy</a> and <a style="display:inline;padding:0;background:none;font-size:15px;text-decoration:underline" href="/terms">terms</a>.</p></body></html>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Perigee, anti-gravity canyon racing</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Race anti-gravity ships through planet canyons, on Android or in your browser. Up to eight people online."><meta property="og:title" content="Perigee"><meta property="og:description" content="Anti-gravity canyon racing for up to eight people."><meta property="og:image" content="https://perigee.benshelock.workers.dev/s/hero.jpg"><link rel="icon" href="/s/icon.png"><link rel="stylesheet" href="/s/site.css?mxzanj0d"><script type="module" src="/s/home.js?mxzanj0d"></script></head><body class="home"><header></header>
+<main><section class="top"><img src="/s/hero.jpg" alt="A racing ship with glowing engines flying through a red canyon" width="1600" height="900"><div class="in"><h1>Perigee</h1><p id="room" hidden>You’re invited to room <b></b></p><p id="lede">Anti-gravity racing through planet canyons, for up to eight people. Free, on Android or in your browser.</p><div class="acts"><a class="btn go" id="play" href="/play">Play in this browser</a><a class="btn" id="open" href="#" hidden>Open in the app</a><a class="btn" href="/Perigee.apk">Get the Android app</a></div></div></section>
+<section class="cut"><div id="live" hidden><h2></h2><ul></ul></div><div id="join"><h2>Make it yours</h2><p>With a free account you can build your own pilot and ship, keep your stats, and set track records. No email needed.</p><div class="acts"><a class="btn" href="/account#new">Create an account</a><a class="btn alt" href="/leaderboards">See the records</a></div></div>
+<div><h2>First time on Android?</h2><p>Tap “Get the Android app”, open the download, and allow the install when your phone asks. Tilt to steer, or connect an Xbox controller.</p></div></section></main>
+<footer><a href="/">Get the game</a><a href="/leaderboards">Records</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/delete">Delete my account</a></footer><p class="credit">Rock, sand and ice textures: <a href="https://polyhaven.com">Poly Haven</a> (CC0).</p></body></html>

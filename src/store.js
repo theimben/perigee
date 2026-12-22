@@ -1,0 +1,186 @@
+import { DurableObject } from 'cloudflare:workers';
+import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
+import { clean, sha } from './text.js';
+import { readShip, readPilot, xpFor } from './shared/kit.js';
+import { cleanTrack, checkTrack, trialRun } from './shared/check.js';
+import { CIRCUITS, Track } from './shared/track.js';
+import { CLASSES } from './shared/sim.js';
+
+// Accounts, results and tracks live in one database object. Password hashing is slow on
+// purpose, so it runs in separate objects, one per username, and never holds up the rest.
+const DAY = 864e5, ROLE = ['Player', 'Track builder', 'Admin', 'Owner'], no = (error, status = 400) => ({ error, status });
+const int = (v, a, b, d = a) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, Math.round(+v))) : d);
+const rand = (n, abc = 'ABCDEFGHJKMNPQRSTVWXYZ23456789') => { let o = ''; while (o.length < n) for (const b of randomBytes(n * 2)) if (b < 256 - (256 % abc.length) && o.length < n) o += abc[b % abc.length]; return o; };
+// counts attempts in memory only, so no addresses are ever written down
+class Limits { constructor() { this.m = new Map(); } hit(k, max, ms, add = 1) { const now = Date.now(); let r = this.m.get(k); if (!r || now > r.end) { r = { n: 0, end: now + ms }; this.m.set(k, r); } r.n += add; if (this.m.size > 5000) for (const [q, v] of this.m) if (now > v.end) this.m.delete(q); return r.n <= max; } }
+
+const N = 32768, OPT = { N, r: 8, p: 3, maxmem: 80 * 1024 * 1024 };
+export class Hasher extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.lim = new Limits(); }
+  make(pass) { const salt = randomBytes(16); return `s1$${salt.toString('base64')}$${scryptSync(pass.normalize('NFKC'), salt, 32, OPT).toString('base64')}`; }
+  // wrong guesses are limited for each address, and for the account as a whole
+  check(pass, stored, ip) {
+    if (!this.lim.hit('ip:' + ip, 10, 15 * 60000, 0) || !this.lim.hit('all', 80, 15 * 60000, 0)) return 'wait';
+    const [v, salt, want] = String(stored || 's1$AAAAAAAAAAAAAAAAAAAAAA==$').split('$'), got = scryptSync(pass.normalize('NFKC'), Buffer.from(salt, 'base64'), 32, OPT), w = Buffer.from(want || '', 'base64');
+    if (v === 's1' && w.length === 32 && timingSafeEqual(got, w)) return 'ok';
+    this.lim.hit('ip:' + ip, 10, 15 * 60000); this.lim.hit('all', 80, 15 * 60000); return 'no';
+  }
+}
+
+const U = 'id,uname,name,role,status,why,ship,pilot,created,seen,tmp,races,wins,podiums,tds,wrecks,dist,secs,online,xp';
+export class Store extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env); this.sql = ctx.storage.sql; this.lim = new Limits(); this.len = {};
+    ctx.blockConcurrencyWhile(async () => {
+      this.sql.exec(`
+        CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT, uname TEXT, lname TEXT UNIQUE, hash TEXT, rec TEXT, name TEXT, role INTEGER DEFAULT 0, status INTEGER DEFAULT 0, why TEXT DEFAULT '', ship TEXT DEFAULT '', pilot TEXT DEFAULT '', created INTEGER, seen INTEGER, tmp INTEGER DEFAULT 0,
+          races INTEGER DEFAULT 0, wins INTEGER DEFAULT 0, podiums INTEGER DEFAULT 0, tds INTEGER DEFAULT 0, wrecks INTEGER DEFAULT 0, dist INTEGER DEFAULT 0, secs INTEGER DEFAULT 0, online INTEGER DEFAULT 0, xp INTEGER DEFAULT 0);
+        CREATE INDEX IF NOT EXISTS u_xp ON users(xp);
+        CREATE TABLE IF NOT EXISTS sessions(h TEXT PRIMARY KEY, uid INTEGER, app INTEGER, created INTEGER, seen INTEGER, exp INTEGER); CREATE INDEX IF NOT EXISTS s_uid ON sessions(uid);
+        CREATE TABLE IF NOT EXISTS links(h TEXT PRIMARY KEY, uid INTEGER, exp INTEGER);
+        CREATE TABLE IF NOT EXISTS results(id TEXT PRIMARY KEY, uid INTEGER, at INTEGER, track TEXT, tname TEXT, cls INTEGER, mode TEXT, pos INTEGER, n INTEGER, ms INTEGER, best INTEGER, tds INTEGER, wrecks INTEGER, xp INTEGER);
+        CREATE INDEX IF NOT EXISTS r_uid ON results(uid, at); CREATE INDEX IF NOT EXISTS r_at ON results(at);
+        CREATE TABLE IF NOT EXISTS bests(track TEXT, cls INTEGER, uid INTEGER, ms INTEGER, ship TEXT, at INTEGER, PRIMARY KEY(track, cls, uid)); CREATE INDEX IF NOT EXISTS b_ms ON bests(track, cls, ms); CREATE INDEX IF NOT EXISTS b_uid ON bests(uid);
+        CREATE TABLE IF NOT EXISTS tracks(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, uid INTEGER, def TEXT, live TEXT, lname TEXT, ver INTEGER DEFAULT 0, len INTEGER DEFAULT 0, updated INTEGER, published INTEGER, rev INTEGER DEFAULT 1);
+        CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, uid INTEGER, who TEXT, what TEXT);
+        CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);`);
+      if (!(await ctx.storage.getAlarm())) await ctx.storage.setAlarm(Date.now() + DAY);
+    });
+  }
+  all(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
+  one(q, ...a) { return this.sql.exec(q, ...a).toArray()[0] || null; }
+  log(me, what) { this.sql.exec('INSERT INTO audit(at,uid,who,what) VALUES(?,?,?,?)', Date.now(), me.id, me.uname, what); }
+  async alarm() { const now = Date.now(); this.sql.exec('DELETE FROM sessions WHERE exp<?', now); this.sql.exec('DELETE FROM links WHERE exp<?', now); this.sql.exec('DELETE FROM audit WHERE at<?', now - 365 * DAY); await this.ctx.storage.setAlarm(now + DAY); }
+  limit(k, max, ms) { return this.lim.hit(k, max, ms); }
+
+  // ---- accounts
+  taken(l) { return !!this.one('SELECT 1 x FROM users WHERE lname=?', l); }
+  cred(l) { return this.one('SELECT id,hash,rec,status,why,role FROM users WHERE lname=?', l); }
+  credId(id) { return this.one('SELECT id,lname,hash,role FROM users WHERE id=?', id); }
+  async create({ uname, hash, name, ship, pilot, app }) {
+    const l = uname.toLowerCase(); if (this.taken(l)) return no('That username is taken.', 409);
+    const rec = rand(16), h = await sha('rec:' + rec), now = Date.now(); if (this.taken(l)) return no('That username is taken.', 409);
+    const id = this.one('INSERT INTO users(uname,lname,hash,rec,name,ship,pilot,created,seen) VALUES(?,?,?,?,?,?,?,?,?) RETURNING id', uname, l, hash, h, clean(name, 14, uname.slice(0, 14)), readShip(ship) ? ship : '', readPilot(pilot) ? pilot : '', now, now).id;
+    return { recovery: rec.replace(/(.{4})(?=.)/g, '$1-'), token: await this.session(id, app), user: this.me(id) };
+  }
+  async session(id, app) {
+    const token = randomBytes(32).toString('base64url'), h = await sha('ses:' + token), now = Date.now(); this.sql.exec('INSERT INTO sessions VALUES(?,?,?,?,?,?)', h, id, app ? 1 : 0, now, now, now + (app ? 365 : 60) * DAY);
+    this.sql.exec('DELETE FROM sessions WHERE uid=? AND h NOT IN (SELECT h FROM sessions WHERE uid=? ORDER BY seen DESC LIMIT 20)', id, id); return token;
+  }
+  async who(token) {
+    const h = await sha('ses:' + token), now = Date.now(), s = this.one('SELECT * FROM sessions WHERE h=? AND exp>?', h, now); if (!s) return null;
+    const u = this.one(`SELECT ${U} FROM users WHERE id=? AND status=0`, s.uid); if (!u) return null;
+    if (now - s.seen > DAY / 2) { this.sql.exec('UPDATE sessions SET seen=?,exp=? WHERE h=?', now, now + (s.app ? 365 : 60) * DAY, h); this.sql.exec('UPDATE users SET seen=? WHERE id=?', now, u.id); }
+    return { ...u, h };
+  }
+  out(h) { this.sql.exec('DELETE FROM sessions WHERE h=?', h); }
+  outAll(id, keep = '') { this.sql.exec('DELETE FROM sessions WHERE uid=? AND h<>?', id, keep); this.sql.exec('DELETE FROM links WHERE uid=?', id); }
+  async recCheck(id, code) { return code.length === 16 && !!this.one('SELECT 1 x FROM users WHERE id=? AND rec=?', id, await sha('rec:' + code)); }
+  async recovered(id, hash, code, app) { const rec = rand(16), h = await sha('rec:' + rec), was = await sha('rec:' + code); if (!this.one('UPDATE users SET hash=?,rec=?,tmp=0 WHERE id=? AND rec=? RETURNING id', hash, h, id, was)) return no('That recovery code has been used.', 403); this.outAll(id); return { recovery: rec.replace(/(.{4})(?=.)/g, '$1-'), token: await this.session(id, app), user: this.me(id) }; }
+  setPass(id, hash, keep) { this.sql.exec('UPDATE users SET hash=?,tmp=0 WHERE id=?', hash, id); this.outAll(id, keep); }
+  stats(u) { return { races: u.races, wins: u.wins, podiums: u.podiums, tds: u.tds, wrecks: u.wrecks, dist: u.dist, secs: u.secs, online: u.online, xp: u.xp, built: this.one('SELECT COUNT(*) n FROM tracks WHERE uid=? AND live IS NOT NULL', u.id).n, records: this.records(u.id) }; }
+  records(id) { return this.one('SELECT COUNT(*) n FROM bests b WHERE uid=? AND NOT EXISTS(SELECT 1 FROM bests c JOIN users x ON x.id=c.uid WHERE c.track=b.track AND c.cls=b.cls AND c.ms<b.ms AND x.status=0)', id).n; }
+  trackName(k) { const c = CIRCUITS.find(q => q.id === k); if (c) return c.name; const m = /^t(\d+)-/.exec(k), t = m && this.one('SELECT lname FROM tracks WHERE id=?', +m[1]); return (t && t.lname) || 'Retired track'; }
+  bests(id) { return this.all('SELECT track,cls,ms,at,(SELECT COUNT(*)+1 FROM bests c JOIN users x ON x.id=c.uid WHERE c.track=b.track AND c.cls=b.cls AND c.ms<b.ms AND x.status=0) rank FROM bests b WHERE uid=? ORDER BY track,cls LIMIT 60', id).map(b => ({ ...b, name: this.trackName(b.track) })); }
+  recent(id, n = 12) { return this.all('SELECT at,tname,cls,mode,pos,n,ms,best,tds,xp FROM results WHERE uid=? ORDER BY at DESC LIMIT ?', id, n); }
+  me(id) { const u = this.one(`SELECT ${U} FROM users WHERE id=?`, id); return u && { username: u.uname, name: u.name, role: u.role, ship: u.ship, pilot: u.pilot, created: u.created, tmp: u.tmp, stats: this.stats(u), bests: this.bests(id), recent: this.recent(id) }; }
+  edit(id, o) {
+    const u = this.one('SELECT uname,name FROM users WHERE id=?', id);
+    if (o.name !== undefined) { const v = clean(o.name, 14, ''); if (!v) return no('Choose a different pilot name.'); this.sql.exec('UPDATE users SET name=? WHERE id=?', v, id); }
+    if (o.ship !== undefined) { if (o.ship && !readShip(o.ship)) return no('That ship isn’t valid.'); this.sql.exec('UPDATE users SET ship=? WHERE id=?', o.ship || '', id); }
+    if (o.pilot !== undefined) { if (o.pilot && !readPilot(o.pilot)) return no('That pilot isn’t valid.'); this.sql.exec('UPDATE users SET pilot=? WHERE id=?', o.pilot || '', id); } void u;
+    return { user: this.me(id) };
+  }
+  remove(id) {
+    const u = this.one('SELECT uname FROM users WHERE id=?', id); if (!u) return; for (const t of ['sessions', 'links', 'results', 'bests']) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, id);
+    this.sql.exec('UPDATE tracks SET uid=0 WHERE uid=?', id); this.sql.exec("UPDATE audit SET who='Deleted account' WHERE uid=?", id); this.sql.exec("UPDATE audit SET what=replace(what,?,'a deleted account')", '“' + u.uname + '”'); this.sql.exec('DELETE FROM users WHERE id=?', id);
+  }
+
+  // ---- signing in on a second device with a short code
+  async link(id) { const c = rand(8); this.sql.exec('DELETE FROM links WHERE uid=?', id); this.sql.exec('INSERT INTO links VALUES(?,?,?)', await sha('lnk:' + c), id, Date.now() + 180000); return { code: c }; }
+  async linkLook(c, use, app) { const h = await sha('lnk:' + c), l = this.one('SELECT uid FROM links WHERE h=? AND exp>?', h, Date.now()), u = l && this.one('SELECT id,uname,name,pilot FROM users WHERE id=? AND status=0', l.uid); if (!u) return no('That code has run out. Get a new one.', 404); if (!use) return { username: u.uname, name: u.name, pilot: u.pilot }; this.sql.exec('DELETE FROM links WHERE h=?', h); return { token: await this.session(u.id, app), user: this.me(u.id) }; }
+
+  // ---- results
+  trackInfo(key) {
+    const c = CIRCUITS.find(q => q.id === key); if (c) return { name: c.name, laps: c.laps, len: this.len[key] || (this.len[key] = Math.round(new Track(c).length)) };
+    const m = /^t(\d{1,8})-(\d{1,6})$/.exec(key), t = m && this.one('SELECT live,lname,ver,len FROM tracks WHERE id=?', +m[1]); return t && t.live && t.ver === +m[2] ? { name: t.lname, laps: JSON.parse(t.live).laps, len: t.len } : null;
+  }
+  results(id, list) {
+    const ship = (this.one('SELECT ship FROM users WHERE id=?', id) || {}).ship || ''; let took = 0; const beat = [];
+    for (const r of list.slice(0, 40)) {
+      if (!r || !/^[0-9a-f-]{16,40}$/.test(r.id) || !['race', 'trial', 'online'].includes(r.mode) || this.one('SELECT 1 x FROM results WHERE id=?', r.id)) continue;
+      const t = this.trackInfo(String(r.track)), cls = int(r.cls, 0, 2); if (!t || !this.lim.hit('res:' + id, 90, 36e5)) continue;
+      const laps = r.mode === 'trial' ? 3 : t.laps, fast = t.len / (CLASSES[cls].v * 1.35) * 1000, o = { mode: r.mode, n: r.mode === 'trial' ? 1 : int(r.n, 1, 8), pos: 1, ms: int(r.ms, 0, 36e5, 0), best: int(r.best, 0, 36e5, 0), tds: r.mode === 'trial' ? 0 : int(r.tds, 0, 40), wrecks: int(r.wrecks, 0, 40) };
+      o.pos = int(r.pos, 1, o.n, o.n); if ((o.ms && o.ms < fast * laps) || (o.best && o.best < fast) || (o.ms && o.best * laps > o.ms + 50)) continue; // faster than any ship can go
+      const xp = o.ms ? xpFor(o) : 15, race = o.mode === 'trial' ? 0 : 1, win = race && o.ms && o.pos === 1 && o.n > 1 ? 1 : 0, at = int(r.at, Date.now() - 30 * DAY, Date.now(), Date.now());
+      this.sql.exec('INSERT INTO results VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)', r.id, id, at, r.track, t.name, cls, o.mode, o.pos, o.n, o.ms, o.best, o.tds, o.wrecks, xp);
+      this.sql.exec('UPDATE users SET races=races+?,wins=wins+?,podiums=podiums+?,tds=tds+?,wrecks=wrecks+?,dist=dist+?,secs=secs+?,online=online+?,xp=xp+? WHERE id=?', race, win, race && o.ms && o.pos <= 3 && o.n > 3 ? 1 : 0, o.tds, o.wrecks, o.ms ? t.len * laps : 0, Math.round(o.ms / 1000), o.mode === 'online' ? 1 : 0, xp, id);
+      if (o.best) { const b = this.one('SELECT ms FROM bests WHERE track=? AND cls=? AND uid=?', r.track, cls, id); if (!b || o.best < b.ms) { this.sql.exec('INSERT OR REPLACE INTO bests VALUES(?,?,?,?,?,?)', r.track, cls, id, o.best, ship, at); beat.push({ track: t.name, cls, ms: o.best, rank: this.rank(r.track, cls, o.best) }); } } took++;
+    }
+    if (took) this.sql.exec('DELETE FROM results WHERE uid=? AND id NOT IN (SELECT id FROM results WHERE uid=? ORDER BY at DESC LIMIT 300)', id, id);
+    const u = this.one('SELECT xp FROM users WHERE id=?', id); return { took, beat, xp: u ? u.xp : 0 };
+  }
+  rank(track, cls, ms) { return this.one('SELECT COUNT(*)+1 n FROM bests b JOIN users x ON x.id=b.uid WHERE track=? AND cls=? AND ms<? AND x.status=0', track, cls, ms).n; }
+  board(track, cls, id) {
+    const rows = this.all('SELECT x.uname username,x.name,x.pilot,b.ms,b.at FROM bests b JOIN users x ON x.id=b.uid WHERE track=? AND cls=? AND x.status=0 ORDER BY ms,b.at LIMIT 50', track, cls), m = id && this.one('SELECT ms FROM bests WHERE track=? AND cls=? AND uid=?', track, cls, id);
+    return { rows, mine: m ? { ms: m.ms, rank: this.rank(track, cls, m.ms) } : null };
+  }
+  top() { return { rows: this.all('SELECT uname username,name,pilot,xp,races,wins,tds FROM users WHERE status=0 AND xp>0 ORDER BY xp DESC LIMIT 50') }; }
+  pilot(l) { const u = this.one(`SELECT ${U} FROM users WHERE lname=? AND status=0`, l); return u ? { username: u.uname, name: u.name, ship: u.ship, pilot: u.pilot, created: u.created, stats: this.stats(u), bests: this.bests(u.id) } : no('No pilot with that name.', 404); }
+
+  // ---- tracks
+  pub(t) { const d = JSON.parse(t.live), by = t.by || 'Perigee'; return { ...d, id: `t${t.id}-${t.ver}`, tid: t.id, name: t.lname, by, len: t.len, custom: 1 }; }
+  tracks() { return this.all('SELECT t.id,t.live,t.lname,t.ver,t.len,x.name by FROM tracks t LEFT JOIN users x ON x.id=t.uid WHERE t.live IS NOT NULL ORDER BY t.published DESC LIMIT 60').map(t => this.pub(t)); }
+  track(key) { const m = /^t(\d{1,8})-(\d{1,6})$/.exec(key), t = m && this.one('SELECT t.id,t.live,t.lname,t.ver,t.len,x.name by FROM tracks t LEFT JOIN users x ON x.id=t.uid WHERE t.id=? AND t.live IS NOT NULL', +m[1]); return t && t.ver === +m[2] ? this.pub(t) : null; }
+  aTracks(me) { return { tracks: this.all('SELECT t.id,t.name,t.def,t.ver,t.len,t.updated,t.published,t.live IS NOT NULL live,t.live=t.def same,t.uid=? mine,x.uname by,(SELECT COUNT(*) FROM results r WHERE r.track=\'t\'||t.id||\'-\'||t.ver) plays FROM tracks t LEFT JOIN users x ON x.id=t.uid ORDER BY t.updated DESC LIMIT 200', me.id).map(t => { const d = JSON.parse(t.def); return { ...t, def: undefined, theme: d.theme, laps: d.laps, shape: d.points.map(p => [p.x, p.z]) }; }) }; }
+  aTrack(id) { const t = this.one('SELECT id,name,def,ver,rev,uid,live IS NOT NULL live,live=def same FROM tracks WHERE id=?', id); return t ? { ...t, def: JSON.parse(t.def) } : no('That track doesn’t exist.', 404); }
+  mayEdit(me, t) { return me.role >= 2 || t.uid === me.id; }
+  saveTrack(me, o) {
+    const def = cleanTrack(o.def), name = clean(o.name, 22, ''); if (!def) return no('This track needs between 6 and 60 points.'); if (!name) return no('Give the track a different name.'); const j = JSON.stringify(def), now = Date.now();
+    if (o.id) {
+      const t = this.one('SELECT id,uid,rev FROM tracks WHERE id=?', int(o.id, 0, 1e9)); if (!t) return no('That track doesn’t exist.', 404); if (!this.mayEdit(me, t)) return no('Only its builder or an admin can change this track.', 403);
+      if (o.rev && o.rev !== t.rev) return no('Someone else has saved this track since you opened it. Save yours as a copy instead.', 409); this.sql.exec('UPDATE tracks SET name=?,def=?,updated=?,rev=rev+1 WHERE id=?', name, j, now, t.id); return { id: t.id, rev: t.rev + 1 };
+    }
+    if (this.one('SELECT COUNT(*) n FROM tracks').n >= 400) return no('There are too many tracks. Delete some old drafts first.'); const id = this.one('INSERT INTO tracks(name,uid,def,updated) VALUES(?,?,?,?) RETURNING id', name, me.id, j, now).id; this.log(me, `Started the track “${name}”`); return { id, rev: 1 };
+  }
+  actTrack(me, id, act) {
+    const t = this.one('SELECT * FROM tracks WHERE id=?', id); if (!t) return no('That track doesn’t exist.', 404); if (!this.mayEdit(me, t)) return no('Only its builder or an admin can change this track.', 403);
+    if (act !== 'delete' && me.role < 2) return no('An admin has to publish it.', 403); if (act === 'delete' && t.live && me.role < 2) return no('Ask an admin to take it down first.', 403);
+    if (act === 'publish') {
+      const def = JSON.parse(t.def), c = checkTrack(def); if (c.errors.length) return no('Fix the problems first: ' + c.errors[0].msg); const r = trialRun(c.track, 1); if (!r.ok) return no('The computer pilot could not finish a lap on this track.');
+      const same = t.live === t.def; if (!same) this.sql.exec('DELETE FROM bests WHERE track=?', `t${id}-${t.ver}`);
+      this.sql.exec('UPDATE tracks SET live=def,lname=name,ver=ver+?,len=?,published=? WHERE id=?', same ? 0 : 1, Math.round(c.length), Date.now(), id); this.log(me, `Published the track “${t.name}”`); return { ok: 1, lap: r.lap };
+    }
+    if (act === 'retire') { this.sql.exec('UPDATE tracks SET live=NULL WHERE id=?', id); this.log(me, `Took down the track “${t.lname}”`); return { ok: 1 }; }
+    if (act === 'delete') { this.sql.exec("DELETE FROM bests WHERE track LIKE ? ESCAPE '\\'", `t${id}-%`); this.sql.exec('DELETE FROM tracks WHERE id=?', id); this.log(me, `Deleted the track “${t.name}”`); return { ok: 1 }; }
+    return no('Unknown action.');
+  }
+
+  // ---- admin
+  async claim(id, key, want) { const was = this.one("SELECT v FROM meta WHERE k='owner'"); if ((was && was.v === want) || (await sha('own:' + key)) !== want) return no('That key isn’t right, or it has already been used.', 403); this.sql.exec("INSERT OR REPLACE INTO meta VALUES('owner',?)", want); this.sql.exec('UPDATE users SET role=2 WHERE role=3'); this.sql.exec('UPDATE users SET role=3 WHERE id=?', id); this.log(this.one('SELECT id,uname FROM users WHERE id=?', id), 'Became the owner'); return { user: this.me(id) }; }
+  overview() {
+    const now = Date.now(), n = (q, ...a) => this.one('SELECT COUNT(*) n FROM ' + q, ...a).n, d0 = Math.floor(now / DAY) - 13, days = this.all('SELECT at/86400000 d,COUNT(*) n,COUNT(DISTINCT uid) p FROM results WHERE at>=? GROUP BY d', d0 * DAY), m = Object.fromEntries(days.map(q => [q.d, q]));
+    return { users: n('users'), fresh: n('users WHERE created>?', now - 7 * DAY), active: n('users WHERE seen>?', now - 7 * DAY), races: n('results WHERE at>?', now - 7 * DAY), live: n('tracks WHERE live IS NOT NULL'), drafts: n('tracks WHERE live IS NULL'), days: [...Array(14)].map((_, i) => ({ d: (d0 + i) * DAY, n: m[d0 + i] ? m[d0 + i].n : 0, p: m[d0 + i] ? m[d0 + i].p : 0 })), tracks: this.all('SELECT tname name,COUNT(*) n FROM results WHERE at>? GROUP BY tname ORDER BY n DESC LIMIT 6', now - 30 * DAY) };
+  }
+  users(q, p) { const s = '%' + String(q || '').toLowerCase().slice(0, 20).replace(/[\\%_]/g, '\\$&') + '%', w = "WHERE (lname LIKE ? ESCAPE '\\' OR lower(name) LIKE ? ESCAPE '\\')"; return { total: this.one('SELECT COUNT(*) n FROM users ' + w, s, s).n, users: this.all(`SELECT id,uname,name,role,status,pilot,created,seen,races FROM users ${w} ORDER BY role DESC,seen DESC LIMIT 30 OFFSET ?`, s, s, int(p, 0, 1e5) * 30) }; }
+  user(id) { const u = this.one(`SELECT ${U} FROM users WHERE id=?`, id); return u ? { id, username: u.uname, name: u.name, role: u.role, status: u.status, why: u.why, ship: u.ship, pilot: u.pilot, created: u.created, seen: u.seen, stats: this.stats(u), bests: this.bests(id), recent: this.recent(id, 20) } : no('That user doesn’t exist.', 404); }
+  target(me, id) { const u = this.one('SELECT id,uname,lname,role,name FROM users WHERE id=?', id); if (!u) return no('That user doesn’t exist.', 404); if (u.role >= me.role) return no('You can’t change someone with the same or a higher role.', 403); return u; }
+  actUser(me, id, o) {
+    const u = this.target(me, id); if (u.error) return u; const q = `“${u.uname}”`;
+    switch (o.act) {
+      case 'suspend': this.sql.exec('UPDATE users SET status=1,why=? WHERE id=?', String(o.why || '').slice(0, 200), id); this.outAll(id); this.log(me, `Suspended ${q}`); break;
+      case 'restore': this.sql.exec("UPDATE users SET status=0,why='' WHERE id=?", id); this.log(me, `Restored ${q}`); break;
+      case 'rename': this.sql.exec('UPDATE users SET name=? WHERE id=?', clean(o.name, 14, 'Pilot ' + id), id); this.log(me, `Changed the pilot name of ${q}`); break;
+      case 'role': { const r = int(o.role, 0, 2); if (me.role < 3 && r >= 2) return no('Only the owner can make someone an admin.', 403); this.sql.exec('UPDATE users SET role=? WHERE id=?', r, id); this.log(me, `Made ${q} a ${ROLE[r].toLowerCase()}`); break; }
+      case 'clear': this.sql.exec('DELETE FROM results WHERE uid=?', id); this.sql.exec('DELETE FROM bests WHERE uid=?', id); this.sql.exec('UPDATE users SET races=0,wins=0,podiums=0,tds=0,wrecks=0,dist=0,secs=0,online=0,xp=0 WHERE id=?', id); this.log(me, `Cleared the stats of ${q}`); break;
+      case 'lap': this.sql.exec('DELETE FROM bests WHERE uid=? AND track=? AND cls=?', id, String(o.track), int(o.cls, 0, 2)); this.log(me, `Removed a lap time from ${q}`); break;
+      case 'delete': this.log(me, `Deleted the account ${q}`); this.remove(id); return { gone: 1 };
+      default: return no('Unknown action.');
+    }
+    return this.user(id);
+  }
+  tempPass(me, id, hash) { const u = this.target(me, id); if (u.error) return u; this.sql.exec('UPDATE users SET hash=?,tmp=1 WHERE id=?', hash, id); this.outAll(id); this.log(me, `Reset the password of “${u.uname}”`); return { ok: 1 }; }
+  auditLog(p) { return { log: this.all('SELECT at,who,what FROM audit ORDER BY id DESC LIMIT 60 OFFSET ?', int(p, 0, 1e5) * 60) }; }
+  note(me, what) { this.log(me, what); }
+}
+export const temp = () => rand(12, 'abcdefghjkmnpqrstuvwxyz23456789');

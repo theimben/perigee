@@ -2,8 +2,10 @@
 
 Every push to `main` puts the server and browser game live on Cloudflare. If the game or Android files changed, it also builds a new Android version and, once the secrets below are set, sends it to Google Play internal testing.
 
-- `src/worker.js`: rooms, race list, race clock, name filter, reports
-- `public/`: browser game, invite page, privacy policy, terms, direct app download
+- `src/worker.js`: rooms, race list, race clock, reports and bans
+- `src/api.js`, `src/store.js`: accounts, stats, records, tracks and admin tools
+- `src/shared/`: the parts of the game the server also needs, such as the track checker
+- `public/`: browser game, website, admin area, privacy policy, terms, direct app download
 - `android/`: the Play Store app. The version players see is in `android/VERSION`
 
 ## GitHub secrets (Settings, Secrets and variables, Actions)
@@ -11,7 +13,9 @@ Every push to `main` puts the server and browser game live on Cloudflare. If the
 - `PLAY_SERVICE_ACCOUNT_JSON`: lets GitHub upload to Google Play
 
 ## Optional Cloudflare secrets (Worker, Settings, Variables and Secrets)
-- `REPORT_KEY`: a long password. Player reports are then at `/reports?key=...`
 - `TURN_KEY_ID`, `TURN_KEY_TOKEN`: from Cloudflare Realtime, TURN. Helps voice chat on strict mobile networks
+
+## Staff
+The admin area is at `/admin`. Roles: track builders draft tracks, admins publish them and manage users, and the owner chooses the admins.
 
 Textures: [Poly Haven](https://polyhaven.com), CC0.
