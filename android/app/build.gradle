@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' }
+
+def key = System.getenv('UPLOAD_KEYSTORE')
+
+android {
+    namespace 'com.perigee.racer'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.perigee.racer'
+        minSdk 24
+        targetSdk 36
+        // every build gets a higher number, as the Play Store requires
+        versionCode((System.getenv('BUILD_NUMBER') ?: '1').toInteger() + 100)
+        versionName rootProject.file('VERSION').text.trim()
+    }
+    signingConfigs {
+        upload {
+            if (key) {
+                storeFile file(key)
+                storePassword System.getenv('UPLOAD_KEYSTORE_PASSWORD')
+                keyAlias 'upload'
+                keyPassword System.getenv('UPLOAD_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes { release { minifyEnabled false; if (key) signingConfig signingConfigs.upload } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+    lint { checkReleaseBuilds false }
+    bundle { language { enableSplit = false } }
+}
