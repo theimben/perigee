@@ -30,7 +30,12 @@ jobs:
           echo "UPLOAD_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
       - name: Build
         env: { UPLOAD_KEYSTORE_PASSWORD: '${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}' }
-        run: gradle -p android :app:bundleRelease --no-daemon --stacktrace
+        run: |
+          for wait in 0 45 120; do
+            sleep $wait
+            if gradle -p android :app:bundleRelease --no-daemon; then exit 0; fi
+          done
+          exit 1
       - uses: actions/upload-artifact@v7
         with: { name: perigee-aab, path: android/app/build/outputs/bundle/release/app-release.aab, retention-days: 14 }
       - name: Send to internal testing
