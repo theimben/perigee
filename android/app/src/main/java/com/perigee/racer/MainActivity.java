@@ -157,7 +157,9 @@ public class MainActivity extends Activity implements SensorEventListener, Input
     @Override
     protected void onResume() {
         super.onResume();
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         web.onResume();
+        web.requestLayout();
         web.evaluateJavascript("window.perigeeResume&&perigeeResume()", null);
         if (tiltSensor != null) sensors.registerListener(this, tiltSensor, SensorManager.SENSOR_DELAY_GAME);
         if (inputs != null) inputs.registerInputDeviceListener(this, null);
@@ -343,7 +345,11 @@ public class MainActivity extends Activity implements SensorEventListener, Input
         public void lockRotation(final boolean on) {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
-                    setRequestedOrientation(on ? ActivityInfo.SCREEN_ORIENTATION_LOCKED : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                    // Always one of the two landscape sides. A plain "locked" keeps whatever the
+                    // screen shows at that moment, which can be upright just after coming back.
+                    int side = getWindowManager().getDefaultDisplay().getRotation() == android.view.Surface.ROTATION_270
+                            ? ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+                    setRequestedOrientation(on ? side : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
                 }
             });
         }

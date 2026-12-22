@@ -1,9 +1,10 @@
 {
-  "code": 8,
-  "name": "3.2",
+  "code": 9,
+  "name": "3.3",
   "min": 6,
   "notes": [
-    "Cruise: a slower, more relaxed class",
-    "TV split screen runs much more smoothly, with steering help"
+    "Fixes the app getting stuck on “turn your phone sideways”",
+    "Admin button for track builders and admins",
+    "New tracks appear as soon as you come back to the app"
   ]
 }
