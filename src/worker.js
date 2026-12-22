@@ -4,7 +4,7 @@ import { DurableObject } from 'cloudflare:workers';
 // ship; the room keeps the player list, the shared clock and who runs the computer
 // rivals ("sim"), and passes messages between players. Public rooms also list
 // themselves in one Lobby object, which the game reads to show races to join.
-const VERSION = '2', MAX = 8, SILENT = 12000, START_IN = 9000, AUTO = 40000;
+const VERSION = '2', MAX = 8, SILENT = 30000, START_IN = 9000, AUTO = 40000;
 const int = (v, a, b, d) => (Number.isInteger(+v) && +v >= a && +v <= b ? +v : d);
 const cleanName = n => String(n || '').replace(/[^\p{L}\p{N} _.\-]/gu, '').trim().slice(0, 14) || 'Pilot';
 
@@ -70,12 +70,24 @@ export class Room extends DurableObject {
     const refuse = why => { w.accept(); w.send(JSON.stringify({ t: 'no', why })); w.close(4000, why); return new Response(null, { status: 101, webSocket: client }); };
     if (q.get('v') !== VERSION) return refuse('This room needs a different version of Perigee. Get the latest from the invite page.');
     if (!this.s) return refuse('No room with that code.');
+    // someone who dropped mid-race coming back to their own ship
+    const back = int(q.get('id'), 1, 1e9, 0);
+    if (back) {
+      if (!this.s.keys || !this.s.keys[back] || this.s.keys[back] !== q.get('key')) return refuse('The race moved on without you.');
+      for (const o of this.people()) if (o.p.id === back) { o.w.serializeAttachment(null); try { o.w.close(4002, 'replaced'); } catch { /* closed */ } }
+      const p = { id: back, name: cleanName(q.get('name')), team: int(q.get('team'), 0, 3, 0), racing: this.s.phase === 'race' && q.get('done') !== '1', open: true };
+      if (!this.people().length) this.s.host = this.s.sim = back;
+      this.ctx.acceptWebSocket(w); w.serializeAttachment(p); this.seen.set(back, Date.now()); await this.save();
+      this.send(w, { t: 'you', id: back, key: this.s.keys[back] }); this.all({ t: 'here', id: back }, w); this.lobby();
+      return new Response(null, { status: 101, webSocket: client });
+    }
     if (this.people().length >= MAX) return refuse('That room is full.');
     const p = { id: this.s.next++, name: cleanName(q.get('name')), team: int(q.get('team'), 0, 3, 0), racing: false, open: false };
+    const key = crypto.randomUUID(); this.s.keys = { ...(this.s.keys || {}), [p.id]: key }; for (const k of Object.keys(this.s.keys).slice(0, -40)) delete this.s.keys[k];
     if (!this.people().length) { this.s.host = this.s.sim = p.id; this.s.phase = 'lobby'; }
     this.ctx.acceptWebSocket(w); w.serializeAttachment(p); this.seen.set(p.id, Date.now());
     await this.timer(this.people()); await this.save();
-    this.send(w, { t: 'you', id: p.id }); this.lobby();
+    this.send(w, { t: 'you', id: p.id, key }); this.lobby();
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -123,7 +135,7 @@ export class Room extends DurableObject {
     const p = w.deserializeAttachment(); if (!p) return;
     w.serializeAttachment(null); this.seen.delete(p.id); this.rate.delete(p.id);
     try { w.close(4001, 'gone'); } catch { /* already closed */ }
-    this.all({ t: 'gone', id: p.id }, w); await this.settle(w);
+    this.all({ t: 'gone', id: p.id, drop: 1 }, w); await this.settle(w);
   }
   async webSocketClose(w) { await this.drop(w); }
   async webSocketError(w) { await this.drop(w); }
