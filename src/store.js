@@ -44,24 +44,27 @@ export class Store extends DurableObject {
         CREATE TABLE IF NOT EXISTS tracks(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, uid INTEGER, def TEXT, live TEXT, lname TEXT, ver INTEGER DEFAULT 0, len INTEGER DEFAULT 0, updated INTEGER, published INTEGER, rev INTEGER DEFAULT 1);
         CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, uid INTEGER, who TEXT, what TEXT);
         CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);`);
+      const cols = this.sql.exec('PRAGMA table_info(users)').toArray().map(c => c.name); if (!cols.includes('email')) { this.sql.exec("ALTER TABLE users ADD COLUMN email TEXT DEFAULT ''"); this.sql.exec('ALTER TABLE users ADD COLUMN emailok INTEGER DEFAULT 0'); }
+      this.sql.exec("UPDATE users SET rec='' WHERE rec<>''"); this.sql.exec('CREATE INDEX IF NOT EXISTS u_mail ON users(email)');
+      this.sql.exec('CREATE TABLE IF NOT EXISTS mails(h TEXT PRIMARY KEY, uid INTEGER, kind TEXT, email TEXT, exp INTEGER)');
       if (!(await ctx.storage.getAlarm())) await ctx.storage.setAlarm(Date.now() + DAY);
     });
   }
   all(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
   one(q, ...a) { return this.sql.exec(q, ...a).toArray()[0] || null; }
   log(me, what) { this.sql.exec('INSERT INTO audit(at,uid,who,what) VALUES(?,?,?,?)', Date.now(), me.id, me.uname, what); }
-  async alarm() { const now = Date.now(); this.sql.exec('DELETE FROM sessions WHERE exp<?', now); this.sql.exec('DELETE FROM links WHERE exp<?', now); this.sql.exec('DELETE FROM audit WHERE at<?', now - 365 * DAY); await this.ctx.storage.setAlarm(now + DAY); }
+  async alarm() { const now = Date.now(); this.sql.exec('DELETE FROM sessions WHERE exp<?', now); this.sql.exec('DELETE FROM links WHERE exp<?', now); this.sql.exec('DELETE FROM mails WHERE exp<?', now); this.sql.exec('DELETE FROM audit WHERE at<?', now - 365 * DAY); await this.ctx.storage.setAlarm(now + DAY); }
   limit(k, max, ms) { return this.lim.hit(k, max, ms); }
 
   // ---- accounts
   taken(l) { return !!this.one('SELECT 1 x FROM users WHERE lname=?', l); }
-  cred(l) { return this.one('SELECT id,hash,rec,status,why,role FROM users WHERE lname=?', l); }
+  cred(l) { return this.one('SELECT id,hash,status,why,role FROM users WHERE lname=?', l); }
   credId(id) { return this.one('SELECT id,lname,hash,role FROM users WHERE id=?', id); }
-  async create({ uname, hash, name, ship, pilot, app }) {
+  async create({ uname, hash, email, name, ship, pilot, app }) {
     const l = uname.toLowerCase(); if (this.taken(l)) return no('That username is taken.', 409);
-    const rec = rand(16), h = await sha('rec:' + rec), now = Date.now(); if (this.taken(l)) return no('That username is taken.', 409);
-    const id = this.one('INSERT INTO users(uname,lname,hash,rec,name,ship,pilot,created,seen) VALUES(?,?,?,?,?,?,?,?,?) RETURNING id', uname, l, hash, h, clean(name, 14, uname.slice(0, 14)), readShip(ship) ? ship : '', readPilot(pilot) ? pilot : '', now, now).id;
-    return { recovery: rec.replace(/(.{4})(?=.)/g, '$1-'), token: await this.session(id, app), user: this.me(id) };
+    const now = Date.now(); if (this.one('SELECT COUNT(*) n FROM users WHERE email=?', email).n >= 5) return no('That email address can’t be used for another account.');
+    const id = this.one('INSERT INTO users(uname,lname,hash,email,name,ship,pilot,created,seen) VALUES(?,?,?,?,?,?,?,?,?) RETURNING id', uname, l, hash, email, clean(name, 14, uname.slice(0, 14)), readShip(ship) ? ship : '', readPilot(pilot) ? pilot : '', now, now).id;
+    return { id, token: await this.session(id, app), user: this.me(id) };
   }
   async session(id, app) {
     const token = randomBytes(32).toString('base64url'), h = await sha('ses:' + token), now = Date.now(); this.sql.exec('INSERT INTO sessions VALUES(?,?,?,?,?,?)', h, id, app ? 1 : 0, now, now, now + (app ? 365 : 60) * DAY);
@@ -75,15 +78,23 @@ export class Store extends DurableObject {
   }
   out(h) { this.sql.exec('DELETE FROM sessions WHERE h=?', h); }
   outAll(id, keep = '') { this.sql.exec('DELETE FROM sessions WHERE uid=? AND h<>?', id, keep); this.sql.exec('DELETE FROM links WHERE uid=?', id); }
-  async recCheck(id, code) { return code.length === 16 && !!this.one('SELECT 1 x FROM users WHERE id=? AND rec=?', id, await sha('rec:' + code)); }
-  async recovered(id, hash, code, app) { const rec = rand(16), h = await sha('rec:' + rec), was = await sha('rec:' + code); if (!this.one('UPDATE users SET hash=?,rec=?,tmp=0 WHERE id=? AND rec=? RETURNING id', hash, h, id, was)) return no('That recovery code has been used.', 403); this.outAll(id); return { recovery: rec.replace(/(.{4})(?=.)/g, '$1-'), token: await this.session(id, app), user: this.me(id) }; }
+  // ---- email: one-time links to confirm an address or choose a new password
+  async mailToken(uid, kind, email) { const t = randomBytes(24).toString('base64url'); this.sql.exec('DELETE FROM mails WHERE uid=? AND kind=?', uid, kind); this.sql.exec('INSERT INTO mails VALUES(?,?,?,?,?)', await sha('mail:' + t), uid, kind, email, Date.now() + (kind === 'reset' ? 36e5 : 7 * DAY)); return t; }
+  async mailRow(t, kind) { return this.one('SELECT h,uid,email FROM mails WHERE h=? AND kind=? AND exp>?', await sha('mail:' + t), kind, Date.now()); }
+  address(id) { return this.one('SELECT uname,email,emailok FROM users WHERE id=?', id); }
+  // a confirmed address stays in use until the new one is confirmed too
+  async newEmail(id, email, canSend) { const u = this.address(id); if (email !== u.email && this.one('SELECT COUNT(*) n FROM users WHERE email=?', email).n >= 5) return no('That email address can’t be used for another account.'); if (!u.emailok || !canSend) this.sql.exec('UPDATE users SET email=?,emailok=0 WHERE id=?', email, id); return { t: await this.mailToken(id, 'confirm', email), uname: u.uname, old: u.emailok && u.email !== email ? u.email : '' }; }
+  async confirm(t, wrong) { const m = await this.mailRow(t, 'confirm'); if (!m) return no('That link has run out or has been used. Get a new one from your account settings.', 404); this.sql.exec('DELETE FROM mails WHERE h=?', m.h); if (wrong) this.sql.exec("UPDATE users SET email='',emailok=0 WHERE id=? AND email=?", m.uid, m.email); else this.sql.exec('UPDATE users SET email=?,emailok=1 WHERE id=?', m.email, m.uid); return { ok: 1, id: m.uid }; }
+  async forgot(email) { const o = []; for (const u of this.all('SELECT id,uname FROM users WHERE email=? AND status=0 LIMIT 5', email)) o.push({ uname: u.uname, t: await this.mailToken(u.id, 'reset', email) }); return o; }
+  async resetLook(t) { const m = await this.mailRow(t, 'reset'), u = m && this.one('SELECT id,uname,lname,role FROM users WHERE id=? AND status=0 AND email=?', m.uid, m.email); return u || no('That link has run out or has been used. Ask for a new one.', 404); }
+  async reset(t, hash, app) { const u = await this.resetLook(t); if (u.error) return u; this.sql.exec("DELETE FROM mails WHERE uid=? AND kind='reset'", u.id); this.sql.exec('UPDATE users SET hash=?,tmp=0,emailok=1 WHERE id=?', hash, u.id); this.outAll(u.id); return { token: await this.session(u.id, app), user: this.me(u.id) }; }
   setPass(id, hash, keep) { this.sql.exec('UPDATE users SET hash=?,tmp=0 WHERE id=?', hash, id); this.outAll(id, keep); }
   stats(u) { return { races: u.races, wins: u.wins, podiums: u.podiums, tds: u.tds, wrecks: u.wrecks, dist: u.dist, secs: u.secs, online: u.online, xp: u.xp, built: this.one('SELECT COUNT(*) n FROM tracks WHERE uid=? AND live IS NOT NULL', u.id).n, records: this.records(u.id) }; }
   records(id) { return this.one('SELECT COUNT(*) n FROM bests b WHERE uid=? AND NOT EXISTS(SELECT 1 FROM bests c JOIN users x ON x.id=c.uid WHERE c.track=b.track AND c.cls=b.cls AND c.ms<b.ms AND x.status=0)', id).n; }
   trackName(k) { const c = CIRCUITS.find(q => q.id === k); if (c) return c.name; const m = /^t(\d+)-/.exec(k), t = m && this.one('SELECT lname FROM tracks WHERE id=?', +m[1]); return (t && t.lname) || 'Retired track'; }
   bests(id) { return this.all('SELECT track,cls,ms,at,(SELECT COUNT(*)+1 FROM bests c JOIN users x ON x.id=c.uid WHERE c.track=b.track AND c.cls=b.cls AND c.ms<b.ms AND x.status=0) rank FROM bests b WHERE uid=? ORDER BY track,cls LIMIT 60', id).map(b => ({ ...b, name: this.trackName(b.track) })); }
   recent(id, n = 12) { return this.all('SELECT at,tname,cls,mode,pos,n,ms,best,tds,xp FROM results WHERE uid=? ORDER BY at DESC LIMIT ?', id, n); }
-  me(id) { const u = this.one(`SELECT ${U} FROM users WHERE id=?`, id); return u && { username: u.uname, name: u.name, role: u.role, ship: u.ship, pilot: u.pilot, created: u.created, tmp: u.tmp, stats: this.stats(u), bests: this.bests(id), recent: this.recent(id) }; }
+  me(id) { const u = this.one(`SELECT ${U},email,emailok FROM users WHERE id=?`, id); return u && { username: u.uname, name: u.name, role: u.role, ship: u.ship, pilot: u.pilot, created: u.created, tmp: u.tmp, email: u.email, emailok: u.emailok, stats: this.stats(u), bests: this.bests(id), recent: this.recent(id) }; }
   edit(id, o) {
     const u = this.one('SELECT uname,name FROM users WHERE id=?', id);
     if (o.name !== undefined) { const v = clean(o.name, 14, ''); if (!v) return no('Choose a different pilot name.'); this.sql.exec('UPDATE users SET name=? WHERE id=?', v, id); }
@@ -92,7 +103,7 @@ export class Store extends DurableObject {
     return { user: this.me(id) };
   }
   remove(id) {
-    const u = this.one('SELECT uname FROM users WHERE id=?', id); if (!u) return; for (const t of ['sessions', 'links', 'results', 'bests']) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, id);
+    const u = this.one('SELECT uname FROM users WHERE id=?', id); if (!u) return; for (const t of ['sessions', 'links', 'mails', 'results', 'bests']) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, id);
     this.sql.exec('UPDATE tracks SET uid=0 WHERE uid=?', id); this.sql.exec("UPDATE audit SET who='Deleted account' WHERE uid=?", id); this.sql.exec("UPDATE audit SET what=replace(what,?,'a deleted account')", '“' + u.uname + '”'); this.sql.exec('DELETE FROM users WHERE id=?', id);
   }
 
@@ -163,7 +174,7 @@ export class Store extends DurableObject {
     return { users: n('users'), fresh: n('users WHERE created>?', now - 7 * DAY), active: n('users WHERE seen>?', now - 7 * DAY), races: n('results WHERE at>?', now - 7 * DAY), live: n('tracks WHERE live IS NOT NULL'), drafts: n('tracks WHERE live IS NULL'), days: [...Array(14)].map((_, i) => ({ d: (d0 + i) * DAY, n: m[d0 + i] ? m[d0 + i].n : 0, p: m[d0 + i] ? m[d0 + i].p : 0 })), tracks: this.all('SELECT tname name,COUNT(*) n FROM results WHERE at>? GROUP BY tname ORDER BY n DESC LIMIT 6', now - 30 * DAY) };
   }
   users(q, p) { const s = '%' + String(q || '').toLowerCase().slice(0, 20).replace(/[\\%_]/g, '\\$&') + '%', w = "WHERE (lname LIKE ? ESCAPE '\\' OR lower(name) LIKE ? ESCAPE '\\')"; return { total: this.one('SELECT COUNT(*) n FROM users ' + w, s, s).n, users: this.all(`SELECT id,uname,name,role,status,pilot,created,seen,races FROM users ${w} ORDER BY role DESC,seen DESC LIMIT 30 OFFSET ?`, s, s, int(p, 0, 1e5) * 30) }; }
-  user(id) { const u = this.one(`SELECT ${U} FROM users WHERE id=?`, id); return u ? { id, username: u.uname, name: u.name, role: u.role, status: u.status, why: u.why, ship: u.ship, pilot: u.pilot, created: u.created, seen: u.seen, stats: this.stats(u), bests: this.bests(id), recent: this.recent(id, 20) } : no('That user doesn’t exist.', 404); }
+  user(id, full) { const u = this.one(`SELECT ${U},email,emailok FROM users WHERE id=?`, id); return u ? { id, email: full ? u.email : '', mail: u.email ? (u.emailok ? 'confirmed' : 'not confirmed') : 'none', username: u.uname, name: u.name, role: u.role, status: u.status, why: u.why, ship: u.ship, pilot: u.pilot, created: u.created, seen: u.seen, stats: this.stats(u), bests: this.bests(id), recent: this.recent(id, 20) } : no('That user doesn’t exist.', 404); }
   target(me, id) { const u = this.one('SELECT id,uname,lname,role,name FROM users WHERE id=?', id); if (!u) return no('That user doesn’t exist.', 404); if (u.role >= me.role) return no('You can’t change someone with the same or a higher role.', 403); return u; }
   actUser(me, id, o) {
     const u = this.target(me, id); if (u.error) return u; const q = `“${u.uname}”`;
@@ -177,7 +188,7 @@ export class Store extends DurableObject {
       case 'delete': this.log(me, `Deleted the account ${q}`); this.remove(id); return { gone: 1 };
       default: return no('Unknown action.');
     }
-    return this.user(id);
+    return this.user(id, me.role === 3);
   }
   tempPass(me, id, hash) { const u = this.target(me, id); if (u.error) return u; this.sql.exec('UPDATE users SET hash=?,tmp=1 WHERE id=?', hash, id); this.outAll(id); this.log(me, `Reset the password of “${u.uname}”`); return { ok: 1 }; }
   auditLog(p) { return { log: this.all('SELECT at,who,what FROM audit ORDER BY id DESC LIMIT 60 OFFSET ?', int(p, 0, 1e5) * 60) }; }

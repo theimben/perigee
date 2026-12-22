@@ -5,6 +5,6 @@
   "compatibility_date": "2026-09-01",
   "compatibility_flags": ["nodejs_compat"],
   "assets": { "directory": "./public" },
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "LOBBY", "class_name": "Lobby" }, { "name": "STORE", "class_name": "Store" }, { "name": "HASH", "class_name": "Hasher" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Lobby"] }, { "tag": "v3", "new_sqlite_classes": ["Store", "Hasher"] }]
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "LOBBY", "class_name": "Lobby" }, { "name": "STORE", "class_name": "Store" }, { "name": "HASH", "class_name": "Hasher" }, { "name": "SCREEN", "class_name": "Screen" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Lobby"] }, { "tag": "v3", "new_sqlite_classes": ["Store", "Hasher"] }, { "tag": "v4", "new_sqlite_classes": ["Screen"] }]
 }

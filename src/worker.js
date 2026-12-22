@@ -4,6 +4,8 @@ import { api } from './api.js';
 import { readShip, readPilot } from './shared/kit.js';
 import { CIRCUITS } from './shared/track.js';
 export { Store, Hasher } from './store.js';
+export { Screen } from './screen.js';
+import { screenJoin } from './screen.js';
 
 // Perigee online. One Room object per six-digit code. Each phone simulates its own
 // ship; the room keeps the player list, the shared clock and who runs the computer
@@ -16,10 +18,11 @@ const tag = async v => [...new Uint8Array(await crypto.subtle.digest('SHA-256', 
 const code = (v, read) => (read(v) ? String(v) : '');
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === '/races') return Response.json(await env.LOBBY.getByName('main').list(), { headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' } });
-    if (url.pathname.startsWith('/api/')) { try { return await api(req, env, url); } catch (e) { console.error(e); return Response.json({ error: 'Something went wrong. Try again.' }, { status: 500, headers: { 'Access-Control-Allow-Origin': '*' } }); } }
+    if (url.pathname.startsWith('/api/')) { try { return await api(req, env, url, ctx); } catch (e) { console.error(e); return Response.json({ error: 'Something went wrong. Try again.' }, { status: 500, headers: { 'Access-Control-Allow-Origin': '*' } }); } }
+    if (url.pathname.startsWith('/tvws/')) return screenJoin(req, env, url);
     const m = url.pathname.match(/^\/ws\/(new|\d{6})$/);
     if (!m) return new Response('Not found', { status: 404 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a websocket', { status: 426 });

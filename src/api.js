@@ -1,5 +1,6 @@
 import { temp } from './store.js';
 import { rude } from './text.js';
+import { canMail, mail } from './mail.js';
 // Everything the website and the game ask for. Browsers sign in with a cookie that page
 // scripts can't read; the Android app keeps a token and sends it in a header.
 // The owner's one-time setup key is checked against this fingerprint. The key itself is not here.
@@ -9,10 +10,11 @@ const COOKIE = '__Host-perigee', cookie = (v, age) => `${COOKIE}=${v}; Path=/; H
 const send = (o, status = 200, h = {}) => Response.json(o, { status, headers: { ...CORS, 'Cache-Control': 'no-store', ...h } });
 const bad = (error, status = 400) => send({ error }, status);
 const str = (v, n = 200) => (typeof v === 'string' ? v.slice(0, n) : '');
+const mailOf = v => { const e = str(v, 260).trim().toLowerCase(); return e.length <= 254 && /^[^\s@<>",;:()\\]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(e) ? e : ''; };
 const userOk = u => /^[a-zA-Z0-9_-]{3,16}$/.test(u);
 const passOk = (p, u, role = 0) => (p.length < (role ? 12 : 8) ? `Use at least ${role ? 12 : 8} characters for your password.` : p.length > 100 ? 'That password is too long.' : p.toLowerCase().includes(u.toLowerCase()) || /^(.)\1+$/.test(p) || /^(password|12345678|qwerty|perigee|iloveyou|11111111|abc12345)/i.test(p) ? 'That password is too easy to guess.' : '');
 
-export async function api(req, env, url) {
+export async function api(req, env, url, ctx) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   if (req.method !== 'GET' && req.method !== 'POST') return bad('Not allowed.', 405);
   const store = env.STORE.getByName('main'), path = url.pathname.slice(5), post = req.method === 'POST', raw = req.headers.get('CF-Connecting-IP') || 'local', ip = raw.includes(':') ? raw.split(':').slice(0, 4).join(':') : raw;
@@ -24,31 +26,42 @@ export async function api(req, env, url) {
     if (!/^application\/json/.test(req.headers.get('Content-Type') || '')) return bad('Expected JSON.', 415);
     if (+req.headers.get('Content-Length') > 65536) return bad('Too much data.', 413); const t = await req.text(); if (t.length > 65536) return bad('Too much data.', 413); try { b = JSON.parse(t); } catch { return bad('Expected JSON.'); } if (!b || typeof b !== 'object' || Array.isArray(b)) return bad('Expected JSON.');
   }
-  const app = !!b.app, give = r => (r.error ? bad(r.error, r.status) : send(app ? r : { ...r, token: undefined }, 200, app ? {} : { 'Set-Cookie': cookie(r.token, 60 * 86400) }));
+  const app = !!b.app, give = r => (r.error ? bad(r.error, r.status) : send(app ? { ...r, id: undefined } : { ...r, id: undefined, token: undefined }, 200, app ? {} : { 'Set-Cookie': cookie(r.token, 60 * 86400) }));
   const hasher = l => env.HASH.getByName(l), slow = (k, n, ms) => store.limit(k + ip, n, ms), WAIT = 'Too many tries. Wait a few minutes and try again.';
   const out = r => (r && r.error ? bad(r.error, r.status) : send(r));
+
+  const later = p => ctx.waitUntil(Promise.resolve(p).catch(e => console.error('mail', e && e.message)));
+  const sendConfirm = (to, uname, t) => later(mail(env, to, 'Confirm your email for Perigee', `Hi ${uname},\n\nConfirm this is your email address, so you can reset your password if you ever forget it.`, [['Confirm my email', `${url.origin}/account#v=${t}`]], `Didn’t join Perigee? Someone typed your address by mistake. Remove it here: ${url.origin}/account#x=${t}`));
 
   // ---- open to everyone
   if (!post) {
     if (path === 'tracks') return send({ tracks: await store.tracks() });
+    if (path === 'mail') return send({ on: canMail(env) });
     if (path === 'top') return send(await store.top());
     if (path.startsWith('pilot/')) { const u = decodeURIComponent(path.slice(6)).toLowerCase(); return userOk(u) ? out(await store.pilot(u)) : bad('No pilot with that name.', 404); }
   } else {
     if (path === 'signup') {
       const u = str(b.username, 40).trim(), p = str(b.password, 200); if (!userOk(u)) return bad('Usernames are 3 to 16 letters, numbers, dashes or underscores.'); if (rude(u) || /^(admin|owner|perigee|moderator|support|staff|system)/i.test(u)) return bad('Choose a different username.');
+      const em = mailOf(b.email); if (!em) return bad(b.email === undefined ? 'You now need an email address to join. Update the app, or join on the website.' : 'Enter a working email address.');
       const w = passOk(p, u); if (w) return bad(w); if (b.agree !== true) return bad('Agree to the terms and confirm you’re 13 or over.');
       if (await store.taken(u.toLowerCase())) return bad('That username is taken.', 409); if (!(await slow('new:', 8, 36e5)) || !(await store.limit('new', 400, 864e5))) return bad('Too many new accounts from here. Try again later.', 429);
-      return give(await store.create({ uname: u, hash: await hasher(u.toLowerCase()).make(p), name: str(b.name, 40), ship: str(b.ship, 100), pilot: str(b.pilot, 100), app }));
+      const made = await store.create({ uname: u, email: em, hash: await hasher(u.toLowerCase()).make(p), name: str(b.name, 40), ship: str(b.ship, 100), pilot: str(b.pilot, 100), app }); if (made.id && canMail(env)) sendConfirm(em, u, await store.mailToken(made.id, 'confirm', em)); return give(made);
     }
     if (path === 'login') {
       const u = str(b.username, 40).trim().toLowerCase(), p = str(b.password, 200); if (!userOk(u) || !p || p.length > 100) return bad('Wrong username or password.', 403); if (!(await slow('in:', 40, 15 * 60000))) return bad(WAIT, 429);
       const c = await store.cred(u), r = await hasher(u).check(p, c && c.hash, ip); if (r === 'wait') return bad(WAIT, 429); if (r !== 'ok') return bad('Wrong username or password.', 403);
       if (c.status) return bad('This account is suspended.' + (c.why ? ' Reason: ' + c.why : ''), 403); return give({ token: await store.session(c.id, app), user: await store.me(c.id) });
     }
-    if (path === 'recover') {
-      const u = str(b.username, 40).trim().toLowerCase(), code = str(b.code, 40).toUpperCase().replace(/[^A-Z0-9]/g, ''), p = str(b.password, 200); if (!(await slow('rec:', 8, 36e5)) || !(await store.limit('rec:' + u, 20, 36e5))) return bad(WAIT, 429);
-      const c = userOk(u) && (await store.cred(u)), w = passOk(p, u || 'x', c ? c.role : 0); if (!c || c.status || !(await store.recCheck(c.id, code))) return bad('That username and recovery code don’t match.', 403); if (w) return bad(w); return give(await store.recovered(c.id, await hasher(u).make(p), code, app));
+    if (path === 'forgot') {
+      const em = mailOf(b.email); if (!em) return bad('Enter a working email address.'); if (!canMail(env)) return bad('Password reset by email isn’t switched on yet. Ask an admin to reset it for you.', 503); if (!(await slow('for:', 6, 36e5))) return bad(WAIT, 429);
+      // the answer is the same whether or not the address has an account
+      later((async () => { if (!(await store.limit('for:' + em, 4, 36e5))) return; const l = await store.forgot(em); if (l.length) await mail(env, em, 'Choose a new Perigee password', l.length > 1 ? 'You have more than one account with this address. Pick the one to reset. Each link works once, for an hour.' : `Your username is ${l[0].uname}. This link works once, for an hour.`, l.map(q => [`New password for ${q.uname}`, `${url.origin}/account#r=${q.t}`]), 'Didn’t ask for this? Ignore this email and nothing changes.'); })()); return send({ ok: 1 });
     }
+    if (path === 'reset/look' || path === 'reset') {
+      const t = str(b.token, 60); if (!(await slow('rst:', 20, 36e5))) return bad(WAIT, 429); const u = await store.resetLook(t); if (u.error) return bad(u.error, u.status); if (path === 'reset/look') return send({ username: u.uname });
+      const p = str(b.password, 200), w = passOk(p, u.lname, u.role); if (w) return bad(w); return give(await store.reset(t, await hasher(u.lname).make(p), app));
+    }
+    if (path === 'email/confirm') { if (!(await slow('cnf:', 20, 36e5))) return bad(WAIT, 429); return out(await store.confirm(str(b.token, 60), b.wrong === true)); }
     if (path === 'link/look' || path === 'link/use') { const c = str(b.code, 20).toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!(await slow('lnk:', 20, 10 * 60000))) return bad(WAIT, 429); if (c.length !== 8) return bad('Sign-in codes have 8 letters and numbers.'); const r = await store.linkLook(c, path === 'link/use', app); return path === 'link/use' ? give(r) : out(r); }
   }
 
@@ -64,8 +77,10 @@ export async function api(req, env, url) {
     if (path === 'logout-all') { await store.outAll(me.id, me.h); return send({ ok: 1 }); }
     if (path === 'link') { if (!(await store.limit('mk:' + me.id, 20, 36e5))) return bad(WAIT, 429); return send(await store.link(me.id)); }
     if (path === 'results') return Array.isArray(b.list) ? send(await store.results(me.id, b.list)) : bad('No results.');
-    if (path === 'password' || path === 'delete') {
+    if (path === 'email/resend') { const a = await store.address(me.id); if (!a.email || a.emailok) return bad('There’s nothing to confirm.'); if (!canMail(env)) return bad('Email isn’t switched on yet.', 503); if (!(await store.limit('cf:' + me.id, 4, 36e5))) return bad(WAIT, 429); sendConfirm(a.email, a.uname, await store.mailToken(me.id, 'confirm', a.email)); return send({ ok: 1 }); }
+    if (path === 'password' || path === 'delete' || path === 'email') {
       const c = await store.credId(me.id), r = await hasher(c.lname).check(str(b.password, 200), c.hash, ip); if (r === 'wait') return bad(WAIT, 429); if (r !== 'ok') return bad('That isn’t your current password.', 403);
+      if (path === 'email') { const em = mailOf(b.email); if (!em) return bad('Enter a working email address.'); if (!(await store.limit('em:' + me.id, 6, 36e5))) return bad(WAIT, 429); const on = canMail(env), n = await store.newEmail(me.id, em, on); if (n.error) return bad(n.error, n.status); if (on) { sendConfirm(em, n.uname, n.t); if (n.old) later(mail(env, n.old, 'Your Perigee email is changing', `Someone signed in as ${n.uname} asked to use a different email address for this account.`, [], 'If that wasn’t you, change your password now.')); } return send({ user: await store.me(me.id), sent: on }); }
       if (path === 'password') { const p = str(b.next, 200), w = passOk(p, c.lname, c.role); if (w) return bad(w); await store.setPass(me.id, await hasher(c.lname).make(p), me.h); return send({ user: await store.me(me.id) }); }
       if (c.role === 3) return bad('The owner’s account runs the site, so it can’t be deleted here.', 403); await store.remove(me.id); return send({ ok: 1 }, 200, { 'Set-Cookie': cookie('', 0) });
     }
@@ -79,9 +94,9 @@ export async function api(req, env, url) {
   if (seg[1] === 'track') { if (!post) return out(await store.aTrack(id)); if (!id) return out(await store.saveTrack(me, b)); return out(await store.actTrack(me, id, str(b.act, 20))); }
   if (me.role < 2) return bad('Not found.', 404); const lobby = env.LOBBY.getByName('main');
   if (!post) switch (seg[1]) {
-    case 'overview': { const [o, rooms, r] = await Promise.all([store.overview(), lobby.list(), lobby.reports()]); return send({ ...o, rooms: rooms.length, racers: rooms.reduce((a, q) => a + q.n, 0), reports: r.reports.length }); }
+    case 'overview': { const [o, rooms, r] = await Promise.all([store.overview(), lobby.list(), lobby.reports()]); return send({ ...o, mail: canMail(env), rooms: rooms.length, racers: rooms.reduce((a, q) => a + q.n, 0), reports: r.reports.length }); }
     case 'users': return send(await store.users(url.searchParams.get('q'), url.searchParams.get('p')));
-    case 'user': return out(await store.user(id));
+    case 'user': return out(await store.user(id, me.role === 3));
     case 'reports': return send(await lobby.reports());
     case 'rooms': return send({ rooms: await lobby.list() });
     case 'log': return send(await store.auditLog(url.searchParams.get('p')));
@@ -92,6 +107,7 @@ export async function api(req, env, url) {
       const p = temp(), r = await store.tempPass(me, id, await hasher(u.lname).make(p)); return r.error ? bad(r.error, r.status) : send({ password: p });
     }
     case 'ban': { const u = str(b.u, 16); if (!/^[0-9a-f]{16}$/.test(u)) return bad('Unknown player.'); await lobby.ban(u, !!b.on); await store.note(me, `${b.on ? 'Banned' : 'Unbanned'} “${str(b.name, 14)}” from online races`); return send({ ok: 1 }); }
+    case 'mailtest': { const a = await store.address(me.id); if (me.role < 3) return bad('Not found.', 404); if (!a.email) return bad('Add your own email address on your account page first.'); try { if (!(await mail(env, a.email, 'Perigee email is working', 'This is a test from your admin page. People can now confirm their address and reset their password.', [], 'Sent because you pressed the test button.'))) return bad('Email isn’t switched on yet.', 503); } catch (e) { return bad('The email was refused. ' + e.message, 502); } return send({ ok: 1 }); }
     case 'dismiss': await lobby.dismiss(str(b.k, 60)); return send({ ok: 1 });
     case 'close': { const c = str(b.code, 6); if (!/^\d{6}$/.test(c)) return bad('Unknown room.'); await env.ROOMS.getByName(c).shut(); await store.note(me, `Closed the room “${str(b.title, 24)}”`); return send({ ok: 1 }); }
   }

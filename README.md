@@ -4,6 +4,7 @@ Every push to `main` puts the server and browser game live on Cloudflare. If the
 
 - `src/worker.js`: rooms, race list, race clock, reports and bans
 - `src/api.js`, `src/store.js`: accounts, stats, records, tracks and admin tools
+- `src/screen.js`: links phones to a TV for split screen. `src/mail.js`: sends account emails
 - `src/shared/`: the parts of the game the server also needs, such as the track checker
 - `public/`: browser game, website, admin area, privacy policy, terms, direct app download
 - `android/`: the Play Store app. The version players see is in `android/VERSION`
@@ -13,6 +14,7 @@ Every push to `main` puts the server and browser game live on Cloudflare. If the
 - `PLAY_SERVICE_ACCOUNT_JSON`: lets GitHub upload to Google Play
 
 ## Optional Cloudflare secrets (Worker, Settings, Variables and Secrets)
+- `BREVO_KEY`, `MAIL_FROM`: switch on account emails. The admin overview has the steps
 - `TURN_KEY_ID`, `TURN_KEY_TOKEN`: from Cloudflare Realtime, TURN. Helps voice chat on strict mobile networks
 
 ## Staff

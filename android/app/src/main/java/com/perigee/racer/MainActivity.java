@@ -353,6 +353,16 @@ public class MainActivity extends Activity implements SensorEventListener, Input
             synchronized (lock) { String s = link; link = ""; return s; }
         }
 
+        /** The Play Store keeps its own copies up to date, so only direct installs look for updates. */
+        @JavascriptInterface
+        public boolean fromStore() {
+            try {
+                return "com.android.vending".equals(getPackageManager().getInstallerPackageName(getPackageName()));
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
+
         /** Opens the terms or privacy page in the phone's browser. */
         @JavascriptInterface
         public void open(final String url) {

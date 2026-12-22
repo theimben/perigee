@@ -40,19 +40,19 @@ function placeRocks(t, cuts, r) {
 }
 
 export class Race {
-  constructor(track, { cls = 0, team = 0, laps = 3, trial = false, assist = 0.45, rnd = Math.random, roster = null, pid = 0, sim = 0, ship = '' } = {}) {
+  constructor(track, { cls = 0, team = 0, laps = 3, trial = false, assist = 0.45, rnd = Math.random, roster = null, pid = 0, sim = 0, ship = '', rivals = 7, couch = false } = {}) {
     Object.assign(this, { track, cls: CLASSES[cls], clsIndex: cls, laps, trial, assist, rnd });
     this.time = 0; this.state = 'grid'; this.count = 3.6; this.events = [];
     this.missiles = []; this.mines = []; this.waves = []; this.finished = [];
     // online: ships marked own are simulated here, the rest follow the network
-    this.online = !!roster; this.pid = pid; this.sim = sim; this.inbox = []; this.outbox = []; this.seq = 0;
-    const n = roster ? roster.length : trial ? 1 : 8;
+    this.online = !!roster && !couch; this.pid = pid; this.sim = sim; this.inbox = []; this.outbox = []; this.seq = 0;
+    const n = roster ? roster.length : trial ? 1 : 1 + rivals;
     this.ships = [];
     for (let i = 0; i < n; i++) {
       const q = roster && roster[i], me = q ? q.pid === pid : i === n - 1, ti = q ? q.team : me ? team : (i + (i >= 4 ? 1 : 0) + team + 1) % 4, bot = q ? !q.pid : !me, own = bot ? null : shipTeam(q ? q.ship : ship);
       this.ships.push({
-        id: i, me, team: own || TEAMS[ti], teamIndex: ti, bot, pid: q ? q.pid : 0, own: q ? me || (bot && sim === pid) : true, net: null, out: false,
-        name: me ? 'You' : q && q.pid ? q.name : TEAMS[ti].name + ' ' + (i < 4 ? 'A' : 'B'),
+        id: i, me, team: own || TEAMS[ti], teamIndex: ti, bot, pid: q ? q.pid : 0, own: q ? couch || me || (bot && sim === pid) : true, human: !bot && (me || couch), net: null, out: false,
+        name: me && !couch ? 'You' : q && q.pid ? q.name : TEAMS[ti].name + ' ' + (i < 4 ? 'A' : 'B'),
         dist: -14 - i * 9, x: i % 2 ? 5.5 : -5.5, h: HOVER, vs: 0, vx: 0, vh: 0, psi: 0,
         steer: 0, abL: 0, abR: 0, thrust: 0, boostT: 0, stun: 0, shieldT: 0, inv: 0, wreckT: 0, energy: 100, item: null,
         lap: 0, lapStart: 0, laps: [], rank: i + 1, finish: 0, tds: 0, slamT: 0, slamBy: null, slid: 0, shove: 0, roll: 0, pitch: 0, scrape: 0, air: 0, spin: 0,
@@ -109,7 +109,7 @@ export class Race {
     const live = this.state !== 'grid';
     for (const s of this.ships) {
       if (!s.own) { this.follow(s, dt); continue; }
-      if (!s.me || s.finish || s.out) this.think(s, dt);
+      if (!s.human || s.finish || s.out || s.asleep) this.think(s, dt);
       this.move(s, dt, live);
     }
     if (live) { this.collide(); this.weapons(dt); this.order(); }
@@ -237,7 +237,7 @@ export class Race {
     let vf = s.vs * c + s.vx * n, vl = -s.vs * n + s.vx * c;
     let vt = this.cls.v * (0.965 + 0.07 * st.speed), A = this.cls.a * (0.75 + 0.5 * st.accel), th = s.thrust;
     if (s.bot) {
-      const lead = this.online ? this.ships.reduce((a, o) => (!o.bot && !o.finish && (!a || o.dist > a.dist) ? o : a), null) : this.me;
+      const lead = this.online || !this.me || this.ships.some(o => o.human && !o.me) ? this.ships.reduce((a, o) => (!o.bot && !o.finish && (!a || o.dist > a.dist) ? o : a), null) : this.me;
       const g = lead ? lead.dist - s.dist : 0, rubber = !lead || lead.finish ? 0 : clamp(g / 2200, -0.075, 0.05);
       vt *= this.cls.ai * s.ai.skill * (1 + rubber);
     }
@@ -255,8 +255,8 @@ export class Race {
     // steering, plus the optional assist that leans into the bend
     const sd = s.vs / Math.max(0.4, 1 - k * s.x), turn = k * sd, grip = clamp(vf / 25, 0, 1);
     let yaw = (s.steer * this.yawMax(s) + (s.abR - s.abL) * 0.62) * grip * (s.stun > 0 ? 0.6 : s.slid ? 0.5 : 1);
-    if (s.me && !s.finish) {
-      const as = this.assist;
+    if (s.human && !s.finish) {
+      const as = s.assist === undefined ? this.assist : s.assist;
       yaw += turn * as * 0.95;
       yaw += (turn / 6.5 * as - s.psi) * as * 2.2 * (1 - 0.7 * Math.abs(s.steer));
     }
@@ -281,7 +281,7 @@ export class Race {
       const sg = s.x > hi - 2 ? 1 : -1, was = s.x; s.x = sg > 0 ? hi - 2 : lo + 2; if (hi - lo < 4) s.x = (hi + lo) / 2;
       const hit = Math.max(0, s.vx * sg) + clamp((Math.abs(was - s.x) - 0.35) * 14, 0, 26);
       if (hit > 0.2) {
-        if (live && s.slamT && hit > (s.me ? 10 : s.bot ? 6 : 8.5) && this.takedown(s)) return;
+        if (live && s.slamT && hit > (s.human ? 10 : s.bot ? 6 : 8.5) && this.takedown(s)) return;
         s.vx = -sg * hit * 0.32;
         s.vs *= 1 - clamp(hit * 0.006, 0, 0.3) - 0.35 * dt;
         s.psi -= clamp(s.psi * sg, 0, 1) * sg * (hit > 6 ? 0.55 : 0.12);
@@ -311,7 +311,7 @@ export class Race {
       const lap = Math.floor(s.dist / L);
       if (lap > s.lap && s.dist > 0) {
         const lt = this.time - s.lapStart; s.laps.push(lt); s.lapStart = this.time; s.lap = lap;
-        if (lap >= this.laps && !s.finish && !s.out) { s.finish = this.time; s.fake = this.away ? !s.me : !!s.pid && !s.me; s.item = null; this.finished.push(s); this.tell({ k: 'fin', i: s.id, time: s.finish, laps: s.laps }); this.emit('finish', s, { lap: lt }); }
+        if (lap >= this.laps && !s.finish && !s.out) { s.finish = this.time; s.fake = this.away ? !s.me : this.online && !!s.pid && !s.me; s.item = null; this.finished.push(s); this.tell({ k: 'fin', i: s.id, time: s.finish, laps: s.laps }); this.emit('finish', s, { lap: lt }); }
         else if (!s.finish) this.emit('lap', s, { lap: lt });
         if (this.trial && !s.finish) { s.item = 'turbo'; }
       }
@@ -363,7 +363,7 @@ export class Race {
 
   hurt(s, d, by) {
     if (s.inv || s.shieldT || s.wreckT || s.finish) return false;
-    s.energy -= d * (1.25 - 0.55 * s.team.shield) * (s.me ? 1 : 0.55);
+    s.energy -= d * (1.25 - 0.55 * s.team.shield) * (s.human ? 1 : 0.55);
     if (s.energy <= 0) this.wreck(s, by, 0);
     return true;
   }
@@ -422,7 +422,7 @@ export class Race {
         this.emit('slam', l, { by: w, hit: rel });
       }
       if (Math.abs(g) > 4) { const [f, r] = g > 0 ? [b, a] : [a, b]; if (r.vs > f.vs) { const d = (r.vs - f.vs) * 0.4; if (r.own) r.vs -= d; if (f.own) f.vs += d * 0.8; } }
-      if ((a.me || b.me) && rel > 2.5) this.emit('bump', a.me ? a : b, { side: a.me ? sg : -sg, hit: rel });
+      if ((a.human || b.human) && rel > 2.5) this.emit('bump', a.human ? a : b, { side: a.human ? sg : -sg, hit: rel, other: a.human ? b : a });
     }
   }
 
