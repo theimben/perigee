@@ -1,10 +1,9 @@
 {
-  "code": 7,
-  "name": "3.1",
+  "code": 8,
+  "name": "3.2",
   "min": 6,
   "notes": [
-    "Split screen on your TV, with phones as controllers",
-    "Join with an email address and reset your password by email",
-    "The app tells you when an update is ready"
+    "Cruise: a slower, more relaxed class",
+    "TV split screen runs much more smoothly, with steering help"
   ]
 }

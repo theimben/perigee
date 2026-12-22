@@ -120,7 +120,7 @@ export class Store extends DurableObject {
     const ship = (this.one('SELECT ship FROM users WHERE id=?', id) || {}).ship || ''; let took = 0; const beat = [];
     for (const r of list.slice(0, 40)) {
       if (!r || !/^[0-9a-f-]{16,40}$/.test(r.id) || !['race', 'trial', 'online'].includes(r.mode) || this.one('SELECT 1 x FROM results WHERE id=?', r.id)) continue;
-      const t = this.trackInfo(String(r.track)), cls = int(r.cls, 0, 2); if (!t || !this.lim.hit('res:' + id, 90, 36e5)) continue;
+      const t = this.trackInfo(String(r.track)), cls = int(r.cls, 0, 3); if (!t || !this.lim.hit('res:' + id, 90, 36e5)) continue;
       const laps = r.mode === 'trial' ? 3 : t.laps, fast = t.len / (CLASSES[cls].v * 1.35) * 1000, o = { mode: r.mode, n: r.mode === 'trial' ? 1 : int(r.n, 1, 8), pos: 1, ms: int(r.ms, 0, 36e5, 0), best: int(r.best, 0, 36e5, 0), tds: r.mode === 'trial' ? 0 : int(r.tds, 0, 40), wrecks: int(r.wrecks, 0, 40) };
       o.pos = int(r.pos, 1, o.n, o.n); if ((o.ms && o.ms < fast * laps) || (o.best && o.best < fast) || (o.ms && o.best * laps > o.ms + 50)) continue; // faster than any ship can go
       const xp = o.ms ? xpFor(o) : 15, race = o.mode === 'trial' ? 0 : 1, win = race && o.ms && o.pos === 1 && o.n > 1 ? 1 : 0, at = int(r.at, Date.now() - 30 * DAY, Date.now(), Date.now());
@@ -184,7 +184,7 @@ export class Store extends DurableObject {
       case 'rename': this.sql.exec('UPDATE users SET name=? WHERE id=?', clean(o.name, 14, 'Pilot ' + id), id); this.log(me, `Changed the pilot name of ${q}`); break;
       case 'role': { const r = int(o.role, 0, 2); if (me.role < 3 && r >= 2) return no('Only the owner can make someone an admin.', 403); this.sql.exec('UPDATE users SET role=? WHERE id=?', r, id); this.log(me, `Made ${q} a ${ROLE[r].toLowerCase()}`); break; }
       case 'clear': this.sql.exec('DELETE FROM results WHERE uid=?', id); this.sql.exec('DELETE FROM bests WHERE uid=?', id); this.sql.exec('UPDATE users SET races=0,wins=0,podiums=0,tds=0,wrecks=0,dist=0,secs=0,online=0,xp=0 WHERE id=?', id); this.log(me, `Cleared the stats of ${q}`); break;
-      case 'lap': this.sql.exec('DELETE FROM bests WHERE uid=? AND track=? AND cls=?', id, String(o.track), int(o.cls, 0, 2)); this.log(me, `Removed a lap time from ${q}`); break;
+      case 'lap': this.sql.exec('DELETE FROM bests WHERE uid=? AND track=? AND cls=?', id, String(o.track), int(o.cls, 0, 3)); this.log(me, `Removed a lap time from ${q}`); break;
       case 'delete': this.log(me, `Deleted the account ${q}`); this.remove(id); return { gone: 1 };
       default: return no('Unknown action.');
     }

@@ -7,8 +7,11 @@ export const CLASSES = [
   { id: 'cadet', name: 'Cadet', v: 100, a: 40, ai: 0.90, note: '360 km/h. Forgiving rivals.' },
   { id: 'pro', name: 'Pro', v: 126, a: 50, ai: 0.95, note: '450 km/h. Learn the airbrakes.' },
   { id: 'apex', name: 'Apex', v: 152, a: 62, ai: 0.985, note: '550 km/h. Bring a controller.' },
+  { id: 'cruise', name: 'Cruise', v: 62, a: 28, ai: 0.84, note: '220 km/h. Relaxed, with time to think.' },
 ];
 
+// slowest first, for menus. Cruise came later, so its number is out of order
+export const CLASS_ORDER = [3, 0, 1, 2];
 export const TEAMS = [
   { id: 'kestrel', glow: '#ff7a3a', name: 'Kestrel', from: 'Lisbon Yard', speed: 0.55, accel: 0.6, handling: 0.7, shield: 0.55, c: ['#f2efe8', '#ff4a1c', '#17181c'] },
   { id: 'oortworks', glow: '#ffd23a', name: 'Oortworks', from: 'Tromso Yard', speed: 0.95, accel: 0.4, handling: 0.35, shield: 0.5, c: ['#1d2a6b', '#f7c81e', '#e9ecf5'] },
@@ -95,7 +98,7 @@ export class Race {
   update(dt) {
     this.events.length = 0;
     for (const f of this.inbox.splice(0)) f();
-    const n = Math.max(1, Math.ceil(dt * 100));
+    const n = Math.max(1, Math.ceil(dt * (this.hz || 100)));
     for (let i = 0; i < n; i++) this.step(dt / n);
   }
 
