@@ -4,7 +4,7 @@ import { clean, sha } from './text.js';
 import { readShip, readPilot, xpFor } from './shared/kit.js';
 import { cleanTrack, checkTrack, trialRun } from './shared/check.js';
 import { CIRCUITS, Track } from './shared/track.js';
-import { tidy } from './shared/career.js';
+import { tidy, join } from './shared/career.js';
 import { CLASSES } from './shared/sim.js';
 
 // Accounts, results and tracks live in one database object. Password hashing is slow on
@@ -103,7 +103,7 @@ export class Store extends DurableObject {
     if (o.ship !== undefined) { if (o.ship && !readShip(o.ship)) return no('That ship isn’t valid.'); this.sql.exec('UPDATE users SET ship=? WHERE id=?', o.ship || '', id); }
     if (o.pilot !== undefined) { if (o.pilot && !readPilot(o.pilot)) return no('That pilot isn’t valid.'); this.sql.exec('UPDATE users SET pilot=? WHERE id=?', o.pilot || '', id); } void u;
     // the game's own save, checked for shape and never shown to anyone else
-    if (o.career !== undefined) { const c = String(o.career).length < 3000 && tidy(o.career); if (!c) return no('That career save isn’t valid.'); this.sql.exec('UPDATE users SET career=? WHERE id=?', JSON.stringify(c), id); }
+    if (o.career !== undefined) { const c = String(o.career).length < 3000 && tidy(o.career); if (!c) return no('That career save isn’t valid.'); join(c, tidy(this.me(id).career)); this.sql.exec('UPDATE users SET career=? WHERE id=?', JSON.stringify(c), id); }
     return { user: this.me(id) };
   }
   remove(id) {

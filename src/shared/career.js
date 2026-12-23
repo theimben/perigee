@@ -27,9 +27,9 @@ export const EVENTS = [
   { id: 'bell', at: 'round', name: 'The curfew bell', kind: 'duel', cls: 1, laps: 1, field: ['blanche'], ai: 1.05, pay: 3000, who: 'blanche', boss: 1, say: 'When my bell rings, this whole town goes dark. I have never once been late to ring it. Beat me there, and the streets are yours.', need: 9 },
 ];
 export const PARTS = [['speed', 'Engine', 'Top speed'], ['accel', 'Thrusters', 'Getting up to speed'], ['handling', 'Fins', 'Grip and turning'], ['shield', 'Plating', 'Tougher against hits']], COST = [150, 300, 550, 900, 1400];
-export const fresh = () => ({ v: 1, rev: 0, cash: 100, lv: { speed: 0, accel: 0, handling: 0, shield: 0 }, won: [], runs: 0 });
+export const fresh = () => ({ v: 1, rev: 0, cash: 100, lv: { speed: 0, accel: 0, handling: 0, shield: 0 }, won: [], runs: 0, got: '0'.repeat(30), air: '0'.repeat(12), jobs: 0 });
 const whole = (v, a, b) => Math.min(b, Math.max(a, Math.round(+v) || 0));
-export function tidy(o) { if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { return null; } } if (!o || typeof o !== 'object' || !o.lv) return null; const f = fresh(); f.rev = whole(o.rev, 0, 1e6); f.cash = whole(o.cash, 0, 1e6); f.runs = whole(o.runs, 0, 1e6); for (const k in f.lv) f.lv[k] = whole(o.lv[k], 0, 5); f.won = EVENTS.map(e => e.id).filter(id => Array.isArray(o.won) && o.won.includes(id)); return f; }
+export function tidy(o) { if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { return null; } } if (!o || typeof o !== 'object' || !o.lv) return null; const f = fresh(); f.rev = whole(o.rev, 0, 1e6); f.cash = whole(o.cash, 0, 1e6); f.runs = whole(o.runs, 0, 1e6); for (const k in f.lv) f.lv[k] = whole(o.lv[k], 0, 5); f.jobs = whole(o.jobs, 0, 1e6); for (const k of ['got', 'air']) if (typeof o[k] === 'string' && o[k].length === f[k].length && /^[01]+$/.test(o[k])) f[k] = o[k]; f.won = EVENTS.map(e => e.id).filter(id => Array.isArray(o.won) && o.won.includes(id)); return f; }
 export const open = (st, e) => st.won.length >= (e.need || 0), venue = e => VENUES[e.at], ordinal = n => ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'][n];
 export const goal = e => (e.kind === 'race' ? (e.top === 1 ? 'Finish first' : `Finish in the top ${e.top}`) : e.kind === 'duel' ? `Beat ${CREW[e.field[0]].name}` : e.kind === 'time' ? `Fly a lap in under ${e.goal} seconds` : `Wreck ${e.goal} rivals before the finish`);
 // your ship is as good as your garage; the look is whatever you like to fly
@@ -44,3 +44,10 @@ export function settle(st, e, race) {
   const sum = lines.reduce((a, l) => a + l[1], 0); st.cash += sum; st.runs++; st.rev++; if (first) st.won = [...st.won, e.id]; return { won, first, lines, sum, rank: me.rank, best: me.laps.length ? Math.min(...me.laps) : 0, tds: me.tds, kos: me.kos, n: race.ships.length, time: me.finish };
 }
 export function buy(st, k) { const l = st.lv[k], c = COST[l]; if (l > 4 || st.cash < c) return false; st.cash -= c; st.lv[k]++; st.rev++; return true; }
+// the bits between races: hidden cherries, ramps and parcel money. Each returns what it paid
+export const found = s => s.split('1').length - 1;
+export function pick(st, i) { if (st.got[i] !== '0') return 0; st.got = st.got.slice(0, i) + '1' + st.got.slice(i + 1); const n = found(st.got), pay = n === st.got.length ? 1500 : n % 10 === 0 ? 250 : 40; st.cash += pay; st.rev++; return pay; }
+export function jump(st, i) { if (st.air[i] !== '0') return 0; st.air = st.air.slice(0, i) + '1' + st.air.slice(i + 1); st.cash += 60; st.rev++; return 60; }
+export function earn(st, n, done) { st.cash += n; if (done) st.jobs++; st.rev++; }
+// two copies of a save: whatever was found on either stays found
+export const join = (a, b) => { if (b) for (const k of ['got', 'air']) a[k] = [...a[k]].map((v, i) => (v === '1' || b[k][i] === '1' ? '1' : '0')).join(''); return a; };

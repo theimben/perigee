@@ -17,7 +17,7 @@ const M = {
   S, box: [-1850, -1360, 1960, 1680], names, ways: enc, routes: {},
 river: [[930, -1700], [935, -1450], [925, -1230], [950, -1080], [1030, -950], [1200, -830], [1300, -660], [1322, -420], [1318, -240], [1356, 20], [1430, 170], [1560, 300], [1760, 390], [2200, 420]],
   // the real places the landmarks stand: metres east and south of Guildford Street
-  spots: { church: [192, -352], station: [-235, 372], bridge: [1356, 25], abbey: [335, -540], hill: [-1240, -590], curfew: [150, -430], hall: [70, -215], hospital: [-1430, 1330] },
+  spots: { church: [192, -352], station: [-205, 268], bridge: [1356, 25], abbey: [335, -540], hill: [-1240, -590], curfew: [150, -430], hall: [70, -215], hospital: [-1430, 1330] },
 };
 const out = () => fs.writeFileSync('src/cerotis-map.js', '// Made by tools/cerotis.mjs. Roads © OpenStreetMap contributors, Open Database Licence\n// (opendatacommons.org/licenses/odbl). This map is offered under the same licence.\nexport default ' + JSON.stringify(M) + ';\n'); out();
 const { route, nearRoad } = await import('../src/townmap.js'), { Track } = await import('../src/track.js');
