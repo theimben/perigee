@@ -1,11 +1,10 @@
 {
-  "code": 20,
-  "name": "5.1",
+  "code": 21,
+  "name": "5.2",
   "min": 20,
   "notes": [
-    "New track, Event Horizon: black holes throw you ahead, and aliens leap across the road",
-    "Picking a race is now one screen, with the track front and centre",
-    "Admins and track builders can build 3D tracks inside the app",
-    "Everyone needs this version to race online together"
+    "HD graphics: 2K photo textures on rock, roads, hulls, buildings, barriers and ships. Turn it on in Settings, Graphics",
+    "Each track's HD textures download the first time you race it, or get them all at once from Settings",
+    "Fixed odd dark reflections on Event Horizon"
   ]
 }
