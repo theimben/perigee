@@ -1,11 +1,10 @@
 {
-  "code": 13,
-  "name": "3.7",
+  "code": 14,
+  "name": "3.8",
   "min": 13,
   "notes": [
-    "All three circuits rebuilt with jumps over lava, ice and canyon drops",
-    "Barrel roll in the air for a boost, and fly through the rings",
-    "Boulders explode when you hit them, and new ones roll down mid-race",
-    "Scan the TV’s code with your camera to join. Career mode has gone"
+    "Join a TV game without leaving the app: your phone is the controller",
+    "Much bigger code on the TV, and the scanner zooms, so stay on the sofa",
+    "Full screen button on the TV"
   ]
 }

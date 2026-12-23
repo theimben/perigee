@@ -23,6 +23,7 @@ export default {
     if (url.pathname === '/races') return Response.json(await env.LOBBY.getByName('main').list(), { headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' } });
     if (url.pathname.startsWith('/api/')) { try { return await api(req, env, url, ctx); } catch (e) { console.error(e); return Response.json({ error: 'Something went wrong. Try again.' }, { status: 500, headers: { 'Access-Control-Allow-Origin': '*' } }); } }
     if (url.pathname.startsWith('/tvws/')) return screenJoin(req, env, url);
+    const t = /^\/t\/([a-z0-9]{5})$/i.exec(url.pathname); if (t) return Response.redirect(`${url.origin}/pad?c=${t[1].toUpperCase()}`, 302); // the short address in the TV's square
     const m = url.pathname.match(/^\/ws\/(new|\d{6})$/);
     if (!m) return new Response('Not found', { status: 404 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a websocket', { status: 426 });
