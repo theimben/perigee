@@ -4,6 +4,7 @@ import { clean, sha } from './text.js';
 import { readShip, readPilot, xpFor } from './shared/kit.js';
 import { cleanTrack, checkTrack, trialRun } from './shared/check.js';
 import { CIRCUITS, Track } from './shared/track.js';
+import { tidy } from './shared/career.js';
 import { CLASSES } from './shared/sim.js';
 
 // Accounts, results and tracks live in one database object. Password hashing is slow on
@@ -45,6 +46,7 @@ export class Store extends DurableObject {
         CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, uid INTEGER, who TEXT, what TEXT);
         CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);`);
       const cols = this.sql.exec('PRAGMA table_info(users)').toArray().map(c => c.name); if (!cols.includes('email')) { this.sql.exec("ALTER TABLE users ADD COLUMN email TEXT DEFAULT ''"); this.sql.exec('ALTER TABLE users ADD COLUMN emailok INTEGER DEFAULT 0'); }
+      if (!cols.includes('career')) this.sql.exec("ALTER TABLE users ADD COLUMN career TEXT DEFAULT ''");
       this.sql.exec("UPDATE users SET rec='' WHERE rec<>''"); this.sql.exec('CREATE INDEX IF NOT EXISTS u_mail ON users(email)');
       this.sql.exec('CREATE TABLE IF NOT EXISTS mails(h TEXT PRIMARY KEY, uid INTEGER, kind TEXT, email TEXT, exp INTEGER)');
       if (!(await ctx.storage.getAlarm())) await ctx.storage.setAlarm(Date.now() + DAY);
@@ -94,12 +96,14 @@ export class Store extends DurableObject {
   trackName(k) { const c = CIRCUITS.find(q => q.id === k); if (c) return c.name; const m = /^t(\d+)-/.exec(k), t = m && this.one('SELECT lname FROM tracks WHERE id=?', +m[1]); return (t && t.lname) || 'Retired track'; }
   bests(id) { return this.all('SELECT track,cls,ms,at,(SELECT COUNT(*)+1 FROM bests c JOIN users x ON x.id=c.uid WHERE c.track=b.track AND c.cls=b.cls AND c.ms<b.ms AND x.status=0) rank FROM bests b WHERE uid=? ORDER BY track,cls LIMIT 60', id).map(b => ({ ...b, name: this.trackName(b.track) })); }
   recent(id, n = 12) { return this.all('SELECT at,tname,cls,mode,pos,n,ms,best,tds,xp FROM results WHERE uid=? ORDER BY at DESC LIMIT ?', id, n); }
-  me(id) { const u = this.one(`SELECT ${U},email,emailok FROM users WHERE id=?`, id); return u && { username: u.uname, name: u.name, role: u.role, ship: u.ship, pilot: u.pilot, created: u.created, tmp: u.tmp, email: u.email, emailok: u.emailok, stats: this.stats(u), bests: this.bests(id), recent: this.recent(id) }; }
+  me(id) { const u = this.one(`SELECT ${U},email,emailok,career FROM users WHERE id=?`, id); return u && { career: u.career, username: u.uname, name: u.name, role: u.role, ship: u.ship, pilot: u.pilot, created: u.created, tmp: u.tmp, email: u.email, emailok: u.emailok, stats: this.stats(u), bests: this.bests(id), recent: this.recent(id) }; }
   edit(id, o) {
     const u = this.one('SELECT uname,name FROM users WHERE id=?', id);
     if (o.name !== undefined) { const v = clean(o.name, 14, ''); if (!v) return no('Choose a different pilot name.'); this.sql.exec('UPDATE users SET name=? WHERE id=?', v, id); }
     if (o.ship !== undefined) { if (o.ship && !readShip(o.ship)) return no('That ship isn’t valid.'); this.sql.exec('UPDATE users SET ship=? WHERE id=?', o.ship || '', id); }
     if (o.pilot !== undefined) { if (o.pilot && !readPilot(o.pilot)) return no('That pilot isn’t valid.'); this.sql.exec('UPDATE users SET pilot=? WHERE id=?', o.pilot || '', id); } void u;
+    // the game's own save, checked for shape and never shown to anyone else
+    if (o.career !== undefined) { const c = String(o.career).length < 3000 && tidy(o.career); if (!c) return no('That career save isn’t valid.'); this.sql.exec('UPDATE users SET career=? WHERE id=?', JSON.stringify(c), id); }
     return { user: this.me(id) };
   }
   remove(id) {

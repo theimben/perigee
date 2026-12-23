@@ -1,10 +1,10 @@
 {
-  "code": 9,
-  "name": "3.3",
+  "code": 10,
+  "name": "3.4",
   "min": 6,
   "notes": [
-    "Fixes the app getting stuck on “turn your phone sideways”",
-    "Admin button for track builders and admins",
-    "New tracks appear as soon as you come back to the app"
+    "Career mode: race the locals of Cerotis, a very run-down alien Chertsey",
+    "Earn cash and upgrade your ship",
+    "Ten events and a boss to beat"
   ]
 }

@@ -238,10 +238,10 @@ export class Race {
     // drive and grip, in the ship's own heading
     const c = Math.cos(s.psi), n = Math.sin(s.psi);
     let vf = s.vs * c + s.vx * n, vl = -s.vs * n + s.vx * c;
-    let vt = this.cls.v * (0.965 + 0.07 * st.speed), A = this.cls.a * (0.75 + 0.5 * st.accel), th = s.thrust;
+    let vt = this.cls.v * (0.965 + 0.07 * st.speed) * (s.power || 1), A = this.cls.a * (0.75 + 0.5 * st.accel) * (s.push || 1), th = s.thrust;
     if (s.bot) {
       const lead = this.online || !this.me || this.ships.some(o => o.human && !o.me) ? this.ships.reduce((a, o) => (!o.bot && !o.finish && (!a || o.dist > a.dist) ? o : a), null) : this.me;
-      const g = lead ? lead.dist - s.dist : 0, rubber = !lead || lead.finish ? 0 : clamp(g / 2200, -0.075, 0.05);
+      const g = lead ? lead.dist - s.dist : 0, rubber = !lead || lead.finish ? 0 : this.pack ? clamp((g + 6) / 420, -0.16, 0.13) : clamp(g / 2200, -0.075, 0.05);
       vt *= this.cls.ai * s.ai.skill * (1 + rubber);
     }
     if (s.boostT > 0) { vt *= 1.3; A *= 2.8; th = Math.max(th, 1); }
@@ -373,7 +373,7 @@ export class Race {
   wreck(s, by, td) {
     s.energy = 0; s.wreckT = 2.4; s.item = null; s.boostT = 0; s.vs *= 0.7; s.vx *= 0.4; s.vh = 8; s.spin = 0; s.slamT = 0;
     if (td && by) this.credit(by);
-    this.emit('wreck', s, { by, td }); this.tell({ k: 'wreck', i: s.id, by: by ? by.id : -1, td });
+    if (by && by !== s) by.kos = (by.kos || 0) + 1; this.emit('wreck', s, { by, td }); this.tell({ k: 'wreck', i: s.id, by: by ? by.id : -1, td });
   }
   // shoved into rock by a rival
   takedown(s) { if (s.inv || s.shieldT || s.wreckT || s.finish || !s.slamBy) return false; this.wreck(s, s.slamBy, 1); return true; }
