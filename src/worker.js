@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { clean } from './text.js';
 import { api } from './api.js';
 import { readShip, readPilot } from './shared/kit.js';
+import { upCode } from './shared/upgrades.js';
 import { CIRCUITS, RETIRED } from './shared/track.js';
 export { Store, Hasher } from './store.js';
 export { Screen } from './screen.js';
@@ -11,7 +12,7 @@ import { screenJoin } from './screen.js';
 // ship; the room keeps the player list, the shared clock and who runs the computer
 // rivals ("sim"), and passes messages between players. Public rooms also list
 // themselves in one Lobby object, which the game reads to show races to join.
-const VERSION = '6', MAX = 8, SILENT = 30000, START_IN = 9000, AUTO = 40000;
+const VERSION = '7', MAX = 8, SILENT = 30000, START_IN = 9000, AUTO = 40000;
 const int = (v, a, b, d) => (Number.isInteger(+v) && +v >= a && +v <= b ? +v : d);
 const cleanName = n => clean(n, 14, 'Pilot');
 const tag = async v => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('perigee:' + v)))].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
@@ -57,7 +58,7 @@ export class Room extends DurableObject {
 
   async claim(code, pub, title) {
     if (this.s) return false;
-    this.s = { code, next: 1, host: 0, sim: 0, phase: 'lobby', track: CIRCUITS[0].id, tname: CIRCUITS[0].name, def: null, cls: 0, fill: 1, pub: !!pub, auto: 0, title: clean(title, 24, '') };
+    this.s = { code, next: 1, host: 0, sim: 0, phase: 'lobby', track: CIRCUITS[0].id, tname: CIRCUITS[0].name, def: null, cls: 0, fill: 1, equal: 0, pub: !!pub, auto: 0, title: clean(title, 24, '') };
     await this.save(); await this.ctx.storage.setAlarm(Date.now() + 60000);
     return true;
   }
@@ -81,11 +82,11 @@ export class Room extends DurableObject {
   title() { const h = this.people().find(o => o.p.id === this.s.host); return this.s.title || (h ? h.p.name : 'Pilot') + '’s race'; }
   send(w, o) { try { w.send(typeof o === 'string' ? o : JSON.stringify(o)); } catch { /* closing */ } }
   all(o, not) { const s = JSON.stringify(o); for (const { w } of this.people(not)) this.send(w, s); }
-  lobby(not) { const { code, host, sim, phase, track, tname, cls, fill, pub, auto } = this.s, ps = this.people(not); this.announce(ps, true); this.all({ t: 'lobby', code, host, sim, phase, track, tname, cls, fill, pub, auto, title: this.title(), players: ps.map(({ p }) => ({ id: p.id, u: p.u, voice: p.voice, name: p.name, team: p.team, ship: p.ship, pilot: p.pilot, racing: p.racing })) }, not); }
+  lobby(not) { const { code, host, sim, phase, track, tname, cls, fill, equal, pub, auto } = this.s, ps = this.people(not); this.announce(ps, true); this.all({ t: 'lobby', code, host, sim, phase, track, tname, cls, fill, equal, pub, auto, title: this.title(), players: ps.map(({ p }) => ({ id: p.id, u: p.u, voice: p.voice, name: p.name, team: p.team, ship: p.ship, pilot: p.pilot, up: p.up, racing: p.racing })) }, not); }
 
   // an admin closed the room
   async shut() { for (const o of this.people()) { this.send(o.w, { t: 'no', why: 'An admin closed this room.' }); o.w.serializeAttachment(null); try { o.w.close(4003, 'closed'); } catch { /* closed */ } } if (this.s) { this.s.auto = 0; this.announce([], true); } this.s = null; await this.ctx.storage.deleteAll(); }
-  looks(q, p = {}) { return { name: cleanName(q.name), team: int(q.team, 0, 3, p.team || 0), ship: code(q.ship, readShip), pilot: code(q.pilot, readPilot) }; }
+  looks(q, p = {}) { return { name: cleanName(q.name), team: int(q.team, 0, 3, p.team || 0), ship: code(q.ship, readShip), pilot: code(q.pilot, readPilot), up: q.up === undefined ? p.up || upCode('') : upCode(q.up) }; }
   track(w) { if (this.s.def) { const o = { t: 'track', def: this.s.def }; if (w) this.send(w, o); else this.all(o); } }
 
   async fetch(req) {
@@ -142,7 +143,7 @@ export class Room extends DurableObject {
       case 'room': if (!host || s.phase !== 'lobby') return; if (typeof m.track === 'string' && m.track !== s.track) {
           const c = CIRCUITS.find(o => o.id === m.track), d = c ? null : await this.env.STORE.getByName('main').track(m.track.slice(0, 24)).catch(() => null); if (!this.s || s.phase !== 'lobby') return;
           if (c || d) { s.track = m.track; s.tname = (c || d).name; s.def = d; this.track(); }
-        } s.cls = int(m.cls, 0, 2, s.cls); s.fill = m.fill ? 1 : 0; if (typeof m.title === 'string') s.title = clean(m.title, 24, ''); await this.save(); this.lobby(); return;
+        } s.cls = int(m.cls, 0, 2, s.cls); s.fill = m.fill ? 1 : 0; if (m.equal !== undefined) s.equal = m.equal ? 1 : 0; if (typeof m.title === 'string') s.title = clean(m.title, 24, ''); await this.save(); this.lobby(); return;
       case 'go': if (host && s.phase === 'lobby') await this.go(); return;
       case 'done': p.racing = false; w.serializeAttachment(p); await this.settle(); return;      // crossed the line, still watching
       case 'back': { const quit = p.racing; p.racing = p.open = false; w.serializeAttachment(p); if (quit) this.all({ t: 'gone', id: p.id }, w); await this.settle(); return; }
@@ -151,12 +152,12 @@ export class Room extends DurableObject {
 
   async go() {
     const s = this.s, ps = this.people(); if (!ps.length) return;
-    const humans = ps.map(o => ({ pid: o.p.id, name: o.p.name, team: o.p.team, ship: o.p.ship }));
+    const humans = ps.map(o => ({ pid: o.p.id, name: o.p.name, team: o.p.team, ship: o.p.ship, up: o.p.up }));
     for (let i = humans.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [humans[i], humans[j]] = [humans[j], humans[i]]; }
     const bots = s.fill ? [...Array(MAX - humans.length)].map((_, i) => ({ pid: 0, team: i % 4, name: '' })) : [];
     for (const o of ps) { o.p.racing = o.p.open = true; o.w.serializeAttachment(o.p); }
     s.phase = 'race'; s.sim = s.host; s.auto = 0; await this.save();
-    this.lobby(); this.all({ t: 'start', at: Date.now() + START_IN, track: s.track, tname: s.tname, cls: s.cls, sim: s.sim, roster: [...bots, ...humans] });
+    this.lobby(); this.all({ t: 'start', at: Date.now() + START_IN, track: s.track, tname: s.tname, cls: s.cls, equal: s.equal ? 1 : 0, sim: s.sim, roster: [...bots, ...humans] });
   }
 
   // STUN is free and only tells a phone its own address. If TURN_KEY_ID and TURN_KEY_TOKEN are

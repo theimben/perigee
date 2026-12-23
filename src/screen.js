@@ -1,10 +1,11 @@
 import { DurableObject } from 'cloudflare:workers';
 import { clean } from './text.js';
 import { readShip, readPilot } from './shared/kit.js';
+import { upCode } from './shared/upgrades.js';
 // A shared screen: one television (or laptop) shows the race, and up to four phones steer.
 // This only passes messages between them. The race itself runs on the television.
 const ABC = 'ABCDEFGHJKMNPQRTUVWXYZ2346789', MAX = 4;
-const look = q => ({ name: clean(q.name, 14, 'Player'), team: Math.min(3, Math.max(0, Math.round(+q.team) || 0)), ship: readShip(q.ship) ? q.ship : '', pilot: readPilot(q.pilot) ? q.pilot : '' });
+const look = q => ({ name: clean(q.name, 14, 'Player'), team: Math.min(3, Math.max(0, Math.round(+q.team) || 0)), ship: readShip(q.ship) ? q.ship : '', pilot: readPilot(q.pilot) ? q.pilot : '', up: upCode(q.up) });
 export async function screenJoin(req, env, url) {
   if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a websocket', { status: 426 });
   const code = url.pathname.slice(6).toUpperCase();

@@ -1,11 +1,11 @@
 {
-  "code": 16,
-  "name": "4.1",
-  "min": 16,
+  "code": 17,
+  "name": "4.2",
+  "min": 17,
   "notes": [
-    "Pick a track by its picture",
-    "On a TV, ships and the track near you stay sharp. Far-off scenery gives way first",
-    "Boost pads curve with the walls inside the Leviathan",
-    "The Thunder Bowl finish line is straight and level, halfway down the main straight"
+    "Earn points for places, takedowns, tricks, near misses and clean laps",
+    "Spend them on six upgrades: engine, steering, armour, ram, guns and missiles",
+    "See the parts appear on your ship. Swap them round for free",
+    "Rooms and TV games can switch upgrades off for equal ships"
   ]
 }

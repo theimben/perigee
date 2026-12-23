@@ -1,0 +1,58 @@
+// Points and what they buy. Shared by the game, the phone controller, the website and the server.
+// A ship's upgrades are six digits, one for each line below, from 0 to 5: '301200'.
+export const MAX = 5, COST = [400, 900, 1800, 3200, 5000];
+export const UPS = [
+  { k: 'engine', name: 'Engine', what: 'Faster', now: n => `+${(n * 1.6).toFixed(1).replace('.0', '')}% top speed, +${n * 5}% thrust` },
+  { k: 'turn', name: 'Steering', what: 'Turns harder, slides less', now: n => `+${n * 5}% turning` },
+  { k: 'armour', name: 'Armour', what: 'Takes less damage', now: n => `${n * 9}% less damage` },
+  { k: 'ram', name: 'Ram', what: 'Smashes through obstacles, shoves harder', now: n => (n > 4 ? 'Smashing gives you a boost' : `Keep ${n * 18}% of the speed you’d lose`) },
+  { k: 'guns', name: 'Guns', what: 'Fire by themselves at whatever is dead ahead', now: n => `${['', 'Light', 'Twin', 'Heavy', 'Rapid', 'Storm'][n]} guns, reach ${60 + n * 14} m` },
+  { k: 'rack', name: 'Missiles', what: 'Loads a missile when your item slot is empty', now: n => `One every ${Math.round(34 - n * 4.5)} seconds${n > 3 ? ', two at a time' : ''}` },
+];
+export const readUps = s => (/^[0-5]{6}$/.test(String(s || '')) ? [...String(s)].map(Number) : [0, 0, 0, 0, 0, 0]);
+export const writeUps = a => a.join('');
+export const NONE = '000000';
+export const upCode = s => writeUps(readUps(s));
+export const costOf = a => a.reduce((t, n) => { for (let i = 0; i < n; i++) t += COST[i]; return t; }, 0);
+export const total = a => a.reduce((t, n) => t + n, 0);
+// what computer ships carry, so the race stays a race however far you have got. The same on every phone
+export function rivalUps(humans, id) {
+  const t = humans.map(h => readUps(h)), n = t.length || 1, avg = i => t.reduce((a, u) => a + u[i], 0) / n, all = t.reduce((a, u) => a + total(u), 0) / n / 6;
+  return UPS.map((_, i) => { const own = avg(i) * 0.35 + all * 0.45, arms = i > 3; return Math.max(0, Math.min(arms ? 3 : 4, Math.floor(own * (arms ? 0.8 : 1) + ((id * 7 + i * 3) % 5) / 5 * 0.9))); });
+}
+
+// ---- points
+export const PLACE = [0, 300, 220, 160, 120, 90, 70, 50, 40], CLS_K = [1, 1.25, 1.5, 0.8];
+// what an event in the race is worth to ship s: [points, label], or null
+export function worth(e, s) {
+  const mine = e.ship === s, by = e.by === s;
+  switch (e.type) {
+    case 'wreck': return by && !mine ? (e.td ? [150, 'Takedown'] : [100, 'Wrecked a rival']) : null;
+    case 'hit': return by && !mine && e.real ? [30, 'Hit'] : null;
+    case 'slam': return by && !mine && e.hit > 6 ? [10, 'Shove'] : null;
+    case 'smash': return mine && !e.gun ? [10, 'Smash'] : mine ? [5, 'Shot through'] : null;
+    case 'trick': return mine ? [30, 'Barrel roll'] : null;
+    case 'ring': return mine ? [25, 'Ring'] : null;
+    case 'near': return mine ? [20, 'Close one'] : null;
+    case 'sling': return mine ? [20, 'Slingshot'] : null;
+    case 'surf': return mine ? [20, 'Surf'] : null;
+    case 'pole': return mine ? [Math.min(30, 4 + e.n * 2), 'Gate'] : null;
+    case 'land': return mine && e.air > 1.2 ? [Math.min(40, Math.round(e.air * 10)), 'Air time'] : null;
+    case 'lap': case 'finish': return mine && s.tidy !== false ? [60, 'Clean lap'] : null;
+    default: return null;
+  }
+}
+const MANY = { Hit: 'hits', Takedown: 'takedowns', 'Wrecked a rival': 'rivals wrecked', Shove: 'shoves', Smash: 'smashes', 'Shot through': 'shot through', 'Barrel roll': 'barrel rolls', Ring: 'rings', 'Close one': 'close ones', Slingshot: 'slingshots', Surf: 'waves surfed', Gate: 'gates', 'Air time': 'big jumps', 'Clean lap': 'clean laps' };
+// keeps one ship's score through a race
+export class Tally {
+  constructor(cls, online) { this.k = (CLS_K[cls] || 1) * (online ? 1.5 : 1); this.n = 0; this.got = {}; this.over = false; }
+  add(p, label) { p = Math.max(1, Math.round(p * this.k)); this.n += p; const g = this.got[label] || (this.got[label] = [0, 0]); g[0]++; g[1] += p; return p; }
+  see(e, s) {
+    if (this.over) return null; const mine = e.ship === s;
+    if (mine && (e.type === 'wreck' || (e.type === 'wall' && e.hit > 10) || (e.type === 'smash' && !e.gun) || e.type === 'gate')) s.tidy = false;
+    const w = worth(e, s); if (mine && (e.type === 'lap' || e.type === 'finish')) s.tidy = true; return w ? [this.add(w[0], w[1]), w[1]] : null;
+  }
+  end(pos, n, laps, done) { if (this.over) return this.n; if (done && n > 1) this.add((PLACE[pos] || 40) * Math.min(1, laps / 3 + 0.34) * Math.min(1, 0.55 + n * 0.057), ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'][pos] + ' place'); this.over = true; return this.n; }
+  lines(max = 5) { return Object.entries(this.got).sort((a, b) => b[1][1] - a[1][1]).slice(0, max).map(([l, [c, p]]) => [c > 1 && MANY[l] ? `${c} ${MANY[l]}` : l, p]); }
+}
+export const CAP = 6000; // the most one race can pay

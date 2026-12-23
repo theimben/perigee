@@ -74,6 +74,7 @@ export async function api(req, env, url, ctx) {
   // ---- signed in
   if (post) {
     if (path === 'me') return out(await store.edit(me.id, b));
+    if (path === 'upgrades') { if (!(await store.limit('up:' + me.id, 300, 36e5))) return bad(WAIT, 429); return out(await store.upgrades(me.id, b)); }
     if (path === 'logout-all') { await store.outAll(me.id, me.h); return send({ ok: 1 }); }
     if (path === 'link') { if (!(await store.limit('mk:' + me.id, 20, 36e5))) return bad(WAIT, 429); return send(await store.link(me.id)); }
     if (path === 'results') return Array.isArray(b.list) ? send(await store.results(me.id, b.list)) : bad('No results.');
