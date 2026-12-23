@@ -1,11 +1,11 @@
 {
-  "code": 15,
-  "name": "4.0",
-  "min": 15,
+  "code": 16,
+  "name": "4.1",
+  "min": 16,
   "notes": [
-    "Six new levels: a giant warship, a neon city, inside a sea monster, a storm at sea, a downhill slalom and a banked oval",
-    "Each one plays differently, with its own hazards, tricks and music",
-    "Playing on a TV is now all about picking the track",
-    "The ‘use as energy’ button has gone"
+    "Pick a track by its picture",
+    "On a TV, ships and the track near you stay sharp. Far-off scenery gives way first",
+    "Boost pads curve with the walls inside the Leviathan",
+    "The Thunder Bowl finish line is straight and level, halfway down the main straight"
   ]
 }

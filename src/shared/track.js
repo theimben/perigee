@@ -79,8 +79,8 @@ export const CIRCUITS = [
       {L:450,loop:13,b:0},
       {L:451,y:-140,b:-12,open:1},
       {L:470,y:70,b:10},
-      {L:447,cork:360,b:0},
-      {L:337.2},
+      {L:447,cork:360},
+      {L:337.2,b:0},
       {L:316.6,p:-360,open:1,w:15},
       {L:296.8,w:14},
     ] },
@@ -162,13 +162,14 @@ export const CIRCUITS = [
       {L:392,y:115,w:16},
       {L:229.8},
     ] },
-  { id: 'bowl', theme: 'bowl', name: 'Thunder Bowl', place: 'A banked oval in front of two hundred thousand fans', laps: 6, lift: 2, pit: [-430, -110], pitSide: -1, rocks: 0, arches: false, sparse: 1.8, draft: 1, pack: 1, wear: 1,
+  { id: 'bowl', theme: 'bowl', name: 'Thunder Bowl', place: 'A banked oval in front of two hundred thousand fans', laps: 6, lift: 2, pit: [-300, -104], pitSide: -1, rocks: 0, arches: false, sparse: 1.8, draft: 1, pack: 1, wear: 1,
     tip: 'Slipstream, then swing out to pass. Recharge in the green pit lane.',
     segs: [
-      {L:620,w:19,p:0,b:0},
+      {L:310,w:19,p:0,b:0},
       {L:620,y:-180,b:-24},
       {L:620,b:0,p:0},
       {L:620,y:-180,b:-24},
+      {L:310,b:0},
     ] },
 ];
 // the first layouts, before 3.7. Laps set on them are kept, and their names still work in links and settings
