@@ -2,6 +2,7 @@
 // it, h above it. Curvature terms push ships wide in bends and lift them on crests.
 
 import { shipTeam } from './kit.js';
+import { gateAt } from './track.js';
 
 export const CLASSES = [
   { id: 'cadet', name: 'Cadet', v: 100, a: 40, ai: 0.90, note: '360 km/h. Forgiving rivals.' },
@@ -29,7 +30,10 @@ export const ITEMS = {
 const ITEM_KEYS = Object.keys(ITEMS);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const HOVER = 1.25;
-const FP = {};
+const FP = {}, GT = {}, MV = {};
+export const BOLT = 1.7; // seconds of warning before lightning lands
+// Traffic, drifting cells and waterspouts: where one is at time t
+export function moving(q, t, L, o = {}) { o.s = q.s + q.v * t; o.s = ((o.s % L) + L) % L; o.x = q.x + (q.a ? q.a * Math.sin(q.w * t + q.p) : 0); o.h = q.h || 0; return o; }
 
 const FALLG = 30; // gravity in a jump
 
@@ -50,17 +54,27 @@ function placeRocks(t, cuts, r) {
 const slope = d => (d < 7 ? d * d * 0.085 : 4.2 + 42 * ((d - 7) / 22) ** 0.85);
 export const ROLL = 1.3, LAND = 2.8, DROP = 1.9; // seconds: off the wall, at rest, and how long a lava bomb takes
 // where a loosened boulder is, some seconds after it broke away. Null once it has settled
+export const gateWide = cls => 5.4 + Math.max(0, cls.v - 100) * 0.04; // a slalom gate, middle to pole
 export function falling(q, age, w, o = {}) {
+  if (q.bolt) { if (age >= BOLT) return null; o.x = q.x; o.h = 60; return o; }
   if (q.bomb) { if (age >= DROP) return null; const u = Math.max(0, age) / DROP; o.x = q.x + q.side * 34 * (1 - u); o.h = 95 * (1 - u ** 1.5) + q.r * 0.4; return o; }
   if (age >= LAND) return null; const a = Math.max(0, age);
-  if (a < ROLL) { const u = a / ROLL, d = 16 * (1 - u * u); o.x = q.side * (w + d); o.h = slope(d) + q.r * 0.5 + 1.6 * Math.abs(Math.sin(u * 9)) * (1 - u); return o; }
+  if (a < ROLL) { const u = a / ROLL, d = 16 * (1 - u * u); o.x = q.side * (w + d); o.h = slope(d) * (q.k || 1) + q.r * 0.5 + 1.6 * Math.abs(Math.sin(u * 9)) * (1 - u); return o; }
   const v = (a - ROLL) / (LAND - ROLL); o.x = q.side * w + (q.x - q.side * w) * (1 - (1 - v) ** 2); o.h = q.r * 0.4 + 3 * Math.abs(Math.sin(v * Math.PI * 2.5)) * (1 - v); return o;
+}
+
+// what moves along or across the track on each level
+function placeMovers(t, r) {
+  const o = [], L = t.length, T = t.def.traffic, add = q => o.push({ gone: 0, a: 0, p: 0, w: 0, v: 0, ...q, id: 500 + o.length, mv: 1 });
+  if (T) for (let i = 0; i < T.n; i++) { const w = t.w[0] - 3.4, on = i % 3 === 2, lane = on ? -w * (0.62 + 0.38 * (i % 2)) : w * [-0.12, 0.45, 1][i % 3 ? 1 + (i >> 1) % 2 : 0]; add({ kind: 'car', s: 180 + (L - 260) * (i + r() * 0.5) / T.n, x: lane, v: on ? -T.v * 0.8 : T.v * (0.85 + r() * 0.3), r: 1.9, a: on ? 0 : 1.2, w: 0.3 + r() * 0.3, p: r() * 6, look: Math.floor(r() * 4), big: i % 7 === 3 ? 1 : 0 }); }
+  for (const c of t.def.cells || []) { let at = 0; const k = L / t.segs.reduce((a, g) => a + g.L, 0); for (let i = 0; i < c.seg; i++) at += t.segs[i].L; for (let i = 0; i < c.n; i++) { const s = (at + c.at + i * c.gap) * k, w = t.scalar(t.w, s); add({ kind: c.kind || 'cell', s, x: (r() * 2 - 1) * w * 0.4, a: w * (0.35 + r() * 0.2), w: (0.45 + r() * 0.5) * (c.fast || 1), p: r() * 6, r: c.r || 2.5 }); } }
+  return o;
 }
 
 export class Race {
   constructor(track, { cls = 0, team = 0, laps = 3, trial = false, assist = 0.45, rnd = Math.random, roster = null, pid = 0, sim = 0, ship = '', rivals = 7, couch = false, falls = true } = {}) {
     Object.assign(this, { track, cls: CLASSES[cls], clsIndex: cls, laps, trial, assist, rnd });
-    this.time = 0; this.state = 'grid'; this.count = 3.6; this.events = [];
+    this.time = 0; if (track.sea) { track.sea.k = (100 / CLASSES[cls].v) ** 0.55; track.now = 0; } this.state = 'grid'; this.count = 3.6; this.events = [];
     this.missiles = []; this.mines = []; this.waves = []; this.finished = [];
     // online: ships marked own are simulated here, the rest follow the network
     this.online = !!roster && !couch; this.pid = pid; this.sim = sim; this.inbox = []; this.outbox = []; this.seq = 0;
@@ -96,7 +110,7 @@ export class Race {
         s += 150;
       } else if (!this.trial) {
         for (const f of [-0.62, 0, 0.62]) this.pads.push({ s, x: f * (w - 2), off: 0 });
-        s += 170;
+        s += 170 * (t.def.sparse || 1);
       } else s += 60;
       b++;
     }
@@ -108,9 +122,12 @@ export class Race {
     // speed for every jump, and a ring to fly through at the top of it
     this.rings = []; for (const j of t.jumps) { const w = t.scalar(t.w, j.s); for (const f of [-0.55, 0, 0.55]) this.boosts.push({ s: j.s - 30, x: f * w }); this.rings.push({ s: j.s + (j.drop ? 50 : 36), x: (r() * 2 - 1) * (w - 7), h: j.drop ? 17.6 : 11.6 }); }
     for (const h of t.hops) this.boosts.push({ s: h.s - 44, x: h.x });
-    t.rocks = t.rocks || placeRocks(t, this.cuts, r); this.rocks = t.rocks.slice();
+    t.rocks = t.rocks || placeRocks(t, this.cuts, r); this.rocks = t.rocks.slice(); this.movers = placeMovers(t, r);
+    // lines of boosts that wind round a tube, for those who can follow them
+    for (const n of t.def.nerves || []) { let at = 0; const k = L / t.segs.reduce((a, g) => a + g.L, 0); for (let i = 0; i < n.seg; i++) at += t.segs[i].L; for (let i = 0; i < n.n; i++) { const s = (at + n.at + i * 34) * k, w = t.scalar(t.w, s); this.boosts.push({ s, x: (w - 7) * Math.sin(n.p + i * n.turn), nerve: 1 }); } }
   }
 
+  get clock() { return this.state === 'grid' ? -this.count : this.time; }
   emit(type, ship, extra) { this.events.push({ type, ship, ...extra }); }
 
   update(dt) {
@@ -127,12 +144,14 @@ export class Race {
       if (c1 !== c0 && c1 >= 1 && c1 <= 3) this.emit('count', this.me, { n: c1 });
       if (this.count <= 0) { this.state = 'race'; this.emit('go', this.me); }
     } else this.time += dt;
+    this.track.now = this.clock;
     const live = this.state !== 'grid';
     for (const s of this.ships) {
       if (!s.own) { this.follow(s, dt); continue; }
       if (!s.human || s.finish || s.out || s.asleep) this.think(s, dt);
       this.move(s, dt, live);
     }
+    if (live && this.track.def.storm) this.bolts();
     if (live) { this.collide(); this.weapons(dt); this.order(); if (this.falls && (!this.online || this.away || this.sim === this.pid)) this.nature(dt); }
   }
 
@@ -147,7 +166,7 @@ export class Race {
     const [lo, hi] = this.track.bounds(s.dist, x); s.x = clamp(s.x + (x - s.x) * e, lo + 1.8, hi - 1.8);
     { // in the air, heights are kept above the main line, so a chasm passing underneath changes nothing
       const r1 = t.rise(s.dist), y0 = s.h + r0; if (n.fl & 64) { const y = n.y + n.vh * a - FALLG / 2 * a * a; s.h = Math.max(0.45, y0 + (y - y0) * Math.min(1, e * 1.6) - r1); if (!s.fly) { s.fly = true; s.flyT = 0; this.emit('jump', s, {}); } s.flyT += dt; }
-      else if (r1 < -1 || r1 < r0 - 1) s.h = y0 - r1; else { if (s.fly) { s.fly = null; this.emit('land', s, { air: s.flyT }); } s.h += (n.h - s.h) * e; }
+      else if (r1 < -1 || r1 < r0 - 1) s.h = y0 - r1; else { if (s.fly) { s.fly = null; this.emit('land', s, { air: s.flyT }); } const up = t.sea && n.h > 2.5; s.h += ((up ? Math.max(1.2, n.h + n.sw - t.swell(s.dist, s.x) + n.vh * a - 11 * a * a) : n.h) - s.h) * (up ? Math.min(1, e * 1.7) : e); }
       const tr = n.fl & 128 ? 1 : n.fl & 256 ? -1 : 0; if (tr && !s.trick) { s.trick = tr; s.tk = 0; } if (s.trick) { s.tk += dt / 0.62; if (s.tk >= 1 && !tr) s.trick = 0; }
     }
     s.psi += (n.psi - s.psi) * e; s.steer += (n.steer - s.steer) * e; s.thrust = n.th; s.energy = n.en;
@@ -163,7 +182,7 @@ export class Race {
     if (m.t === 's' && Array.isArray(m.s)) {
       for (const q of m.s) {
         if (!Array.isArray(q) || q.length < 13 || !q.every(ok)) continue; const s = S[q[0]]; if (!mine(s) || (s.net && s.net.n > m.n)) continue;
-        s.net = { n: Math.min(m.n, this.time + 0.05), dist: q[1], x: q[2], y: clamp(q[3], -30, 90), h: clamp(q[3] - this.track.rise(q[1]), 0.45, 60), vh: clamp(q[12], -60, 60), vs: clamp(q[4], -50, 320), vx: q[5], psi: clamp(q[6], -1.2, 1.2), steer: clamp(q[7], -1, 1), ab: clamp(q[8], -1, 1), th: clamp(q[9], 0, 1), fl: q[10] | 0, en: clamp(q[11], 0, 100) };
+        s.net = { n: Math.min(m.n, this.time + 0.05), dist: q[1], x: q[2], y: clamp(q[3], -30, 90), h: clamp(q[3] - this.track.rise(q[1]), 0.45, 60), vh: clamp(q[12], -60, 60), vs: clamp(q[4], -50, 320), vx: q[5], psi: clamp(q[6], -1.2, 1.2), steer: clamp(q[7], -1, 1), ab: clamp(q[8], -1, 1), th: clamp(q[9], 0, 1), fl: q[10] | 0, en: clamp(q[11], 0, 100) }; if (this.track.sea) s.net.sw = this.track.swell(q[1], q[2]);
       }
       return;
     }
@@ -176,7 +195,7 @@ export class Race {
       if (m.k === 'fire' && ITEMS[m.item] && ok(m.d) && ok(m.x) && ok(m.v)) this.launch(s, m.item, { d: m.d, x: m.x, v: clamp(m.v, 0, 400), id: String(m.id), to: S[m.to] || null, age });
       if (m.k === 'hit') { this.emit('hit', s, { by, kind: m.kind, real: !!m.real }); this.spend(m.kind, m.id, s); }
       if (m.k === 'wreck') { if (m.td && by) this.credit(by); s.spin = 0; this.emit('wreck', s, { by, td: m.td && by ? 1 : 0 }); }
-      if (m.k === 'rock' && ok(m.q)) { const q = this.rocks.find(o => o.id === m.q); if (q) this.smash(q, s, true); }
+      if (m.k === 'rock' && ok(m.q)) { const q = this.rocks.find(o => o.id === m.q) || this.movers.find(o => o.id === m.q); if (q) this.smash(q, s, true); }
       if (m.k === 'fin' && ok(m.time) && (!s.finish || s.fake)) { s.fake = false; s.finish = m.time; s.item = null; s.laps = Array.isArray(m.laps) ? m.laps.filter(ok).slice(0, 9) : []; this.finished.push(s); this.emit('finish', s, { lap: 0 }); }
     });
   }
@@ -203,7 +222,7 @@ export class Race {
 
   think(s, dt) {
     const t = this.track, a = s.ai, i = s.in, v = Math.max(20, s.vs), w = t.scalar(t.w, s.dist);
-    const kA = t.scalar(t.k, s.dist + v * 0.55), kN = t.scalar(t.k, s.dist + v * 0.12);
+    const cv = t.round ? t.scalar(t.cv, s.dist) : 0, ca = Math.cos(s.x * cv), sa = Math.sin(s.x * cv), kA = t.scalar(t.k, s.dist + v * 0.55) * (cv ? 0.5 : 1), kN = t.scalar(t.k, s.dist + v * 0.12) * ca + (cv ? t.scalar(t.kn, s.dist + v * 0.12) * sa : 0);
     let want = clamp(kA * 95, -0.62, 0.62) * w + a.lane * w * 0.55 + Math.sin(this.time * 0.35 + a.wob) * 1.5;
     if (!s.finish) {
       for (const o of this.ships) {
@@ -218,17 +237,22 @@ export class Race {
     }
     let hop = null; for (const p of t.hops) { const g = t.gap(s.dist, p.s); if (g > -4 && g < 130 && (s.id + p.s | 0) % 2 === 0 && Math.abs(p.x - s.x) < 13) { hop = p; want = p.x; } }
     if (!hop && !s.fly) want = this.dodge(s, want, -w + 3.4, w - 3.4);
+    // on the oval, come in for a recharge when the shield is wearing thin
+    if (t.def.wear && s.energy < 45 + s.id * 4 && !s.finish) { const m = t.wrap(s.dist), [a, b] = this.pit; if (m > a - 170 && m < b) want = (t.def.pitSide || 1) * w * 0.62; }
     // some rivals take the shortcut when they can
     let cut = null; const m = t.wrap(s.dist);
     for (const p of this.cuts) if (m > p.a - 80 && m < p.b - 90) { cut = p; if (a.at !== p) { a.at = p; a.cut = !s.finish && this.rnd() < 0.42; } }
     if (!cut) a.at = null; else if (a.cut && (m > cut.a - 30 || t.inLane(s.dist, s.x))) { const c = cut.mid(clamp(m + v * 0.7, cut.a + 60, cut.b - 40)); want = c; for (const q of this.rocks) { const g = t.gap(s.dist, q.s); if (g > 0 && g < 95 && Math.abs(q.x - c) < 7) want = q.x + (c >= q.x ? 1 : -1) * (q.r + 3.2); } }
+    if (t.slalom.length) { const G = t.slalom.find(q => { const d = t.gap(s.dist, q.s); return d > -2 && d < v * 1.15; }); if (G) { if (a.sl !== G.id) { a.sl = G.id; a.off = this.rnd() < 0.16 ? 9 * Math.sign(-G.x) : (this.rnd() - 0.5) * 3; } want = this.dodge(s, G.x + a.off, -w + 3.4, w - 3.4); } }
+    // gates: aim for where the gap will be. Now and then one misjudges it
+    for (const g of t.gates) { const d = t.gap(s.dist, g.s); if (d < 0 || d > v * 1.9) continue; if (a.gate !== g.id) { a.gate = g.id; a.miss = this.rnd() < 0.1 ? (this.rnd() - 0.5) * 16 : 0; } const o = gateAt(g, this.time + d / v, t.scalar(t.w, g.s), GT); if (o.beams) { let best = want, bc = -1; for (let q = -w + 3; q <= w - 3; q += 1.5) { const m = Math.min(5, ...o.beams.map(b => Math.abs(b - q))) - Math.abs(q - s.x) * 0.06; if (m > bc) { bc = m; best = q; } } want = best + a.miss * 0.4; } else want = clamp(want, o.c - Math.max(0, o.hw - 4), o.c + Math.max(0, o.hw - 4)) + a.miss; break; }
     let ram = false; a.ram = Math.max(0, (a.ram || 0) - dt);
     if (!s.finish && this.state === 'race') {
       if (!a.ram && this.clsIndex && this.rnd() < dt * [0, 0.25, 0.45][this.clsIndex]) for (const o of this.ships) { const g = o.dist - s.dist, dx = o.x - s.x; if (o !== s && !o.wreckT && !o.inv && Math.abs(g) < 7 && Math.abs(dx) > 3.6 && Math.abs(dx) < 10 && t.inLane(o.dist, o.x) === t.inLane(s.dist, s.x)) { const [l, h] = t.bounds(o.dist, o.x); if ((dx > 0 ? h - o.x : o.x - l) < 9) { a.ram = 0.7; a.prey = o; break; } } }
       if (a.ram && a.prey && !a.prey.wreckT && Math.abs(a.prey.dist - s.dist) < 9) { ram = true; want = a.prey.x + Math.sign(a.prey.x - s.x) * 3; }
     }
     const [lo, hi] = t.bounds(s.dist, s.x), [lo2, hi2] = t.bounds(s.dist + v * 0.5, a.cut && cut ? want : s.x); want = a.cut && cut ? clamp(want, lo2 + 3, hi2 - 3) : clamp(want, Math.max(lo, lo2) + 3, Math.min(hi, hi2) - 3);
-    if (!(a.cut && cut)) want = clamp(want, -w + (cut ? 4.8 : 3.4), w - (cut ? 4.8 : 3.4));
+    if (!(a.cut && cut)) { const m = cut ? 4.8 : t.scalar(t.open, s.dist + v * 0.3) > 0 || t.scalar(t.open, s.dist + v * 0.7) > 0 ? 5.6 : 3.4; want = clamp(want, -w + m, w - m); }
     const psiT = clamp((want - s.x) / (v * (ram ? 0.3 : cut ? 0.55 : 0.75)), -0.36, 0.36) + kN * v / 6.2;
     const need = kN * v, yM = this.yawMax(s);
     i.steer = clamp((psiT - s.psi) * 4 + need / yM, -1, 1);
@@ -247,7 +271,7 @@ export class Race {
 
   // the nearest clear way past any boulders just ahead
   dodge(s, want, lo, hi) {
-    const l = []; for (const q of this.rocks) { const g = this.track.gap(s.dist, q.s); if (g > 0 && g < 100 && Math.abs(q.x) < hi + 4) l.push(q); } if (!l.length) return want;
+    const l = []; for (const q of this.rocks) { if (q.bolt && (q.id + s.id) % 5 === 0) continue; const g = this.track.gap(s.dist, q.s); if (g > (q.bolt ? -8 : 0) && g < (q.bolt ? 280 : 100) && Math.abs(q.x) < hi + 4) l.push(q); } const v = Math.max(20, s.vs), L = this.track.length; for (const q of this.movers) { if (q.gone > this.time || q.kind === 'spout') continue; const n = moving(q, this.time, L, MV), g = this.track.gap(s.dist, n.s), rel = Math.max(12, v - q.v); if (g > -2 && g < rel * 1.5) { const m = moving(q, this.time + g / rel, L, {}); l.push({ x: m.x, r: q.r + (q.big ? 1.4 : 0.4) }); } } if (!l.length) return want;
     let best = want, bc = 1e9; for (const c of [want, ...l.flatMap(q => [q.x - q.r - 3.4, q.x + q.r + 3.4])]) { if (c !== want && (c < lo || c > hi)) continue; let cost = Math.abs(c - want) + Math.abs(c - s.x) * 0.3; for (const q of l) if (Math.abs(q.x - c) < q.r + 2.9) cost += 40; if (cost < bc) { bc = cost; best = c; } } return best;
   }
 
@@ -260,7 +284,8 @@ export class Race {
     if (s.wreckT > 0) {
       const r0 = t.rise(s.dist); s.fly = null; s.trick = 0;
       s.wreckT -= dt; s.spin += dt * 13 * (0.3 + s.vs / this.cls.v);
-      const k = t.scalar(t.k, s.dist), sd = s.vs / Math.max(0.4, 1 - k * s.x); if (live) s.dist += sd * dt; s.vs *= Math.exp(-dt * 1.25); s.vx *= Math.exp(-dt * 1.5); s.x += s.vx * dt;
+      if (s.off) { s.dist += s.vs * dt; s.x += s.off * 17 * dt; s.vh -= 26 * dt; s.h += s.vh * dt; if (s.wreckT <= 0) s.off = 0; else return; }
+      const k = t.scalar(t.k, s.dist), sd = s.vs / Math.max(0.4, 1 - k * t.flat(s.dist, s.x)); if (live) s.dist += sd * dt; s.vs *= Math.exp(-dt * 1.25); s.vx *= Math.exp(-dt * 1.5); s.x += s.vx * dt;
       const [lo, hi] = t.bounds(s.dist, s.x); if (s.x < lo + 2 || s.x > hi - 2) { s.x = clamp(s.x, lo + 2, hi - 2); s.vx *= -0.5; }
       s.h = Math.max(0.9, s.h + r0 - t.rise(s.dist)); s.vh -= 30 * dt; s.h += s.vh * dt; if (s.h < 0.9) { s.h = 0.9; if (s.vh < -2) this.emit('tumble', s, {}); s.vh = Math.abs(s.vh) * 0.55; }
       if (s.wreckT <= 0) { s.wreckT = 0; s.energy = 60; this.clear(s); { const [lo, hi] = t.bounds(s.dist, s.x); s.x = (lo + hi) / 2; } s.psi = 0; s.vx = s.vh = 0; s.rockT = 2; s.h = HOVER + 5; s.vs = this.cls.v * 0.4; s.inv = 2.5; this.emit('respawn', s); }
@@ -269,7 +294,8 @@ export class Race {
     const lag = 1 - Math.exp(-dt * 9);
     s.steer += (i.steer - s.steer) * lag; s.abL += (i.abL - s.abL) * lag; s.abR += (i.abR - s.abR) * lag;
     s.thrust += ((live ? i.thrust : 0) - s.thrust) * (1 - Math.exp(-dt * 6));
-    const k = t.scalar(t.k, s.dist), kn = t.scalar(t.kn, s.dist), w = t.scalar(t.w, s.dist);
+    let k = t.scalar(t.k, s.dist), kn = t.scalar(t.kn, s.dist); const w = t.scalar(t.w, s.dist), kf = k, xf = t.flat(s.dist, s.x);
+    if (t.round) { const a = s.x * t.scalar(t.cv, s.dist), ca = Math.cos(a), sa = Math.sin(a), k0 = k; k = k0 * ca + kn * sa; kn = kn * ca - k0 * sa; }
 
     // drive and grip, in the ship's own heading
     const c = Math.cos(s.psi), n = Math.sin(s.psi);
@@ -277,22 +303,25 @@ export class Race {
     let vt = this.cls.v * (0.965 + 0.07 * st.speed) * (s.power || 1), A = this.cls.a * (0.75 + 0.5 * st.accel) * (s.push || 1), th = s.thrust;
     if (s.bot) {
       const lead = this.online || !this.me || this.ships.some(o => o.human && !o.me) ? this.ships.reduce((a, o) => (!o.bot && !o.finish && (!a || o.dist > a.dist) ? o : a), null) : this.me;
-      const g = lead ? lead.dist - s.dist : 0, rubber = !lead || lead.finish ? 0 : this.pack ? clamp((g + 6) / 420, -0.16, 0.13) : clamp(g / 2200, -0.075, 0.05);
+      const g = lead ? lead.dist - s.dist : 0, rubber = !lead || lead.finish ? 0 : this.track.def.pack ? clamp((g + 6) / 420, -0.16, 0.13) : clamp(g / 2200, -0.075, 0.05);
       vt *= this.cls.ai * s.ai.skill * (1 + rubber);
     }
+    if (t.def.plunge) { const ty = t.scalar(t.ty, s.dist); if (ty < -0.02) vf += -ty * 62 * dt; else if (ty > 0.3 && live) s.boostT = Math.max(s.boostT, 0.15); }
+    if (t.def.wear) { vt *= 1 + 0.07 * clamp(-Math.sign(k) * s.x / w, -0.4, 1) * Math.min(1, Math.abs(k) * 170); if (live && vf > this.cls.v * 0.82 && s.energy > 18 && !s.finish) s.energy -= 0.95 * dt; }
+    if (t.def.draft) vt *= 1 + 0.12 * this.draft(s, dt, w);
     if (s.boostT > 0) { vt *= 1.3; A *= 2.8; th = Math.max(th, 1); }
     if (s.stun > 0) { th *= 0.25; }
     const r = vf / vt;
     vf += A * (th - Math.sign(r) * r * r) * dt - vf * 0.05 * dt;
     vf -= vf * (0.16 * (s.abL + s.abR) + 1.1 * Math.min(s.abL, s.abR)) * dt;
     const air = s.h > 3.2;
-    const keep = Math.exp(-(s.fly ? 3.2 : air || s.slid ? 1.6 : 5.6 + 1.8 * st.handling) * dt);
+    const keep = Math.exp(-(s.fly || t.sea ? 3.2 : air || s.slid ? 1.6 : 5.6 + 1.8 * st.handling) * dt);
     vf += Math.abs(vl) * (1 - keep) * 0.12; vl *= keep;
     vl += (s.abR - s.abL) * 26 * dt * clamp(vf / 60, 0, 1);
     s.vs = vf * c - vl * n; s.vx = vf * n + vl * c;
 
     // steering, plus the optional assist that leans into the bend
-    const sd = s.vs / Math.max(0.4, 1 - k * s.x), turn = k * sd, grip = clamp(vf / 25, 0, 1);
+    const sd = s.vs / Math.max(0.4, 1 - kf * xf), turn = k * sd, grip = clamp(vf / 25, 0, 1);
     let yaw = (s.steer * this.yawMax(s) + (s.abR - s.abL) * 0.62) * grip * (s.stun > 0 ? 0.6 : s.slid ? 0.5 : 1);
     if (s.human && !s.finish) {
       const as = s.assist === undefined ? this.assist : s.assist;
@@ -304,18 +333,31 @@ export class Race {
     s.vs += turn * s.vx * dt; s.vx -= turn * vs0 * dt;
     if (live) s.dist += sd * dt;
     s.x += s.vx * dt;
-    const gv = clamp((t.lane(s.dist, s.x) - g0) / dt, -40, 40); s.vh -= clamp(gv - (s.gv || 0), -6, 6); s.gv = gv;
+    // waves: gravity helps down the face and holds you back up it. Come off a crest and land on the far side for a boost
+    let sw = 0; if (t.sea) { const v = t.swell(s.dist, s.x), a = t.swell(s.dist + 3, s.x) - v; sw = s.sw === undefined ? 0 : (v - s.sw) / dt; s.sw = v; s.slope = a / 3; if (s.h < 3.4) s.vs -= clamp(s.slope, -0.4, 0.4) * (s.slope < 0 ? 46 : 26) * dt; if (Math.abs(s.x) > w) s.vs *= Math.exp(-dt * 0.9 * Math.min(1, (Math.abs(s.x) - w) / 4)); }
+    const gv = clamp((t.lane(s.dist, s.x) - g0) / dt + sw, -40, 40); s.vh -= clamp(gv - (s.gv || 0), -6, 6); s.gv = gv;
 
-    if (live && (t.jumps.length || t.hops.length) && this.leap(s, i, d0, sd, dt)) return;
+    if (live && (s.fly || t.jumps.length || t.hops.length) && this.leap(s, i, d0, sd, dt)) return;
 
     // hover
     const near = s.h < HOVER * 1.7;
-    if (!s.fly) { let ah = -34 - Math.max(0, s.h - 2) * 7 - kn * sd * sd;
+    if (!s.fly) { let ah = (t.sea ? -21 - Math.max(0, s.h - 2) * 1.6 : -34 - Math.max(0, s.h - 2) * 7) - (t.def.mag ? clamp(kn * sd * sd, -12, 40) : kn * sd * sd);
     if (near) ah += 34 * (HOVER * 1.7 - s.h) / (HOVER * 0.7) + Math.max(0, HOVER - s.h) * 420 - s.vh * 13;
     s.vh += ah * dt; s.h += s.vh * dt; }
     if (s.h < 0.45) { s.h = 0.45; if (s.vh < 0) s.vh *= -0.2; }
-    if (s.h > 3) s.air += dt; else { if (s.air > 0.35) this.emit('land', s, { air: s.air }); s.air = 0; }
+    if (s.h > 3) s.air += dt; else { if (s.air > 0.35) { this.emit('land', s, { air: s.air }); if (t.sea && s.air > 0.4) { if (s.slope < -0.05) { s.boostT = Math.max(s.boostT, 0.7); this.emit('surf', s); } else if (s.slope > 0.09) s.vs *= 0.93; } } s.air = 0; }
 
+    // nothing to stop you here but your own steering
+    if (live && !s.finish && !s.out && Math.abs(s.x) > w + 0.4 && t.scalar(t.open, s.dist) > 0.5) {
+      const sg = Math.sign(s.x); if (s.inv || s.shieldT) { s.x = sg * (w - 1.5); s.vx = -sg * 7; } else { const by = s.slamT && s.slamBy; s.offs = (s.offs || 0) + 1; this.emit('off', s); this.wreck(s, by || null, by ? 1 : 0); s.off = sg; s.wreckT = 1.7; s.vh = 3; return; }
+    }
+    if (live && t.slalom.length && !s.finish) for (const q of t.slalom) {
+      if (!(t.gap(d0, q.s) >= 0 && t.gap(q.s, s.dist) > 0)) continue; if (Math.abs(s.x - q.x) < gateWide(this.cls)) { s.combo = (s.combo || 0) + 1; s.boostT = Math.max(s.boostT, Math.min(1, 0.24 + s.combo * 0.055)); s.energy = Math.min(100, s.energy + 3); this.emit('pole', s, { n: s.combo, q }); } else { if (s.combo) this.emit('miss', s, { n: s.combo }); s.combo = 0; s.vs *= 0.94; } break;
+    }
+    if (live && t.gates.length && !s.finish) for (const g of t.gates) { // doors, valves and lasers
+      if (!(t.gap(d0, g.s) >= 0 && t.gap(g.s, s.dist) > 0) || (s.gateT && s.gateT > this.time)) continue; const o = gateAt(g, this.time, w, GT), beam = o.beams && o.beams.find(b => Math.abs(b - s.x) < 2.3), hit = o.beams ? beam !== undefined : Math.abs(s.x - o.c) > o.hw - 1.2; if (!hit) continue; s.gateT = this.time + 0.6;
+      if (s.shieldT) { this.emit('gate', s, { g, soft: 1 }); continue; } if (s.slamT > 0.6 && this.takedown(s)) return; const to = o.beams ? (s.x > beam ? 1 : -1) : Math.sign(o.c - s.x) || 1; s.vs *= o.beams ? 0.7 : 0.45; s.boostT = 0; s.vx = to * 11; if (o.beams) s.stun = 0.5; this.emit('gate', s, { g }); this.hurt(s, 14, null); if (s.wreckT) return;
+    }
     // walls
     const [lo, hi] = t.bounds(s.dist, s.x);
     if (s.x < lo + 2 || s.x > hi - 2) {
@@ -334,10 +376,19 @@ export class Race {
     // boulders
     s.rockT = Math.max(0, (s.rockT || 0) - dt);
     if (live && !s.rockT && s.h < 6) for (const q of this.rocks) {
-      const g = t.gap(q.s, s.dist); if (Math.abs(g) > q.r + 3.4) continue; const p = q.fall ? falling(q, this.time - q.n, w, FP) : null, qx = p ? p.x : q.x, qh = p ? p.h : 0; const dx = s.x - qx; if (Math.abs(dx) > q.r + 1.5 || s.h - qh > q.r + 1.5 || qh - s.h > q.r + 1) continue;
+      if (q.bolt) continue; const g = t.gap(q.s, s.dist); if (Math.abs(g) > q.r + 3.4) continue; const p = q.fall ? falling(q, this.time - q.n, w, FP) : null, qx = p ? p.x : q.x, qh = p ? p.h : 0; const dx = s.x - qx; if (Math.abs(dx) > q.r + 1.5 || s.h - qh > q.r + 1.5 || qh - s.h > q.r + 1) continue;
       // it bursts, whoever hits it: that costs speed and shield, and clears the way for everyone behind
       const slam = s.slamT > 0.8 && !s.inv && !s.shieldT, full = Math.abs(dx) < q.r * 0.75, tough = s.shieldT > 0; this.smash(q, s); if (slam && this.takedown(s)) return;
       s.rockT = 0.15; if (!tough) { s.vs *= s.boostT > 0 ? (full ? 0.8 : 0.92) : full ? 0.58 : 0.8; s.vx += (dx >= 0 ? 1 : -1) * (full ? 4 : 7); s.vh += 4; this.hurt(s, full ? 15 : 8, null); } break;
+    }
+
+    if (live && this.movers.length && !s.finish) for (const q of this.movers) {
+      if (q.gone > this.time) continue; const m = moving(q, this.time, t.length, MV), g = t.gap(m.s, s.dist), len = q.kind === 'car' ? (q.big ? 7.5 : 4.6) : q.r + 3; const dx = s.x - m.x, wide = q.r + (q.big ? 2.2 : 1.5);
+      // brushing past traffic pays
+      if (q.kind === 'car') { const was = s.near && s.near[q.id]; if (Math.abs(g) < 30) { (s.near = s.near || {})[q.id] = g; if (was < 0 && g >= 0 && s.h < 6 && Math.abs(dx) > wide && Math.abs(dx) < wide + 2.6) { s.energy = Math.min(100, s.energy + 6); s.boostT = Math.max(s.boostT, 0.4); this.emit('near', s); } } else if (was !== undefined) delete s.near[q.id]; }
+      if (Math.abs(g) > len || Math.abs(dx) > wide || s.h > (q.kind === 'spout' ? 9 : 4.6)) continue;
+      if (q.kind === 'spout') { if (!s.fly) { s.fly = { h: 0, gap: 0, hop: 1 }; s.vh = clamp(s.vh + 12, 21, 26); s.trick = s.tk = 0; s.flyT = 0; if (s.bot && this.rnd() < 0.5) s.trick = 1; this.emit('jump', s, { spout: 1 }); } continue; }
+      const slam = s.slamT > 0.8 && !s.inv && !s.shieldT, full = Math.abs(dx) < q.r * 0.8, head = q.v < 0; this.smash(q, s); if (slam && this.takedown(s)) return; if (!s.shieldT) { s.vs *= s.boostT > 0 ? 0.85 : full ? (head ? 0.42 : 0.62) : 0.8; s.vx += (dx >= 0 ? 1 : -1) * 6; s.vh += 3; this.hurt(s, (full ? 14 : 8) + (head ? 8 : 0), null); if (s.wreckT) return; } break;
     }
 
     // pads, recharge lane, laps
@@ -347,7 +398,7 @@ export class Race {
         for (const p of this.boosts) if (Math.abs(p.x - s.x) < 4 && Math.abs(t.gap(p.s, m)) < 5 + step && s.boostT < 0.5) { s.boostT = 0.75; this.emit('boost', s); }
         if (!s.item && !s.finish) for (const p of this.pads) if (!p.off && Math.abs(p.x - s.x) < 3.4 && Math.abs(t.gap(p.s, m)) < 3 + step) { p.off = 1.2; this.give(s); }
         const [a, b] = this.pit;
-        s.pit = m > a && m < b && s.x > w * 0.25;
+        s.pit = m > a && m < b && s.x * (t.def.pitSide || 1) > w * 0.25;
         if (s.pit) s.energy = Math.min(100, s.energy + 34 * dt);
       }
       const lap = Math.floor(s.dist / L);
@@ -367,6 +418,11 @@ export class Race {
     s.spin = s.stun > 0 ? s.spin + dt * 9 : 0;
   }
 
+  // slipstream: tuck in behind anything, then swing out for a slingshot. Gives 0 to 1
+  draft(s, dt, w) {
+    const t = this.track; let on = 0; if (!s.wreckT && s.vs > this.cls.v * 0.4) { for (const o of this.ships) { const g = o.dist - s.dist; if (o !== s && !o.wreckT && g > 5 && g < 46 && Math.abs(o.x - s.x) < 2.8) on = 1; } if (!on) for (const q of this.movers) if (q.kind === 'car' && q.v > 0 && !(q.gone > this.time)) { const m = moving(q, this.time, t.length, MV), g = t.gap(s.dist, m.s); if (g > 4 && g < 52 && Math.abs(m.x - s.x) < 3) on = 1; } } void w;
+    const was = s.tow || 0; s.tow = on ? Math.min(1, was + dt / 0.9) : Math.max(0, was - dt * 1.6); if (!on && s.towOn && was > 0.85 && !(s.slung > this.time)) { s.slung = this.time + 3.5; s.boostT = Math.max(s.boostT, 1); this.emit('sling', s); } s.towOn = on; return s.tow;
+  }
   // jumps: leaving an edge, flying, barrel rolls, and coming down. True if the ship was lost
   leap(s, i, d0, sd, dt) {
     const t = this.track, r0 = t.rise(d0), r1 = t.rise(s.dist); let j = t.lip(d0, s.dist);
@@ -401,23 +457,35 @@ export class Race {
   clear(s) { s.fly = null; s.trick = 0; for (const j of this.track.jumps) { const g = this.track.gap(j.s, s.dist); if (j.gap && g > -12 && g < j.gap + 12) s.dist += j.gap + 14 - g; } }
 
   // ---------------------------------------------------------------- boulders
-  smash(q, s, far) { if (!this.rocks.includes(q)) return; const p = q.fall ? falling(q, this.time - q.n, this.track.scalar(this.track.w, q.s), {}) : null; this.remove(q.id); this.emit('smash', s, { q, x: p ? p.x : q.x, h: p ? p.h : q.r * 0.4 }); if (!far) this.tell({ k: 'rock', i: s.id, q: q.id }); }
+  smash(q, s, far) {
+    if (q.mv) { if (q.gone > this.time) return; const p = moving(q, this.time, this.track.length, {}); q.gone = this.time + (q.kind === 'car' ? 9 : 14); this.emit('smash', s, { q: { ...q, s: p.s }, x: p.x, h: q.r * 0.5 }); if (!far) this.tell({ k: 'rock', i: s.id, q: q.id }); return; }
+    if (!this.rocks.includes(q)) return; const p = q.fall ? falling(q, this.time - q.n, this.track.scalar(this.track.w, q.s), {}) : null; this.remove(q.id); this.emit('smash', s, { q, x: p ? p.x : q.x, h: p ? p.h : q.r * 0.4 }); if (!far) this.tell({ k: 'rock', i: s.id, q: q.id }); }
   remove(id) { this.broken.add(id); this.rocks = this.rocks.filter(q => q.id !== id); }
-  pack(q) { return [q.id, +q.s.toFixed(1), +q.x.toFixed(2), +q.r.toFixed(2), q.side, q.bomb ? 1 : 0, +q.n.toFixed(2)]; }
+  pack(q) { return [q.id, +q.s.toFixed(1), +q.x.toFixed(2), +q.r.toFixed(2), q.side, q.bolt ? 2 : q.bomb ? 1 : 0, +q.n.toFixed(2)]; }
   loosen(v) {
     if (!Array.isArray(v) || v.length < 7 || !v.every(n => typeof n === 'number' && isFinite(n)) || this.broken.has(v[0]) || this.rocks.some(q => q.id === v[0]) || this.rocks.length > 400) return;
-    const q = { id: v[0], s: this.track.wrap(v[1]), x: clamp(v[2], -20, 20), r: clamp(v[3], 1, 4), side: v[4] < 0 ? -1 : 1, bomb: !!v[5], n: v[6], fall: 1, solo: this.away }; this.rocks.push(q); this.emit('fall', this.me, { q });
+    const q = { id: v[0], s: this.track.wrap(v[1]), x: clamp(v[2], -20, 20), r: clamp(v[3], 1, 4), side: v[4] < 0 ? -1 : 1, bomb: v[5] === 1, bolt: v[5] === 2, n: v[6], fall: 1, solo: this.away, k: this.track.def.bank || 1 }; this.rocks.push(q); this.emit('fall', this.me, { q });
+  }
+  // lightning picks a spot just ahead of someone, and marks it before it lands
+  storm() {
+    this.fallT = 1.6 + this.rnd() * 2.2; const t = this.track, l = this.ships.filter(s => !s.finish && !s.out && !s.wreckT).flatMap(s => (s.bot ? [s] : [s, s, s])); if (!l.length) return; const s = l[Math.floor(this.rnd() * l.length)], d = s.dist + Math.max(40, s.vs) * (BOLT + 0.25 + this.rnd() * 0.5), w = t.scalar(t.w, d);
+    const v = this.pack({ id: 1000 + this.pid * 1000 + this.fallN++, s: t.wrap(d), x: clamp(s.x + (this.rnd() - 0.5) * 18, -w + 2, w - 2), r: 3.6, side: 1, bolt: 1, n: this.time }); this.loosen(v); this.tell({ k: 'fall', i: this.me ? this.me.id : 0, v: [v] });
+  }
+  bolts() {
+    let gone = 0; for (const q of this.rocks) if (q.bolt && this.time - q.n > BOLT) { gone = 1; for (const s of this.ships) if (s.own && !s.wreckT && !s.finish && Math.abs(this.track.gap(q.s, s.dist)) < q.r + 5 && Math.abs(s.x - q.x) < q.r + 1.4) this.strike(s, 16, 0.55, null, 'bolt', String(q.id)); this.emit('bolt', this.me, { q }); } if (gone) this.rocks = this.rocks.filter(q => !q.bolt || this.time - q.n <= BOLT);
   }
   // every few seconds something comes loose a little way ahead of somebody
   nature(dt) {
-    if ((this.fallT -= dt) > 0) return; const t = this.track, L = t.length, many = t.def.rocks === undefined ? 1 : t.def.rocks; if (!many) { this.fallT = 60; return; } this.fallT = (2.6 + this.rnd() * 3.6) / Math.max(0.4, many);
+    if ((this.fallT -= dt) > 0) return; const t = this.track, L = t.length, many = t.def.balls ? 1 : t.def.rocks === undefined ? 1 : t.def.rocks; if (t.def.storm) { this.storm(dt); return; } if (!many) { this.fallT = 60; return; } this.fallT = (2.6 + this.rnd() * 3.6) / Math.max(0.4, many);
     if (this.rocks.filter(q => q.fall).length > 13) return; const l = this.ships.filter(s => !s.finish && !s.out && !s.wreckT).flatMap(s => (s.bot ? [s] : [s, s, s, s])); if (!l.length) return;
     for (let k = 0; k < 8; k++) {
       const s = l[Math.floor(this.rnd() * l.length)], d = t.wrap(s.dist + Math.max(45, s.vs) * (2.7 + this.rnd() * 1.1)), w = t.scalar(t.w, d);
       if (d < 130 || d > L - 270 || Math.abs(t.scalar(t.k, d)) > 0.0055 || t.ext[0].cw[Math.floor(d / t.ds) % t.n] > 0.05 || t.ext[1].cw[Math.floor(d / t.ds) % t.n] > 0.05 || t.nearJump(d, 25, 120)) continue;
       if ([-24, 0, 24].some(o => t.scalar(t.tun, d + o) > 0) || this.rocks.some(q => Math.abs(t.gap(q.s, d)) < 24)) continue;
       const v = this.pack({ id: 1000 + this.pid * 1000 + this.fallN++, s: d, x: (this.rnd() * 2 - 1) * (w - 4), r: 2 + this.rnd() * 1.3, side: this.rnd() < 0.5 ? -1 : 1, bomb: t.def.theme === 'cinder' && this.rnd() < 0.6, n: this.time });
-      this.loosen(v); this.tell({ k: 'fall', i: this.me ? this.me.id : 0, v: [v] }); return;
+      const l2 = [v]; // on the mountain, every so often a whole run of snow lets go
+      if (t.def.balls && this.fallN % 4 === 1) for (let i = 1; i < 5; i++) { const q = v.slice(); q[0] = 1000 + this.pid * 1000 + this.fallN++; q[1] = +(v[1] + i * 21).toFixed(1); q[2] = +((this.rnd() * 2 - 1) * (w - 4)).toFixed(2); q[6] = +(v[6] + i * 0.16).toFixed(2); if (!t.nearJump(q[1], 25, 120)) l2.push(q); }
+      for (const q of l2) this.loosen(q); this.tell({ k: 'fall', i: this.me ? this.me.id : 0, v: l2 }); return;
     }
     this.fallT = 0.7;
   }
@@ -453,10 +521,6 @@ export class Race {
     if (it === 'mines') for (let q = 0; q < 3; q++) this.mines.push({ id: id + '.' + q, dist: d - 9 - q * 10, x: x + (q - 1) * 1.4, own: s, arm: 0.5 - age, t: 34 - age, ph: q });
     if (it === 'wave') { const wv = Math.max(90, v) + 95; this.waves.push({ id, dist: d + 14 + wv * age, own: s, v: wv, t: 2.6 - age, hit: new Set([s]) }); }
     this.emit('fire', s, { item: it });
-  }
-  absorb(s) {
-    if (!s.item || s.wreckT || s.finish) return;
-    s.item = null; s.energy = Math.min(100, s.energy + 18); this.emit('absorb', s);
   }
 
   hurt(s, d, by) {

@@ -8,7 +8,7 @@ const D = Math.PI / 180;
 
 // jumps: at = metres into the segment. See buildJumps for the three kinds
 export const CIRCUITS = [
-  { id: 'canyon', theme: 'rust', name: 'Rust Canyon', place: 'Red desert world, late afternoon', laps: 3, lift: 2, pit: [-250, -104], splits: [{ seg: 1, elev: 5 }, { seg: 5, elev: 9, tun: 1 }],
+  { id: 'canyon', theme: 'rust', name: 'Rust Canyon', place: 'Red desert world, late afternoon', tip: 'Leap the canyon and smash a way through the boulders.', laps: 3, lift: 2, pit: [-250, -104], splits: [{ seg: 1, elev: 5 }, { seg: 5, elev: 9, tun: 1 }],
     jumps: [{ seg: 2, at: 345, type: 'drop' }, { seg: 6, at: 235, type: 'gap' }, { seg: 8, at: 120, type: 'hop' }, { seg: 10, at: 130, type: 'gap' }],
     segs: [
       {L:528.2,w:15},
@@ -25,7 +25,7 @@ export const CIRCUITS = [
       {L:516,y:92,b:16,p:0,w:13},
       {L:346.2,b:0,w:15},
     ] },
-  { id: 'rift', theme: 'cinder', name: 'Cinder Rift', place: 'Volcanic moon, lava below', laps: 3, lift: 2, pit: [-250, -104], splits: [{ seg: 1, elev: 6 }, { seg: 5, elev: -6, tun: 1 }],
+  { id: 'rift', theme: 'cinder', name: 'Cinder Rift', place: 'Volcanic moon, lava below', tip: 'Watch the sky for lava bombs, and don’t come up short.', laps: 3, lift: 2, pit: [-250, -104], splits: [{ seg: 1, elev: 6 }, { seg: 5, elev: -6, tun: 1 }],
     jumps: [{ seg: 2, at: 230, type: 'gap' }, { seg: 0, at: 280, type: 'hop' }, { seg: 8, at: 110, type: 'gap' }, { seg: 10, at: 110, type: 'gap' }, { seg: 10, at: 380, type: 'gap' }],
     segs: [
       {L:672.8,w:14},
@@ -42,7 +42,7 @@ export const CIRCUITS = [
       {L:464,y:-94,b:-15,p:0,w:13},
       {L:371.8,b:0,w:14},
     ] },
-  { id: 'gorge', theme: 'glass', name: 'Glass Gorge', place: 'Frozen moon of a ringed giant', laps: 3, lift: 2, pit: [-250, -104], splits: [{ seg: 1, elev: 7, tun: 1 }, { seg: 7, elev: 6 }],
+  { id: 'gorge', theme: 'glass', name: 'Glass Gorge', place: 'Frozen moon of a ringed giant', tip: 'Long slides on ice. Brake early, then cut inside.', laps: 3, lift: 2, pit: [-250, -104], splits: [{ seg: 1, elev: 7, tun: 1 }, { seg: 7, elev: 6 }],
     jumps: [{ seg: 2, at: 230, type: 'gap' }, { seg: 4, at: 230, type: 'drop' }, { seg: 8, at: 220, type: 'hop' }, { seg: 10, at: 110, type: 'gap' }, { seg: 10, at: 390, type: 'hop' }],
     segs: [
       {L:481.2,w:15},
@@ -58,6 +58,117 @@ export const CIRCUITS = [
       {L:561.5,b:0,w:16},
       {L:538,y:129,b:16,p:0,w:14},
       {L:277.2,b:0,w:15},
+    ] },
+  { id: 'dread', theme: 'hull', name: 'Dreadnought', place: 'Over and under a battleship two kilometres long', laps: 3, lift: 5, pit: [-250, -104], mag: 1, sparse: 1.7, tilt: 1.5, rocks: 0, arches: false,
+    tip: 'No barriers on the red edges. Time the doors, and watch for lasers.',
+    jumps: [{ seg: 7, at: 110, type: 'gap' }],
+    gates: [{ seg: 6, at: 60, type: 'door', P: 4.6 }, { seg: 6, at: 215, type: 'door', P: 3.8 }, { seg: 9, at: 120, type: 'laser', P: 5.5 }, { seg: 9, at: 235, type: 'laser', P: 4.4, n: 3 }, { seg: 9, at: 350, type: 'laser', P: 6.2 }, { seg: 14, at: 380, type: 'laser', P: 5, n: 3 }, { seg: 16, at: 60, type: 'slide', P: 5.4 }, { seg: 16, at: 215, type: 'slide', P: 4.6 }],
+    segs: [
+      {L:372.8,w:14,b:0,p:0},
+      {L:239,y:50,b:12},
+      {L:137.5},
+      {L:342,y:-100,b:-12,open:1},
+      {L:210,y:50,b:10},
+      {L:212.4,p:-9.047,b:0},
+      {L:276.4,p:7,tun:1},
+      {L:344.9,p:0},
+      {L:315.4,p:-180,open:1,w:15},
+      {L:465.2,w:14},
+      {L:278,y:70,b:10},
+      {L:96.5,b:0},
+      {L:450,loop:13,b:0},
+      {L:451,y:-140,b:-12,open:1},
+      {L:470,y:70,b:10},
+      {L:447,cork:360,b:0},
+      {L:337.2},
+      {L:316.6,p:-360,open:1,w:15},
+      {L:296.8,w:14},
+    ] },
+  { id: 'heights', theme: 'city', name: 'Neon Heights', place: 'Rush hour, forty floors up', laps: 3, lift: 4, pit: [-250, -104], rocks: 0, arches: false, draft: 1, traffic: { n: 30, v: 46 },
+    tip: 'Tuck in behind to slipstream. Brush past traffic for a boost.',
+    jumps: [{ seg: 2, at: 150, type: 'gap' }, { seg: 6, at: 215, type: 'drop' }, { seg: 8, at: 220, type: 'gap' }, { seg: 14, at: 160, type: 'gap' }],
+    segs: [
+      {L:539.3,w:17,p:0},
+      {L:234,y:90,b:14},
+      {L:373,b:0},
+      {L:237,y:-90,b:-14},
+      {L:341.1,b:0,p:6.268},
+      {L:234,y:90,b:14,p:0},
+      {L:432,b:0},
+      {L:236,y:90,b:14},
+      {L:674.5,b:0,p:-4},
+      {L:226,y:90,b:14,p:0},
+      {L:313,b:0,tun:1},
+      {L:233,y:-90,b:-14},
+      {L:472.7,b:0},
+      {L:232,y:90,b:14},
+      {L:498,b:0},
+      {L:240,y:90,b:14},
+      {L:256.3,b:0},
+    ] },
+  { id: 'maw', theme: 'maw', name: 'Leviathan', place: 'Swallowed by something enormous', laps: 3, lift: 2, pit: [-250, -104], mag: 1, rocks: 0, arches: false,
+    tip: 'Drive right up the walls to find the way through each valve.',
+    gates: [{ seg: 0, at: 380, type: 'valve', hw: 15, P: 7 }, { seg: 2, at: 60, type: 'valve', hw: 14, P: 6.4 }, { seg: 2, at: 230, type: 'valve', hw: 14, P: 5.6 }, { seg: 6, at: 80, type: 'valve', hw: 14, P: 6 }, { seg: 6, at: 250, type: 'valve', hw: 13, P: 5.2 }, { seg: 8, at: 90, type: 'valve', hw: 14, P: 6.6 }, { seg: 8, at: 240, type: 'valve', hw: 13, P: 5 }, { seg: 10, at: 130, type: 'valve', hw: 14, P: 5.8 }],
+    cells: [{ seg: 1, at: 60, n: 5, gap: 60 }, { seg: 4, at: 90, n: 9, gap: 32, r: 2.8 }, { seg: 5, at: 80, n: 5, gap: 66 }, { seg: 9, at: 60, n: 7, gap: 58, fast: 1.3 }],
+    nerves: [{ seg: 1, at: 20, n: 9, turn: 0.5, p: 0 }, { seg: 5, at: 30, n: 9, turn: -0.55, p: 1 }, { seg: 9, at: 20, n: 11, turn: 0.6, p: 2 }],
+    segs: [
+      {L:336.4,w:41,r:16,p:0},
+      {L:334,y:130,p:9},
+      {L:257.7,p:-29.268},
+      {L:310,y:-100,p:2},
+      {L:334.9,r:52,w:27},
+      {L:345,y:140,r:16,w:41,p:12},
+      {L:256.2,p:-12},
+      {L:272,y:-90,p:0},
+      {L:290.5},
+      {L:444,y:170,p:8},
+      {L:1412.8,p:-4},
+      {L:450,y:110,p:0},
+      {L:254.4},
+    ] },
+  { id: 'tempest', theme: 'sea', name: 'Tempest', place: 'A storm on an ocean with no land', laps: 3, lift: 2, pit: [-250, -104], rocks: 0.45, arches: false, storm: 1, sea: [[5.2, 175, -5, 42], [1.8, 98, 42, 32], [0.6, 46, 70, 25]],
+    tip: 'Land on the far side of a wave for a boost. Avoid the glowing rings.',
+    cells: [{ seg: 0, at: 330, n: 2, gap: 150, kind: 'spout', r: 3.6, fast: 0.7 }, { seg: 2, at: 160, n: 3, gap: 190, kind: 'spout', r: 3.6, fast: 0.8 }, { seg: 6, at: 140, n: 3, gap: 170, kind: 'spout', r: 3.6, fast: 0.8 }],
+    segs: [
+      {L:573,w:17,p:0,b:0},
+      {L:497,y:140},
+      {L:525.5,p:0},
+      {L:335,y:-80},
+      {L:334.8},
+      {L:529,y:150},
+      {L:1134.1},
+      {L:1493,y:150},
+      {L:575},
+    ] },
+  { id: 'piste', theme: 'snow', name: 'Black Run', place: 'Straight down a frozen mountain', laps: 2, lift: 12, pit: [-215, -100], rocks: 0, balls: 1, bank: 0.55, arches: false, sparse: 2.4, plunge: 1, tilt: 1.1,
+    tip: 'Weave between the poles. More gates in a row, more boost.',
+    jumps: [{ seg: 3, at: 180, type: 'drop' }, { seg: 9, at: 190, type: 'drop' }], slalom: { from: 1, to: 10, gap: 92 },
+    segs: [
+      {L:399.8,w:16,p:0,b:0},
+      {L:160.7,p:-10},
+      {L:455,y:139,p:-12},
+      {L:321.2,p:-11},
+      {L:553,y:-147,p:-12},
+      {L:350.7,p:-13},
+      {L:525,y:128,p:-11},
+      {L:265.3,p:-13},
+      {L:487,y:77,p:-11},
+      {L:344.3,p:-12},
+      {L:359,y:48,p:-10},
+      {L:176.9,p:0},
+      {L:369.9,p:62.922,w:13},
+      {L:481.4},
+      {L:332.9,p:0},
+      {L:392,y:115,w:16},
+      {L:229.8},
+    ] },
+  { id: 'bowl', theme: 'bowl', name: 'Thunder Bowl', place: 'A banked oval in front of two hundred thousand fans', laps: 6, lift: 2, pit: [-430, -110], pitSide: -1, rocks: 0, arches: false, sparse: 1.8, draft: 1, pack: 1, wear: 1,
+    tip: 'Slipstream, then swing out to pass. Recharge in the green pit lane.',
+    segs: [
+      {L:620,w:19,p:0,b:0},
+      {L:620,y:-180,b:-24},
+      {L:620,b:0,p:0},
+      {L:620,y:-180,b:-24},
     ] },
 ];
 // the first layouts, before 3.7. Laps set on them are kept, and their names still work in links and settings
@@ -83,11 +194,11 @@ const rot = (v, k, a) => {
 
 function integrate(segs) {
   const out = [];
-  let pos = [0, 0, 0], yaw = 0, pitch = 0, bank = 0, off = 0, w = segs[0].w || 13, len = 0;
+  let pos = [0, 0, 0], yaw = 0, pitch = 0, bank = 0, off = 0, w = segs[0].w || 13, len = 0, cv = segs[0].r ? 1 / segs[0].r : 0;
   for (const g of segs) {
     const n = Math.max(4, Math.round(g.L / 2)), h = g.L / n;
     const y1 = yaw + (g.y || 0) * D, p1 = g.p === undefined ? pitch : g.p * D;
-    const b1 = g.cork ? bank : g.b === undefined ? bank : g.b * D, w1 = g.w || w;
+    const b1 = g.cork ? bank : g.b === undefined ? bank : g.b * D, w1 = g.w || w, c1 = g.r === undefined ? cv : g.r ? 1 / g.r : 0;
     const frame = t => {
       const e = ease(t), Y = yaw + (y1 - yaw) * e, P = pitch + (p1 - pitch) * ss(0, 1, t);
       let T = [Math.sin(Y) * Math.cos(P), Math.sin(P), -Math.cos(Y) * Math.cos(P)];
@@ -103,11 +214,11 @@ function integrate(segs) {
     };
     for (let i = 0; i < n; i++) {
       const f = frame(i / n), m = frame((i + 0.5) / n);
-      out.push({ p: pos, T: f.T, N: f.N, s: len, w: w + (w1 - w) * ss(0, 1, i / n), tun: g.tun ? 1 : 0, loop: g.loop ? 1 : 0, cork: g.cork ? 1 : 0 });
+      out.push({ p: pos, T: f.T, N: f.N, s: len, w: w + (w1 - w) * ss(0, 1, i / n), tun: g.tun ? 1 : 0, loop: g.loop ? 1 : 0, cork: g.cork ? 1 : 0, open: g.open ? 1 : 0, cv: cv + (c1 - cv) * ss(0, 1, i / n) });
       pos = [pos[0] + m.T[0] * h, pos[1] + m.T[1] * h, pos[2] + m.T[2] * h];
       len += h;
     }
-    yaw = y1; pitch = p1; bank = b1; w = w1;
+    yaw = y1; pitch = p1; bank = b1; w = w1; cv = c1;
     if (g.cork) off += g.cork * D;
   }
   return { out, end: pos, len };
@@ -145,10 +256,25 @@ function fromPoints(def) {
   return { out, end: [0, 0, 0], len, raw };
 }
 
+// Rolling waves, the same on every phone because they depend only on where and when.
+// The water's shader repeats this sum, so keep the two in step.
+export class Sea {
+  constructor(l) { this.w = l.map(([A, len, deg, v]) => { const k = 6.28318 / len, a = deg * D; return [A, k * Math.sin(a), k * -Math.cos(a), k * v]; }); this.k = 1; }
+  at(x, z, t) { let h = 0; for (const [A, a, b, o] of this.w) h += A * Math.sin(a * x + b * z - o * t); return h * this.k; }
+}
+// what a gate leaves open at time t: a gap around c, hw either side. A laser gate gives its beams instead
+export function gateAt(g, t, w, o = {}) {
+  const a = (t / g.P + g.p) * 6.28318; o.beams = null;
+  if (g.type === 'laser') { const n = g.n || 2; o.beams = [...Array(n)].map((_, i) => (w - 1.5) * Math.sin(a + i * 6.28318 / n * 0.8) * (i % 2 ? 0.75 : 1)); o.c = 0; o.hw = w; }
+  else if (g.type === 'door') { const q = 0.5 + 0.5 * Math.sin(a), e = q * q * (3 - 2 * q); o.c = 0; o.hw = w * 0.26 + w * 0.8 * e; }
+  else { o.hw = g.hw || 6.5; o.c = Math.max(0, w - o.hw + 1) * Math.sin(a); }
+  return o;
+}
+
 export class Track {
   constructor(def) {
     this.def = def;
-    if (def.points) { const f = fromPoints(def); this.raw = f.raw; this.sample(f.out, f.end, f.len, f.out[0].p); this.buildSplits(def); this.buildJumps(def); return; }
+    if (def.points) { const f = fromPoints(def); this.raw = f.raw; this.sample(f.out, f.end, f.len, f.out[0].p); this.buildSplits(def); this.buildJumps(def); this.gates = []; this.slalom = []; return; }
     const segs = def.segs.map(s => ({ ...s }));
     // minimum-change solve: nudge every straight a little until the lap closes
     const free = segs.map((g, i) => [i, 'L']).filter(([i]) => !segs[i].y && !segs[i].loop && !segs[i].cork);
@@ -170,14 +296,14 @@ export class Track {
     this.segs = segs;
     const { out, end, len } = integrate(segs);
     this.sample(out, end, len, end);
-    this.buildSplits(def); this.buildJumps(def);
+    this.buildSplits(def); this.buildJumps(def); this.buildGates(def); this.buildSlalom(def);
   }
   sample(out, end, len, last) {
     this.residual = Math.hypot(...end);
     const N = this.n = Math.round(len / 2);
     this.length = len; this.ds = len / N;
     const F = () => new Float32Array(N * 3), G = () => new Float32Array(N);
-    Object.assign(this, { P: F(), T: F(), U: F(), R: F(), k: G(), kn: G(), w: G(), tun: G(), loop: G(), cork: G() });
+    Object.assign(this, { P: F(), T: F(), U: F(), R: F(), k: G(), kn: G(), w: G(), tun: G(), loop: G(), cork: G(), open: G(), cv: G(), ty: G() });
     let j = 0;
     for (let i = 0; i < N; i++) {
       const s = i * this.ds;
@@ -188,9 +314,9 @@ export class Track {
       const p = mix(a.p, bp).map((v, q) => v - end[q] * (s / len));
       const T = norm(mix(a.T, b.T)); let U = mix(a.N, b.N);
       const R = norm(cross(T, U)); U = cross(R, T);
-      this.P.set(p, i * 3); this.T.set(T, i * 3); this.U.set(U, i * 3); this.R.set(R, i * 3);
+      this.P.set(p, i * 3); this.T.set(T, i * 3); this.U.set(U, i * 3); this.R.set(R, i * 3); this.ty[i] = T[1];
       this.w[i] = a.w + ((j + 1 < out.length ? b.w : out[0].w) - a.w) * f;
-      this.tun[i] = a.tun; this.loop[i] = a.loop; this.cork[i] = a.cork;
+      this.tun[i] = a.tun; this.loop[i] = a.loop; this.cork[i] = a.cork; this.open[i] = a.open || 0; this.cv[i] = (a.cv || 0) + (((j + 1 < out.length ? b : out[0]).cv || 0) - (a.cv || 0)) * f;
     }
     const k = G(), kn = G(), at = (A, i) => { i = ((i % N) + N) % N * 3; return [A[i], A[i + 1], A[i + 2]]; };
     for (let i = 0; i < N; i++) {
@@ -202,6 +328,7 @@ export class Track {
       for (let q = -4; q <= 4; q++) { const m = (i + q + N) % N; a += k[m]; b += kn[m]; }
       this.k[i] = a / 9; this.kn[i] = b / 9;
     }
+    this.round = this.cv.some(v => v > 0); this.now = 0; this.sea = this.def.sea ? new Sea(this.def.sea) : null;
     this._f = { p: [0, 0, 0], t: [0, 0, 0], u: [0, 0, 0], r: [0, 0, 0] };
   }
   buildSplits(def) {
@@ -231,6 +358,16 @@ export class Track {
       const drop = j.type === 'drop'; this.jumps.push({ s: snap(this.wrap(j.s)), L: drop ? 150 : 50, h: drop ? 14 : 6.5, gap: drop ? 0 : 24 * this.ds, depth: 20, T: drop ? 1.55 : 1.45, drop, point: j.point });
     }
   }
+  // things that open, shut or sweep across the track, worked out from the race clock alone
+  buildGates(def) {
+    this.gates = []; if (!this.segs || !def.gates) return; let at = 0; const st = this.segs.map(g => { const s = at; at += g.L; return s; }), k = this.length / at;
+    this.gates = def.gates.map((g, i) => ({ P: 5, p: i * 0.37, ...g, id: i, s: this.wrap((st[g.seg] + g.at) * k) })).sort((a, b) => a.s - b.s);
+  }
+  // slalom gates: swinging from side to side down the hill, each a gap between two poles
+  buildSlalom(def) {
+    this.slalom = []; if (!this.segs || !def.slalom) return; const { from, to, gap } = def.slalom; let at = 0; const st = this.segs.map(g => { const s = at; at += g.L; return s; }), k = this.length / at, e = (st[to] + this.segs[to].L) * k;
+    let i = 0; for (let s = (st[from] + 90) * k; s < e; s += gap) { if (this.nearJump(s, 10, 95)) continue; const w = this.scalar(this.w, s); this.slalom.push({ id: i, s, x: (i % 2 ? 1 : -1) * w * (0.36 + 0.16 * Math.sin(i * 1.7)) }); i++; }
+  }
   // how far a jump lifts or drops the ground at s
   rise(s) {
     for (const j of this.jumps) {
@@ -253,7 +390,7 @@ export class Track {
   }
   // the lane that x is in at s: [low edge, high edge]
   bounds(s, x) {
-    const w = this.scalar(this.w, s); let lo = -w, hi = w;
+    const w = this.scalar(this.w, s); if (this.sea) return [-w - 12, w + 12]; if (this.scalar(this.open, s) > 0.5) return [-w - 5, w + 5]; let lo = -w, hi = w;
     for (const side of [0, 1]) {
       const E = this.ext[side], cw = this.scalar(E.cw, s); if (cw < 0.05) continue;
       const gap = this.scalar(E.gap, s), q = side ? x : -x; let a, b;
@@ -264,11 +401,11 @@ export class Track {
   }
   inLane(s, x) { const w = this.scalar(this.w, s); for (const side of [0, 1]) { const g = this.scalar(this.ext[side].gap, s); if (g > 2 && (side ? x : -x) > w + g / 2) return side ? 1 : -1; } return 0; }
   // floor height above the main line
-  floor(s, x) { return this.lane(s, x) + (this.jumps.length ? this.rise(s) : 0); }
+  floor(s, x) { return this.lane(s, x) + this.lift(s, x); }
   // a point h above the track, taking a chasm as if it were bridged
   over(s, x, h, out) { return this.point(s, x, h - Math.min(0, this.rise(s)), out); }
   // a point y above the main line, whatever ramps and chasms do underneath
-  high(s, x, y, out) { return this.point(s, x, y - this.rise(s), out); }
+  high(s, x, y, out) { return this.point(s, x, y - this.lift(s, x), out); }
   lane(s, x) {
     const E = this.ext[x > 0 ? 1 : 0], el = this.scalar(E.el, s); if (!el) return 0;
     const w = this.scalar(this.w, s), g = this.scalar(E.gap, s); return el * ss(w, w + Math.max(1, g), Math.abs(x));
@@ -291,8 +428,20 @@ export class Track {
     }
     return o;
   }
+  // the frame at x: in a tube, up leans towards the middle as you climb the side
+  frameX(s, x, o = this._f) {
+    this.frame(s, o); const c = this.round ? this.scalar(this.cv, s) : 0; if (c < 1e-5) return o; const a = x * c, k = Math.cos(a), n = Math.sin(a);
+    for (let i = 0; i < 3; i++) { const r = o.r[i], u = o.u[i]; o.r[i] = r * k + u * n; o.u[i] = u * k - r * n; } return o;
+  }
+  // how far out x really is, seen from above
+  flat(s, x) { const c = this.round ? this.scalar(this.cv, s) : 0; return c < 1e-5 ? x : Math.sin(x * c) / c; }
+  // ground height from ramps, chasms and waves
+  lift(s, x) { return (this.jumps.length ? this.rise(s) : 0) + (this.sea ? this.swell(s, x) : 0); }
+  swell(s, x) { const f = this.frame(s); return this.sea.at(f.p[0] + f.r[0] * x, f.p[2] + f.r[2] * x, this.now); }
   point(s, x, h, out) {
-    const f = this.frame(s); h += this.floor(s, x);
+    const f = this.frame(s); h += this.lane(s, x) + (this.jumps.length ? this.rise(s) : 0);
+    if (this.round) { const c = this.scalar(this.cv, s); if (c > 1e-5) { const a = x * c, n = Math.sin(a), k = Math.cos(a); x = n / c - n * h; h = (1 - k) / c + k * h; } }
+    if (this.sea) h += this.sea.at(f.p[0] + f.r[0] * x, f.p[2] + f.r[2] * x, this.now);
     out.set(f.p[0] + f.r[0] * x + f.u[0] * h, f.p[1] + f.r[1] * x + f.u[1] * h, f.p[2] + f.r[2] * x + f.u[2] * h);
     return out;
   }

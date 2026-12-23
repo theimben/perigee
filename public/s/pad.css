@@ -6,3 +6,4 @@ body.pad{background:#0b0b0d;color:var(--p);overflow-x:hidden;overscroll-behavior
 .mid .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.mid .row button{min-height:46px;padding:0 13px;border:0;background:#2a2723;color:var(--p);font-weight:700;font-size:15px}.lean{width:78%;height:8px;background:#2a2723;position:relative}.lean i{position:absolute;top:-5px;bottom:-5px;width:6px;margin-left:-3px;background:var(--ink2,#ff5a2a);left:50%}.mid .nm{font-weight:900;font-size:17px;text-align:center}
 .over{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(11,11,13,.94);display:grid;place-content:center;gap:16px;justify-items:center;padding:20px;text-align:center;z-index:2}
 #rot{display:none}@media(orientation:portrait){.pad.drive #rot{display:grid}}
+.pad details{display:grid;gap:14px}.pad summary{cursor:pointer;font-weight:800;min-height:46px;display:flex;align-items:center}.pad details .pick{margin-top:12px}
