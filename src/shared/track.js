@@ -171,6 +171,20 @@ export const CIRCUITS = [
       {L:620,y:-180,b:-24},
       {L:310,b:0},
     ] },
+  { id: 'horizon', theme: 'void', name: 'Event Horizon', place: 'Beside a black hole that is still eating', laps: 3, pit: [-250, -104], mag: 1, sparse: 1.7, rocks: 0, arches: false,
+    tip: 'Steer into the middle of a black hole to skip ahead. Mind the aliens.',
+    points: [
+      {x:0,z:330,y:0,w:15},{x:0,z:204,y:0,w:15},{x:0,z:79,y:0,w:15},{x:0,z:-47,y:0,w:15},{x:0,z:-173,y:0,w:15},{x:0,z:-298,y:0,w:15},
+      {x:0,z:-424,y:0,w:15},{x:2,z:-549,y:1,w:15},{x:19,z:-674,y:7,w:15},{x:76,z:-784,y:23,w:15},{x:168,z:-869,y:36,w:15},{x:278,z:-929,y:50,w:15},
+      {x:399,z:-963,y:62,w:15},{x:524,z:-970,y:71,w:15},{x:649,z:-959,y:78,w:15},{x:772,z:-933,y:85,w:15},{x:887,z:-882,y:90,w:15},{x:988,z:-808,y:94,w:15},
+      {x:1053,z:-703,y:95,w:15},{x:1055,z:-578,y:93,w:15},{x:1005,z:-464,y:88,w:15},{x:896,z:-405,y:79,w:15},{x:776,z:-366,y:69,w:15},{x:663,z:-313,y:60,w:15},
+      {x:552,z:-254,y:51,w:15},{x:483,z:-153,y:39,w:15},{x:483,z:-28,y:29,w:15},{x:540,z:82,y:17,w:15},{x:646,z:147,y:7,w:15},{x:766,z:184,y:-2,w:15},
+      {x:891,z:189,y:-10,w:15},{x:1015,z:167,y:-16,w:15},{x:1139,z:154,y:-23,w:15},{x:1261,z:184,y:-30,w:15},{x:1371,z:243,y:-36,w:15},{x:1462,z:329,y:-42,w:15},
+      {x:1503,z:447,y:-47,w:15},{x:1498,z:572,y:-50,w:15},{x:1457,z:690,y:-52,w:15},{x:1367,z:776,y:-51,w:15},{x:1254,z:831,y:-49,w:15},{x:1132,z:860,y:-46,w:15},
+      {x:1007,z:850,y:-43,w:15},{x:887,z:815,y:-39,w:15},{x:771,z:766,y:-34,w:15},{x:671,z:691,y:-30,w:15},{x:584,z:600,y:-26,w:15},{x:471,z:556,y:-19,w:15},
+      {x:352,z:593,y:-12,w:15},{x:232,z:629,y:-6,w:15},{x:110,z:660,y:-2,w:15},{x:26,z:579,y:1,w:15},{x:7,z:455,y:0,w:15},
+    ],
+    bits: [{k:'loop',u:3.96,r:78}, {k:'gap',u:7.85}, {k:'alien',u:10.29,P:6}, {k:'alien',u:13.31,P:5.5}, {k:'hole',u:16.35,x:-9,far:500}, {k:'open',u:16.83,e:20.42}, {k:'alien',u:22.08,P:6.4}, {k:'alien',u:26.02,P:5}, {k:'roll',u:29.77,L:380,d:-1,deg:360}, {k:'hole',u:33.46,x:-9,far:460}, {k:'open',u:34.1,e:38.35}, {k:'alien',u:39.56,P:5.6}, {k:'alien',u:41.73,P:6}, {k:'hole',u:44.94,x:9,far:380}, {k:'boost',u:40.92,x:5}] },
 ];
 // the first layouts, before 3.7. Laps set on them are kept, and their names still work in links and settings
 export const RETIRED = { rust: { now: 'canyon', name: 'Rust Canyon (first layout)', len: 4420 }, cinder: { now: 'rift', name: 'Cinder Rift (first layout)', len: 4577 }, glass: { now: 'gorge', name: 'Glass Gorge (first layout)', len: 5244 } };
@@ -250,13 +264,13 @@ export function spline(points) {
 // What each world adds to a built track, on top of its shape
 export const WORLDS = {
   rust: {}, cinder: {}, glass: {},
-  hull: { mag: 1, sparse: 1.7, rocks: 0, arches: false }, city: { mag: 1, rocks: 0, arches: false, draft: 1 },
+  hull: { mag: 1, sparse: 1.7, rocks: 0, arches: false }, void: { mag: 1, sparse: 1.7, rocks: 0, arches: false }, city: { mag: 1, rocks: 0, arches: false, draft: 1 },
   maw: { mag: 1, rocks: 0, arches: false, tube: 16 }, sea: { flat: 1, arches: false, sea: [[5.2, 175, -5, 42], [1.8, 98, 42, 32], [0.6, 46, 70, 25]] },
   snow: { rocks: 0, balls: 1, bank: 0.55, arches: false, sparse: 1.6, plunge: 1 }, bowl: { rocks: 0, arches: false, sparse: 1.8, draft: 1, wear: 1 },
 };
 // the pieces each world can hold
-const RACE = ['boost', 'item'], ROCKY = ['gap', 'drop', 'hop', 'tun', 'cut', 'rock', ...RACE], STUNT = ['loop', 'roll', 'gap', 'drop', 'hop', 'tun', 'open', 'door', 'laser', 'slide', ...RACE];
-export const PARTS = { rust: ROCKY, cinder: ROCKY, glass: ROCKY, hull: STUNT, city: STUNT, maw: ['valve', 'cell', 'nerve', ...RACE], sea: ['spout', 'rock', ...RACE], snow: ['poles', 'gap', 'drop', 'hop', ...RACE], bowl: ['loop', 'gap', 'drop', 'hop', 'door', 'laser', 'slide', ...RACE] };
+const RACE = ['boost', 'item'], ROCKY = ['gap', 'drop', 'hop', 'tun', 'cut', 'rock', ...RACE], STUNT = ['loop', 'roll', 'gap', 'drop', 'hop', 'tun', 'open', 'door', 'laser', 'slide', ...RACE], SPACE = ['hole', 'alien', ...STUNT];
+export const PARTS = { rust: ROCKY, cinder: ROCKY, glass: ROCKY, hull: SPACE, void: SPACE, city: STUNT, maw: ['valve', 'cell', 'nerve', ...RACE], sea: ['spout', 'rock', ...RACE], snow: ['poles', 'gap', 'drop', 'hop', ...RACE], bowl: ['loop', 'gap', 'drop', 'hop', 'door', 'laser', 'slide', ...RACE] };
 const smooth5 = t => { t = Math.min(1, Math.max(0, t)); return t * t * t * (t * (t * 6 - 15) + 10); };
 // Everything placed on a built track sits at u: how many points along it is, so 3.5 is halfway from
 // point 3 to point 4. That way it rides along when the track is pulled about.
@@ -316,7 +330,8 @@ export class Track {
       const f = fromPoints(d); this.raw = f.raw; this.S = f.S; this.twist = f.twist; this.loopAt = f.loops; this.sample(f.out, f.end, f.len, f.out[0].p);
       if (d.theme === 'bowl') { let a = 0; for (let i = 0; i < this.n; i++) a += this.k[i]; d.pitSide = a < 0 ? -1 : 1; }
       const put = b => ({ ...b, s: this.sOf(b.u) }), of = (...k) => bits.filter(b => k.includes(b.k)).map(put);
-      d.cells = of('cell', 'spout').map(b => ({ s: b.s, n: 1, gap: 0, kind: b.k === 'spout' ? 'spout' : undefined, r: b.k === 'spout' ? 3.6 : 2.8 })); d.nerves = of('nerve').map((b, i) => ({ s: b.s, n: 9, turn: 0.55 * (b.d < 0 ? -1 : 1), p: i * 1.1 })); d.own = of('boost', 'item', 'rock');
+      d.cells = of('cell', 'spout').map(b => ({ s: b.s, n: 1, gap: 0, kind: b.k === 'spout' ? 'spout' : undefined, r: b.k === 'spout' ? 3.6 : 2.8 })); d.nerves = of('nerve').map((b, i) => ({ s: b.s, n: 9, turn: 0.55 * (b.d < 0 ? -1 : 1), p: i * 1.1 })); d.own = of('boost', 'item', 'rock'); d.aliens = of('alien').map(b => ({ s: b.s, P: b.P || 6 })); const holes = of('hole');
+      this.holes = holes.map(b => { const w = this.scalar(this.w, b.s) - 4.6; return { s: b.s, x: Math.max(-w, Math.min(w, b.x ?? 9)), far: b.far || 280, bit: b }; });
       this.buildSplits(d); this.buildJumps(d); this.gates = of('door', 'laser', 'slide', 'valve').sort((a, b) => a.s - b.s).map((b, i) => ({ P: b.P || 5, p: i * 0.37, type: b.k, n: b.n || 2, hw: b.k === 'valve' ? 14 : undefined, id: i, s: b.s, bit: b }));
       this.slalom = []; let id = 0; for (const b of of('poles')) { const e = this.sOf(b.e), L = this.wrap(e - b.s); for (let q = 0; q <= L; q += 92) { const s = this.wrap(b.s + q); if (this.nearJump(s, 10, 95) || this.scalar(this.loop, s)) continue; const w = this.scalar(this.w, s); this.slalom.push({ id, s, x: (id % 2 ? 1 : -1) * w * (0.36 + 0.16 * Math.sin(id * 1.7)) }); id++; } } this.slalom.sort((a, b) => a.s - b.s).forEach((q, i) => { q.id = i; });
       return;

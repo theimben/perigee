@@ -3,10 +3,10 @@ import { Race, CLASSES } from './sim.js';
 // Is a built track safe to race? Shared by the website, which shows the problems on the
 // track, and the server, which refuses to publish anything with an error.
 const num = (v, a, b, d) => { v = +v; return Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d; };
-export const THEME_IDS = ['rust', 'cinder', 'glass', 'hull', 'city', 'maw', 'sea', 'snow', 'bowl'];
-export const WORLD_NAMES = { rust: 'Red desert', cinder: 'Volcano', glass: 'Ice moon', hull: 'Deep space', city: 'Night city', maw: 'Space creature', sea: 'Storm ocean', snow: 'Snowy mountain', bowl: 'Stadium' };
+export const THEME_IDS = ['rust', 'cinder', 'glass', 'hull', 'void', 'city', 'maw', 'sea', 'snow', 'bowl'];
+export const WORLD_NAMES = { rust: 'Red desert', cinder: 'Volcano', glass: 'Ice moon', hull: 'Deep space', void: 'Black hole', city: 'Night city', maw: 'Space creature', sea: 'Storm ocean', snow: 'Snowy mountain', bowl: 'Stadium' };
 // what a piece can be told: [name, lowest, highest, usual]
-const KINDS = { gap: [], drop: [], hop: [['x', -14, 14, 0]], tun: [], open: [], poles: [], cut: [['el', -8, 10, 6]], loop: [['r', 50, 110, 70]], roll: [['L', 240, 700, 380]], door: [['P', 2.5, 9, 4.6]], laser: [['P', 2.5, 9, 5], ['n', 1, 4, 2]], slide: [['P', 2.5, 9, 5]], valve: [['P', 3.5, 9, 6]], cell: [], spout: [], nerve: [], boost: [['x', -40, 40, 0]], item: [['x', -40, 40, 0]], rock: [['x', -40, 40, 0]] };
+const KINDS = { gap: [], drop: [], hop: [['x', -14, 14, 0]], tun: [], open: [], poles: [], cut: [['el', -8, 10, 6]], loop: [['r', 50, 110, 70]], roll: [['L', 240, 700, 380]], door: [['P', 2.5, 9, 4.6]], laser: [['P', 2.5, 9, 5], ['n', 1, 4, 2]], slide: [['P', 2.5, 9, 5]], valve: [['P', 3.5, 9, 6]], cell: [], spout: [], nerve: [], hole: [['x', -40, 40, 9], ['far', 150, 600, 280]], alien: [['P', 4, 10, 6]], boost: [['x', -40, 40, 0]], item: [['x', -40, 40, 0]], rock: [['x', -40, 40, 0]] };
 export const SPANS = ['tun', 'open', 'poles'];
 export function cleanTrack(d) {
   if (!d || !Array.isArray(d.points) || d.points.length < 6 || d.points.length > 80) return null; const N = d.points.length, r2 = v => Math.round(v * 100) / 100, U = v => { v = num(v, -N, N * 2, 0); return r2(((v % N) + N) % N); };
@@ -24,8 +24,8 @@ export function cleanTrack(d) {
 }
 // how tightly, steeply and closely packed each world lets you build. up: how far above another stretch the road can cross it
 const CANYON = { R: 95, tight: 132, slope: 0.3, kn: 110, sep: 165 };
-export const RULES = { rust: CANYON, cinder: CANYON, glass: CANYON, hull: { R: 80, tight: 112, slope: 0.78, kn: 100, sep: 12, up: 22 }, city: { R: 80, tight: 112, slope: 0.5, kn: 100, sep: 12, up: 20 }, maw: { R: 75, tight: 90, slope: 0.7, kn: 75, sep: 8, tube: 1 }, sea: { R: 95, tight: 125, slope: 1, kn: 1, sep: 50 }, snow: { R: 95, tight: 125, slope: 0.95, kn: 105, sep: 110 }, bowl: { R: 90, tight: 120, slope: 0.35, kn: 110, sep: 45 } };
-export const NAMES = { gap: 'ramp', drop: 'cliff drop', hop: 'kicker', loop: 'loop', roll: 'corkscrew', door: 'door', laser: 'laser gate', slide: 'sliding gate', valve: 'valve', tun: 'tunnel', cut: 'shortcut', open: 'open edge', poles: 'slalom', boost: 'boost', item: 'item', rock: 'boulder', cell: 'drifting cell', spout: 'waterspout', nerve: 'boost trail' };
+export const RULES = { rust: CANYON, cinder: CANYON, glass: CANYON, hull: { R: 80, tight: 112, slope: 0.78, kn: 100, sep: 12, up: 22 }, void: { R: 80, tight: 112, slope: 0.78, kn: 100, sep: 12, up: 22 }, city: { R: 80, tight: 112, slope: 0.5, kn: 100, sep: 12, up: 20 }, maw: { R: 75, tight: 90, slope: 0.7, kn: 75, sep: 8, tube: 1 }, sea: { R: 95, tight: 125, slope: 1, kn: 1, sep: 50 }, snow: { R: 95, tight: 125, slope: 0.95, kn: 105, sep: 110 }, bowl: { R: 90, tight: 120, slope: 0.35, kn: 110, sep: 45 } };
+export const NAMES = { gap: 'ramp', drop: 'cliff drop', hop: 'kicker', loop: 'loop', roll: 'corkscrew', door: 'door', laser: 'laser gate', slide: 'sliding gate', valve: 'valve', tun: 'tunnel', cut: 'shortcut', open: 'open edge', poles: 'slalom', boost: 'boost', item: 'item', rock: 'boulder', cell: 'drifting cell', spout: 'waterspout', nerve: 'boost trail', hole: 'black hole', alien: 'alien' };
 const nameOf = b => (b.k === 'roll' && b.deg === 180 ? 'half twist' : NAMES[b.k]);
 
 export function checkTrack(def) {
@@ -69,13 +69,15 @@ export function checkTrack(def) {
   for (const q of t.loopAt || []) { const me = { bit: q.b.i }; big.push([q.a - 40, q.e + 40, q.b]); let k = 0; for (let d = 10; d < 70; d += 10) k = Math.max(k, Math.abs(t.scalar(t.k, q.a - d)), Math.abs(t.scalar(t.k, q.e + d))); if (k > 0.0085) bad(errors, q.a, 'line', 'This loop needs a straighter run in and out.', me); if (q.a < 150 || q.e > L - 330) bad(errors, q.a, 'pstart', 'This loop is too close to the start line.', me); if (tubes.some(([p, z]) => p < q.e + 10 && z > q.a - 10)) bad(errors, q.a, 'line', 'Keep loops out of tunnels.', me); }
   for (const b of bits) if (b.k === 'roll') { const s = t.sOf(b.u); big.push([s - b.L / 2 + 20, s + b.L / 2 - 20, b]); if (s - b.L / 2 < 110 || s + b.L / 2 > L - 260) bad(errors, s, 'pstart', `This ${nameOf(b)} is too close to the start line.`, { bit: b.i }); }
   for (const g of t.gates) { big.push([g.s - 30, g.s + 30, g.bit || { k: g.type }]); if (def.points && (g.s < 130 || g.s > L - 120)) bad(errors, g.s, 'pstart', `This ${NAMES[g.type]} is too close to the start line.`, { bit: g.bit && g.bit.i }); }
+  for (const q of t.holes || []) { const me = { bit: q.bit.i }; big.push([q.s - 45, q.s + 25, q.bit]); if (q.s < 150 || q.s + q.far > L - 160) bad(errors, q.s, 'pstart', 'This black hole is too close to the finish line for how far it takes you.', me); else if (t.nearJump(q.s + q.far, 60, 40) || t.scalar(t.loop, q.s + q.far) || t.scalar(t.loop, q.s + q.far + 60) || t.gates.some(g => t.gap(q.s + q.far, g.s) > -20 && t.gap(q.s + q.far, g.s) < 90)) bad(errors, q.s, 'exit', 'This black hole drops you on top of something. Change how far it takes you, or move it.', me); }
+  for (const b of bits) if (b.k === 'alien') { const s = t.sOf(b.u); big.push([s - 30, s + 25, b]); if (s < 170 || s > L - 130) bad(errors, s, 'pstart', 'This alien is too close to the start line.', { bit: b.i }); }
   if (def.points) big.sort((x, y) => x[0] - y[0]).forEach((x, i) => { const y = big[i + 1]; if (y && y[0] < x[1] && !(x[3] && y[3])) bad(errors, y[0] + 30, 'line', `The ${nameOf(x[2])} and the ${nameOf(y[2])} are too close together.`, { bit: y[2].i }); });
   if (t.twist) { const l = bits.filter(b => b.k === 'roll' && b.deg === 180); bad(errors, l.length ? t.sOf(l[l.length - 1].u) : 0, 'twist', 'The lap ends upside down. Add another half twist to turn it back.', { bit: l.length ? l[l.length - 1].i : undefined }); }
   return { errors: errors.sort((x, y) => x.s - y.s).slice(0, 30), warns: warns.sort((x, y) => x.s - y.s).slice(0, 30), length: L, track: t, tubes };
 }
 // a line about what's on it, for the track screens
 export function tipOf(def) {
-  const c = {}; for (const b of def.bits || []) if ((PARTS[def.theme] || []).includes(b.k) && !['boost', 'item', 'rock'].includes(b.k)) c[nameOf(b)] = (c[nameOf(b)] || 0) + 1; const l = Object.entries(c).sort((a, b) => ['loop', 'corkscrew', 'half twist', 'laser gate', 'ramp', 'cliff drop'].includes(b[0]) - ['loop', 'corkscrew', 'half twist', 'laser gate', 'ramp', 'cliff drop'].includes(a[0])).slice(0, 3).map(([k, n]) => (n > 1 ? `${n} ${k === 'slalom' ? 'slaloms' : k + 's'}` : `${/^[aeiou]/.test(k) ? 'an' : 'a'} ${k}`));
+  const c = {}; for (const b of def.bits || []) if ((PARTS[def.theme] || []).includes(b.k) && !['boost', 'item', 'rock'].includes(b.k)) c[nameOf(b)] = (c[nameOf(b)] || 0) + 1; const l = Object.entries(c).sort((a, b) => ['black hole', 'alien', 'loop', 'corkscrew', 'half twist', 'laser gate', 'ramp', 'cliff drop'].includes(b[0]) - ['black hole', 'alien', 'loop', 'corkscrew', 'half twist', 'laser gate', 'ramp', 'cliff drop'].includes(a[0])).slice(0, 3).map(([k, n]) => (n > 1 ? `${n} ${k === 'slalom' ? 'slaloms' : k + 's'}` : `${/^[aeiou]/.test(k) ? 'an' : 'a'} ${k}`));
   if (!l.length) return ''; const s = l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0]; return 'Watch for ' + s + '.';
 }
 // the computer drives it alone, to see that it flows and how long a lap takes

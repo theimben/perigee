@@ -1,10 +1,11 @@
 {
-  "code": 19,
-  "name": "5.0",
-  "min": 19,
+  "code": 20,
+  "name": "5.1",
+  "min": 20,
   "notes": [
-    "A new 3D track builder on the website, for computers: loops, corkscrews, doors, lasers and more",
-    "Built tracks can now be set in all nine worlds, including a new deep space one",
+    "New track, Event Horizon: black holes throw you ahead, and aliens leap across the road",
+    "Picking a race is now one screen, with the track front and centre",
+    "Admins and track builders can build 3D tracks inside the app",
     "Everyone needs this version to race online together"
   ]
 }

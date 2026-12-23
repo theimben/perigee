@@ -64,3 +64,4 @@ body.building header,body.building footer{display:none}body.building main{paddin
 @media(prefers-reduced-motion:reduce){.reel>i+i{animation:none}}
 .tm{display:block;width:100%;height:100%}.tm path{fill:none;stroke-linejoin:round;stroke-linecap:round}.tm .ed{stroke:#0b0b0d;stroke-width:19}.tm .rd{stroke:#f5f1e8;stroke-width:9}.tm .sh{stroke:#f5f1e8;stroke-width:4;opacity:.8}.tm .sl{fill:#ff5a2a;stroke:#0b0b0d;stroke-width:2}.tm .ar{fill:#ff5a2a;stroke:#0b0b0d;stroke-width:4;paint-order:stroke}
 .tm.thin .ed{stroke:rgba(8,8,10,.85);stroke-width:30}.tm.thin .rd{stroke-width:14}.tm.thin .sh{display:none}
+.tm .bh{fill:#000;stroke:#ff9a3c;stroke-width:4}
