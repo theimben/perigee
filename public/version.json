@@ -1,10 +1,11 @@
 {
-  "code": 10,
-  "name": "3.4",
+  "code": 11,
+  "name": "3.5",
   "min": 6,
   "notes": [
-    "Career mode: race the locals of Cerotis, a very run-down alien Chertsey",
-    "Earn cash and upgrade your ship",
-    "Ten events and a boss to beat"
+    "Career is now an open world: drive anywhere around Cerotis",
+    "The town follows Chertsey’s real streets, from St Ann’s Hill to the bridge",
+    "Rotating minimap with street names, a full map and directions",
+    "Drive up to events and race on the same streets"
   ]
 }

@@ -1,8 +1,7 @@
-import MAP from './cerotis-map.js';
 import { shipTeam } from './kit.js';
 // Career mode, planet one. No drawing in here, so the balance can be tested without a screen.
-export const { S: SCALE, P: PLACES, streets: STREETS, routes: ROUTES } = MAP;
-const VENUES = { strip: 'Guildford Street', abbey: 'Abbey Green', bridge: 'Chertsey Bridge', hill: 'St Ann’s Hill', curfew: 'The long way round' };
+// each event starts on its own street; the circuits themselves are in cerotis-map.js
+const VENUES = { centre: 'Guildford Street', town: 'Eastworth Road', abbey: 'Alwyns Lane', weir: 'Weir Road', bridge: 'Chertsey Bridge Road', hill: 'Ruxbury Road', ford: 'Fordwater Road', north: 'Chilsey Green Road', witch: 'St Ann’s Hill Road', round: 'Guildford Road' };
 export const CREW = {
   skid: { name: 'Skid', ship: '1.0.0.2.0.14.8d8a86.7a4a2a.17181c.ffb07a.5.6.5.4', pilot: '1.6.0.0.2.3.0.3.0.1.4.7a4a2a.8d8a86' },
   nix: { name: 'Nix', ship: '1.2.0.3.2.31.7b4bd6.17181c.b8f03a.b8f03a.6.6.6.4', pilot: '1.7.7.6.4.3.0.0.0.0.1.7b4bd6.b8f03a' },
@@ -16,16 +15,16 @@ export const CREW = {
 };
 // kind: race = finish high enough, duel = beat one rival, time = lap under the target, wreck = take rivals out
 export const EVENTS = [
-  { id: 'dash', at: 'strip', name: 'Newcomer’s dash', kind: 'race', cls: 3, laps: 1, top: 3, field: ['skid', 'nix', 'dregs'], ai: 1.02, pay: 250, who: 'skid', say: 'New here? Nobody drives Guildford Street sober. Or slowly.' },
-  { id: 'bins', at: 'strip', name: 'Bin day', kind: 'wreck', cls: 0, laps: 2, goal: 2, field: ['dregs', 'skid', 'nix', 'vex', 'grubb'], ai: 0.95, pay: 350, who: 'dregs', say: 'Knock two of us into the scenery and I’ll pay you to stop.' },
-  { id: 'monk', at: 'abbey', name: 'Matins', kind: 'time', cls: 3, laps: 3, goal: 48.5, field: [], pay: 400, who: 'mossop', say: 'The abbey has stood in ruins for ages. Let us see if you can stand a lap.', need: 1 },
-  { id: 'grubb', at: 'abbey', name: 'Grubb’s wager', kind: 'duel', cls: 0, laps: 2, field: ['grubb'], ai: 1.06, pay: 500, who: 'grubb', say: 'Your scrap against mine. I should warn you, mine used to be other people’s.', need: 2 },
-  { id: 'toll', at: 'bridge', name: 'Toll dodgers', kind: 'race', cls: 0, laps: 1, top: 2, field: ['toll', 'vex', 'skid', 'dregs', 'nix'], ai: 1.07, pay: 700, who: 'toll', say: 'Cross my bridge and you pay. Cross it first and I pay. Those are the rules.', need: 3 },
-  { id: 'hill', at: 'hill', name: 'Up the hill', kind: 'time', cls: 0, laps: 2, goal: 46, field: [], pay: 700, who: 'nix', say: 'They say there’s a witch at the top. She has never set a lap time, though.', need: 4 },
-  { id: 'weir', at: 'bridge', name: 'Weir’s crossing', kind: 'duel', cls: 0, laps: 1, field: ['weir'], ai: 1.1, pay: 900, who: 'weir', say: 'I was racing this river when it still had water in it, dear.', need: 5 },
-  { id: 'fete', at: 'strip', name: 'Black Cherry riot', kind: 'wreck', cls: 1, laps: 2, goal: 3, field: ['grubb', 'vex', 'toll', 'dregs', 'skid', 'nix'], ai: 0.97, pay: 1100, who: 'vex', say: 'The town fair starts when somebody’s ship lands in the tombola.', need: 6 },
-  { id: 'witch', at: 'hill', name: 'Witching hour', kind: 'race', cls: 1, laps: 2, top: 1, field: ['mossop', 'weir', 'toll', 'vex', 'nix', 'grubb'], ai: 1.05, pay: 1400, who: 'mossop', say: 'We have all decided to be quite unpleasant tonight.', need: 7 },
-  { id: 'bell', at: 'curfew', name: 'The curfew bell', kind: 'duel', cls: 1, laps: 1, field: ['blanche'], ai: 1.05, pay: 3000, who: 'blanche', boss: 1, say: 'When my bell rings, this whole town goes dark. I have never once been late to ring it. Beat me there, and the streets are yours.', need: 9 },
+  { id: 'dash', at: 'centre', name: 'Newcomer’s dash', kind: 'race', cls: 3, laps: 2, top: 3, field: ['skid', 'nix', 'dregs'], ai: 1.02, pay: 250, who: 'skid', say: 'New here? Nobody drives Guildford Street sober. Or slowly.' },
+  { id: 'bins', at: 'town', name: 'Bin day', kind: 'wreck', cls: 0, laps: 2, goal: 2, field: ['dregs', 'skid', 'nix', 'vex', 'grubb'], ai: 0.95, pay: 350, who: 'dregs', say: 'Knock two of us into the scenery and I’ll pay you to stop.' },
+  { id: 'monk', at: 'abbey', name: 'Matins', kind: 'time', cls: 3, laps: 3, goal: 39, field: [], pay: 400, who: 'mossop', say: 'The abbey has stood in ruins for ages. Let us see if you can stand three laps past it.', need: 1 },
+  { id: 'grubb', at: 'weir', name: 'Grubb’s wager', kind: 'duel', cls: 0, laps: 2, field: ['grubb'], ai: 1.06, pay: 500, who: 'grubb', say: 'Your scrap against mine. I should warn you, mine used to be other people’s.', need: 2 },
+  { id: 'toll', at: 'bridge', name: 'Toll dodgers', kind: 'race', cls: 0, laps: 2, top: 2, field: ['toll', 'vex', 'skid', 'dregs', 'nix'], ai: 1.07, pay: 700, who: 'toll', say: 'Go near my bridge and you pay. Get round my meadow first and I pay. Those are the rules.', need: 3 },
+  { id: 'hill', at: 'hill', name: 'Up the hill', kind: 'time', cls: 0, laps: 2, goal: 44, field: [], pay: 700, who: 'nix', say: 'They say there’s a witch at the top. She has never set a lap time, though.', need: 4 },
+  { id: 'weir', at: 'ford', name: 'Weir’s crossing', kind: 'duel', cls: 0, laps: 1, field: ['weir'], ai: 1.1, pay: 900, who: 'weir', say: 'I was racing round Fordwater when it still had water in it, dear.', need: 5 },
+  { id: 'fete', at: 'north', name: 'Black Cherry riot', kind: 'wreck', cls: 1, laps: 2, goal: 3, field: ['grubb', 'vex', 'toll', 'dregs', 'skid', 'nix'], ai: 0.97, pay: 1100, who: 'vex', say: 'The town fair starts when somebody’s ship lands in the tombola.', need: 6 },
+  { id: 'witch', at: 'witch', name: 'Witching hour', kind: 'race', cls: 1, laps: 2, top: 1, field: ['mossop', 'weir', 'toll', 'vex', 'nix', 'grubb'], ai: 1.05, pay: 1400, who: 'mossop', say: 'We have all decided to be quite unpleasant tonight.', need: 7 },
+  { id: 'bell', at: 'round', name: 'The curfew bell', kind: 'duel', cls: 1, laps: 1, field: ['blanche'], ai: 1.05, pay: 3000, who: 'blanche', boss: 1, say: 'When my bell rings, this whole town goes dark. I have never once been late to ring it. Beat me there, and the streets are yours.', need: 9 },
 ];
 export const PARTS = [['speed', 'Engine', 'Top speed'], ['accel', 'Thrusters', 'Getting up to speed'], ['handling', 'Fins', 'Grip and turning'], ['shield', 'Plating', 'Tougher against hits']], COST = [150, 300, 550, 900, 1400];
 export const fresh = () => ({ v: 1, rev: 0, cash: 100, lv: { speed: 0, accel: 0, handling: 0, shield: 0 }, won: [], runs: 0 });
@@ -33,11 +32,10 @@ const whole = (v, a, b) => Math.min(b, Math.max(a, Math.round(+v) || 0));
 export function tidy(o) { if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { return null; } } if (!o || typeof o !== 'object' || !o.lv) return null; const f = fresh(); f.rev = whole(o.rev, 0, 1e6); f.cash = whole(o.cash, 0, 1e6); f.runs = whole(o.runs, 0, 1e6); for (const k in f.lv) f.lv[k] = whole(o.lv[k], 0, 5); f.won = EVENTS.map(e => e.id).filter(id => Array.isArray(o.won) && o.won.includes(id)); return f; }
 export const open = (st, e) => st.won.length >= (e.need || 0), venue = e => VENUES[e.at], ordinal = n => ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'][n];
 export const goal = e => (e.kind === 'race' ? (e.top === 1 ? 'Finish first' : `Finish in the top ${e.top}`) : e.kind === 'duel' ? `Beat ${CREW[e.field[0]].name}` : e.kind === 'time' ? `Fly a lap in under ${e.goal} seconds` : `Wreck ${e.goal} rivals before the finish`);
-export const trackDef = e => ({ theme: 'town', id: 'c-' + e.at, name: venue(e), place: 'Cerotis', career: 1, pit: [-250, -104], wall: 1, rocks: 0.45, arches: false, ...ROUTES[e.at], laps: e.laps });
 // your ship is as good as your garage; the look is whatever you like to fly
 export const outfit = (st, look) => { const o = Object.create(look); for (const k in st.lv) o[k] = 0.15 + 0.17 * st.lv[k]; o.name = look.name; return o; };
 export function enter(race, e, st, look) {
-  const me = race.me; me.team = outfit(st, look); me.power = 0.955 + 0.017 * st.lv.speed; me.push = 0.86 + 0.07 * st.lv.accel; race.ships.filter(s => s.bot).forEach((s, i) => { const c = CREW[e.field[i]]; s.name = c.name; s.team = shipTeam(c.ship, c.name); s.crew = e.field[i]; s.power = e.ai || 1; s.ai.skill = e.boss ? 1.02 : 1.006 - i * 0.008; }); race.career = e; race.pack = e.kind === 'wreck'; me.kos = 0;
+  const me = race.me; me.team = outfit(st, look); me.power = 0.955 + 0.017 * st.lv.speed; me.push = 0.86 + 0.07 * st.lv.accel; race.ships.filter(s => s.bot).forEach((s, i) => { const c = CREW[e.field[i]]; s.name = c.name; s.team = shipTeam(c.ship, c.name); s.crew = e.field[i]; s.power = e.ai || 1; s.ai.skill = e.boss ? 1.02 : 1.006 - i * 0.008; }); race.career = e;  race.pack = e.kind === 'wreck'; me.kos = 0;
 }
 export function judge(e, race) { const me = race.me, best = me.laps.length ? Math.min(...me.laps) : 0, wins = { race: () => me.rank <= e.top, duel: () => me.rank === 1, time: () => best > 0 && best <= e.goal, wreck: () => me.kos >= e.goal }; return !!(me.finish && wins[e.kind]()); }
 export function settle(st, e, race) {
