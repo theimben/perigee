@@ -160,7 +160,7 @@ export class Store extends DurableObject {
   aTrack(id) { const t = this.one('SELECT id,name,def,ver,rev,uid,live IS NOT NULL live,live=def same FROM tracks WHERE id=?', id); return t ? { ...t, def: JSON.parse(t.def) } : no('That track doesn’t exist.', 404); }
   mayEdit(me, t) { return me.role >= 2 || t.uid === me.id; }
   saveTrack(me, o) {
-    const def = cleanTrack(o.def), name = clean(o.name, 22, ''); if (!def) return no('This track needs between 6 and 60 points.'); if (!name) return no('Give the track a different name.'); const j = JSON.stringify(def), now = Date.now();
+    const def = cleanTrack(o.def), name = clean(o.name, 22, ''); if (!def) return no('This track needs between 6 and 80 points.'); if (!name) return no('Give the track a different name.'); const j = JSON.stringify(def), now = Date.now();
     if (o.id) {
       const t = this.one('SELECT id,uid,rev FROM tracks WHERE id=?', int(o.id, 0, 1e9)); if (!t) return no('That track doesn’t exist.', 404); if (!this.mayEdit(me, t)) return no('Only its builder or an admin can change this track.', 403);
       if (o.rev && o.rev !== t.rev) return no('Someone else has saved this track since you opened it. Save yours as a copy instead.', 409); this.sql.exec('UPDATE tracks SET name=?,def=?,updated=?,rev=rev+1 WHERE id=?', name, j, now, t.id); return { id: t.id, rev: t.rev + 1 };
@@ -171,7 +171,7 @@ export class Store extends DurableObject {
     const t = this.one('SELECT * FROM tracks WHERE id=?', id); if (!t) return no('That track doesn’t exist.', 404); if (!this.mayEdit(me, t)) return no('Only its builder or an admin can change this track.', 403);
     if (act !== 'delete' && me.role < 2) return no('An admin has to publish it.', 403); if (act === 'delete' && t.live && me.role < 2) return no('Ask an admin to take it down first.', 403);
     if (act === 'publish') {
-      const def = JSON.parse(t.def), c = checkTrack(def); if (c.errors.length) return no('Fix the problems first: ' + c.errors[0].msg); const r = trialRun(c.track, 1); if (!r.ok) return no('The computer pilot could not finish a lap on this track.');
+      const def = cleanTrack(JSON.parse(t.def)), c = checkTrack(def); if (c.errors.length) return no('Fix the problems first: ' + c.errors[0].msg); const r = trialRun(c.track, 1); if (!r.ok) return no('The computer pilot could not finish a lap on this track.');
       const same = t.live === t.def; if (!same) this.sql.exec('DELETE FROM bests WHERE track=?', `t${id}-${t.ver}`);
       this.sql.exec('UPDATE tracks SET live=def,lname=name,ver=ver+?,len=?,published=? WHERE id=?', same ? 0 : 1, Math.round(c.length), Date.now(), id); this.log(me, `Published the track “${t.name}”`); return { ok: 1, lap: r.lap };
     }

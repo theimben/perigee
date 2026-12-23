@@ -25,3 +25,5 @@
   X-Frame-Options: DENY
 /play
   X-Frame-Options: DENY
+/build
+  X-Frame-Options: DENY

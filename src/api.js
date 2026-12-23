@@ -35,7 +35,7 @@ export async function api(req, env, url, ctx) {
 
   // ---- open to everyone
   if (!post) {
-    if (path === 'tracks') return send({ tracks: await store.tracks() });
+    if (path === 'tracks') { const l = await store.tracks(); return send({ tracks: url.searchParams.get('v') === '2' ? l : l.filter(t => ['rust', 'cinder', 'glass'].includes(t.theme) && !(t.bits || []).length) }); } // older apps can't draw the newer pieces
     if (path === 'mail') return send({ on: canMail(env) });
     if (path === 'top') return send(await store.top());
     if (path.startsWith('pilot/')) { const u = decodeURIComponent(path.slice(6)).toLowerCase(); return userOk(u) ? out(await store.pilot(u)) : bad('No pilot with that name.', 404); }

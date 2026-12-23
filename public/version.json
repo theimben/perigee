@@ -1,10 +1,10 @@
 {
-  "code": 18,
-  "name": "4.3",
-  "min": 17,
+  "code": 19,
+  "name": "5.0",
+  "min": 19,
   "notes": [
-    "Choosing a track now shows big pictures of it, next to a proper map",
-    "The map shows the start line, which way you race, short cuts and the length",
-    "Swipe through the tracks on your phone, or watch them fill the TV"
+    "A new 3D track builder on the website, for computers: loops, corkscrews, doors, lasers and more",
+    "Built tracks can now be set in all nine worlds, including a new deep space one",
+    "Everyone needs this version to race online together"
   ]
 }

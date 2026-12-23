@@ -56,6 +56,8 @@ body.building header,body.building footer{display:none}body.building main{paddin
 
 .tcard{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);background:#151518;color:#f5f1e8;margin:0 0 22px}.tcard .reel{aspect-ratio:16/9;grid-row:span 2}.tcard .mapbox{padding:12px;max-height:240px;min-height:0}.tcard .tx{padding:0 16px 16px}.tcard b{font-size:clamp(20px,3vw,28px);font-weight:900;font-stretch:118%;line-height:1.05;display:block}.tcard p{font-size:15px;line-height:1.35;margin:6px 0 0}@media(max-width:640px){.tcard{grid-template-columns:120px minmax(0,1fr)}.tcard .reel{grid-column:1/-1;grid-row:auto}.tcard .mapbox{padding:8px;height:120px}.tcard .tx{padding:12px 12px 12px 4px;align-self:center}}
 
+.desk{display:none!important}@media(hover:hover) and (pointer:fine) and (min-width:900px){header nav a.desk{display:flex!important}}
+
 /* a track's pictures and map: used by the app, the phone controller, the TV and the website */
 .reel{position:relative;overflow:hidden;background:#1b1916}.reel>i{position:absolute;top:0;left:0;right:0;bottom:0;background:center/cover no-repeat}.reel>i+i{opacity:0;animation:reel 15s 0s infinite}.reel>i+i+i{animation-delay:5s}
 @keyframes reel{0%,29%{opacity:0}35%,62%{opacity:1}68%,100%{opacity:0}}

@@ -233,28 +233,63 @@ function solve3(A, b) {
 
 // Tracks from the website's builder are a closed ring of points. A cubic B-spline
 // through them keeps the bends smooth: the curve eases past each point, never kinks.
-// Point: x, z on the map, y height, w half width, tun = tunnel here,
-// cut = shortcut on this bend (ctun = in a tunnel, cel = its height).
+// Point: x, z on the map, y height, w half width, b banking in degrees (left out, the bend decides).
+// Bits are what gets placed on it: see WORLDS and check.js.
 export function spline(points) {
   const n = points.length, SUB = 48, raw = [], q = i => points[((i % n) + n) % n], keys = ['x', 'y', 'z', 'w'];
   for (let i = 0; i < n; i++) for (let j = 0; j < SUB; j++) {
     const t = j / SUB, a = (1 - t) ** 3 / 6, b = (3 * t ** 3 - 6 * t * t + 4) / 6, c = (-3 * t ** 3 + 3 * t * t + 3 * t + 1) / 6, d = t ** 3 / 6;
     const a1 = -((1 - t) ** 2) / 2, b1 = (3 * t * t - 4 * t) / 2, c1 = (-3 * t * t + 2 * t + 1) / 2, d1 = t * t / 2, a2 = 1 - t, b2 = 3 * t - 2, c2 = 1 - 3 * t, d2 = t;
-    const o = { u: i + t }; for (const k of keys) { const [e, f, g, h] = [q(i - 1)[k] || 0, q(i)[k] || 0, q(i + 1)[k] || 0, q(i + 2)[k] || 0]; o[k] = a * e + b * f + c * g + d * h; o[k + '1'] = a1 * e + b1 * f + c1 * g + d1 * h; o[k + '2'] = a2 * e + b2 * f + c2 * g + d2 * h; }
-    const hl = Math.hypot(o.x1, o.z1) || 1e-6; o.k = (o.x1 * o.z2 - o.z1 * o.x2) / hl ** 3; o.tun = q(Math.round(o.u)).tun ? 1 : 0; raw.push(o);
+    const o = { u: i + t }; { const B = [q(i - 1), q(i), q(i + 1), q(i + 2)], W = [a, b, c, d]; o.bm = o.bs = 0; B.forEach((p, m) => { if (p.b !== undefined) { o.bm += W[m]; o.bs += W[m] * p.b; } }); }
+    for (const k of keys) { const [e, f, g, h] = [q(i - 1)[k] || 0, q(i)[k] || 0, q(i + 1)[k] || 0, q(i + 2)[k] || 0]; o[k] = a * e + b * f + c * g + d * h; o[k + '1'] = a1 * e + b1 * f + c1 * g + d1 * h; o[k + '2'] = a2 * e + b2 * f + c2 * g + d2 * h; }
+    const hl = Math.hypot(o.x1, o.z1) || 1e-6; o.k = (o.x1 * o.z2 - o.z1 * o.x2) / hl ** 3; raw.push(o);
   }
   let len = 0; raw.forEach((o, i) => { o.s = len; const m = raw[(i + 1) % raw.length]; len += Math.hypot(m.x - o.x, m.y - o.y, m.z - o.z); });
   return { raw, len, SUB };
 }
+// What each world adds to a built track, on top of its shape
+export const WORLDS = {
+  rust: {}, cinder: {}, glass: {},
+  hull: { mag: 1, sparse: 1.7, rocks: 0, arches: false }, city: { mag: 1, rocks: 0, arches: false, draft: 1 },
+  maw: { mag: 1, rocks: 0, arches: false, tube: 16 }, sea: { flat: 1, arches: false, sea: [[5.2, 175, -5, 42], [1.8, 98, 42, 32], [0.6, 46, 70, 25]] },
+  snow: { rocks: 0, balls: 1, bank: 0.55, arches: false, sparse: 1.6, plunge: 1 }, bowl: { rocks: 0, arches: false, sparse: 1.8, draft: 1, wear: 1 },
+};
+// the pieces each world can hold
+const RACE = ['boost', 'item'], ROCKY = ['gap', 'drop', 'hop', 'tun', 'cut', 'rock', ...RACE], STUNT = ['loop', 'roll', 'gap', 'drop', 'hop', 'tun', 'open', 'door', 'laser', 'slide', ...RACE];
+export const PARTS = { rust: ROCKY, cinder: ROCKY, glass: ROCKY, hull: STUNT, city: STUNT, maw: ['valve', 'cell', 'nerve', ...RACE], sea: ['spout', 'rock', ...RACE], snow: ['poles', 'gap', 'drop', 'hop', ...RACE], bowl: ['loop', 'gap', 'drop', 'hop', 'door', 'laser', 'slide', ...RACE] };
+const smooth5 = t => { t = Math.min(1, Math.max(0, t)); return t * t * t * (t * (t * 6 - 15) + 10); };
+// Everything placed on a built track sits at u: how many points along it is, so 3.5 is halfway from
+// point 3 to point 4. That way it rides along when the track is pulled about.
 function fromPoints(def) {
-  const { raw, len } = spline(def.points), M = raw.length, step = len / M, win = Math.max(1, Math.round(26 / step));
-  const bank = raw.map(o => Math.max(-16, Math.min(16, o.k * 2300)) * D);
-  const out = raw.map((o, i) => {
-    let b = 0; for (let j = -win; j <= win; j++) b += bank[(i + j + M) % M]; b /= win * 2 + 1;
-    const T = norm([o.x1, o.y1, o.z1]), h = Math.hypot(T[0], T[2]) || 1, B = [-T[2] / h, 0, T[0] / h];
-    return { p: [o.x, o.y, o.z], T, N: rot(cross(B, T), T, b), s: o.s, w: Math.max(9, Math.min(19, o.w || 14)), tun: o.tun, loop: 0, cork: 0 };
-  });
-  return { out, end: [0, 0, 0], len, raw };
+  const { raw, len } = spline(def.points), M = raw.length, SUB = 48, NP = def.points.length, win = Math.max(1, Math.round(26 / (len / M))), bits = def.bits || [], cv = def.tube ? 1 / def.tube : 0;
+  const iu = u => ((Math.round(u * SUB) % M) + M) % M, on = (l, u) => l.some(b => { const e = b.e < b.u ? b.e + NP : b.e; return (u >= b.u && u <= e) || (u + NP >= b.u && u + NP <= e); }), tuns = bits.filter(b => b.k === 'tun'), opens = bits.filter(b => b.k === 'open');
+  const bank = raw.map(o => { const a = Math.max(-16, Math.min(16, o.k * 2300)); return (a * (1 - o.bm) + o.bs) * D * (def.flat || def.tube ? 0 : 1); });
+  // the plain ribbon: where it goes and which way is up
+  let P = raw.map((o, i) => { let b = 0; for (let j = -win; j <= win; j++) b += bank[(i + j + M) % M]; b /= win * 2 + 1; const T = norm([o.x1, o.y1, o.z1]), h = Math.hypot(T[0], T[2]) || 1, B = [-T[2] / h, 0, T[0] / h]; return { p: [o.x, def.flat ? 0 : o.y, o.z], T, N: rot(cross(B, T), T, b), s: o.s, w: def.tube ? def.tube * 2.56 : Math.max(9, Math.min(19, o.w || 14)), tun: on(tuns, o.u) ? 1 : 0, open: on(opens, o.u) ? 1 : 0, loop: 0, cork: 0, i }; });
+  // corkscrews and half twists roll the track about its own line. A half twist leaves it upside down until the next one
+  const R = bits.filter(b => b.k === 'roll').map(b => ({ s: raw[iu(b.u)].s, L: b.L || 380, a: (b.deg === 180 ? 180 : 360) * (b.d < 0 ? -1 : 1) * D })), twist = Math.abs(Math.round(R.reduce((a, r) => a + r.a, 0) / Math.PI)) % 2;
+  if (R.length) for (const q of P) { let a = 0; for (const r of R) { const g = d => ss(-r.L / 2, r.L / 2, d); a += r.a * (g(q.s - r.s) + g(q.s + len - r.s) - 1 + g(q.s - len - r.s)); const d = Math.abs(q.s - r.s); if (Math.min(d, len - d) < r.L / 2) q.cork = 1; } q.N = rot(q.N, q.T, a); }
+  // loops: the road bends aside a little, goes over, and comes down next to itself
+  const loops = bits.filter(b => b.k === 'loop').map(b => ({ b, s: raw[iu(b.u)].s })).sort((a, b) => a.s - b.s), marks = [];
+  if (loops.length) {
+    const at = s => { s = ((s % len) + len) % len; let a = 0, z = M - 1; while (a < z) { const m = (a + z + 1) >> 1; if (P[m].s <= s) a = m; else z = m - 1; } const A = P[a], B = P[(a + 1) % M], f = (s - A.s) / Math.max(1e-6, (a + 1 < M ? B.s : len) - A.s), mx = (u, v) => u.map((q, i) => q + (v[i] - q) * f); return { p: mx(A.p, B.p), T: norm(mx(A.T, B.T)), N: norm(mx(A.N, B.N)), w: A.w }; };
+    const made = loops.map(({ b, s }) => {
+      const R = b.r || 70, L = 6.28318 * R, n = Math.round(L / 2.4), side = b.d < 0 ? -1 : 1; let f = 10, res = null;
+      const c = at(s), lean = Math.asin(Math.min(0.4, (c.w * 2 + 8) / 0.6 / L)) * side;
+      for (let it = 0; it < 5; it++) { const A = at(s - f / 2), B = at(s + f / 2), pts = []; let p = [0, 0, 0]; const fr = t => { const mx = (u, v) => norm(u.map((q, i) => q + (v[i] - q) * t)), T = mx(A.T, B.T), N = mx(A.N, B.N), X = norm(cross(T, N)), k = norm([0, 1, 2].map(i => X[i] * Math.cos(lean) + T[i] * Math.sin(lean))), an = Math.PI * 2 * ease(t, 0.35); return { T: rot(T, k, an), N: rot(N, k, an) }; }; for (let i = 0; i < n; i++) { const q = fr(i / n), m = fr((i + 0.5) / n); pts.push({ p, T: q.T, N: q.N }); p = p.map((v, j) => v + m.T[j] * L / n); } res = { A, B, pts, d: p }; f = Math.max(2, dot(p, c.T)); }
+      const off = [0, 1, 2].map(i => res.d[i] - (res.B.p[i] - res.A.p[i])); return { s, f, off, res, L, n, b, w: c.w };
+    });
+    const EASE = 170, out = []; let k = 0;
+    const push = q => { // sideways room for the loops nearby
+      let p = q.p; for (const m of made) { let d = q.s - m.s; if (d > len / 2) d -= len; if (d < -len / 2) d += len; const h = m.f / 2; if (Math.abs(d) < h + EASE) { const e = (d < 0 ? -0.5 : 0.5) * smooth5(1 - (Math.abs(d) - h) / EASE); p = p.map((v, i) => v + m.off[i] * e); } } return { ...q, p }; };
+    for (const q of P) { while (k < made.length && q.s > made[k].s - made[k].f / 2) { const m = made[k++], a = out.length, st = m.res.A.p.map((v, i) => v - m.off[i] / 2), base = P[Math.min(M - 1, Math.max(0, q.i - 1))]; m.res.pts.forEach(z => out.push({ ...base, p: z.p.map((v, i) => v + st[i]), N: z.N, loop: 1, tun: 0, u0: m.b.u })); marks.push({ a, n: m.n, b: m.b }); } if (made.some(m => Math.abs(q.s - m.s) < m.f / 2 + 0.5)) continue; out.push(push(q)); }
+    P = out;
+  }
+  // measure again, now that everything is in its final place
+  const n = P.length; let s = 0; P.forEach((q, i) => { q.s = s; const z = P[(i + 1) % n].p; s += Math.hypot(z[0] - q.p[0], z[1] - q.p[1], z[2] - q.p[2]); }); P.forEach((q, i) => { const a = P[(i - 1 + n) % n].p, b = P[(i + 1) % n].p; q.T = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]); q.cv = cv; });
+  // where each part of the spline ended up
+  const S = new Float64Array(M).fill(-1); P.forEach(q => { if (!q.loop) S[q.i] = q.s; }); for (let i = 0; i < M; i++) if (S[i] < 0) { let a = i, b = i; while (S[(a + M) % M] < 0 && i - a < M) a--; while (S[b % M] < 0 && b - i < M) b++; const A = S[(a + M) % M], B = S[b % M]; S[i] = B >= A ? (A + B) / 2 : A; }
+  return { out: P, end: [0, 0, 0], len: s, raw, S, twist, loops: marks.map(m => ({ b: m.b, a: P[m.a].s, e: P[(m.a + m.n) % n].s || s })) };
 }
 
 // Rolling waves, the same on every phone because they depend only on where and when.
@@ -275,7 +310,17 @@ export function gateAt(g, t, w, o = {}) {
 export class Track {
   constructor(def) {
     this.def = def;
-    if (def.points) { const f = fromPoints(def); this.raw = f.raw; this.sample(f.out, f.end, f.len, f.out[0].p); this.buildSplits(def); this.buildJumps(def); this.gates = []; this.slalom = []; return; }
+    if (def.points) {
+      const W = WORLDS[def.theme] || {}, ok = PARTS[def.theme] || ROCKY, bits = (def.bits || []).map((b, i) => ({ ...b, i })).filter(b => ok.includes(b.k)), d = this.def = def = { ...W, ...def, bits, ...(W.rocks === 0 ? { rocks: 0 } : {}), ...(W.arches === false ? { arches: false } : {}), pit: def.pit || [-250, -104] };
+      if (d.theme === 'city' && d.cars !== 0) d.traffic = { n: 10 + Math.round((d.cars ?? 1) * 20), v: 46 }; if (d.theme === 'sea' && d.storm !== 0) d.storm = 1; if (d.theme === 'snow' && d.rocks === 0 && def.balls === 0) d.balls = 0;
+      const f = fromPoints(d); this.raw = f.raw; this.S = f.S; this.twist = f.twist; this.loopAt = f.loops; this.sample(f.out, f.end, f.len, f.out[0].p);
+      if (d.theme === 'bowl') { let a = 0; for (let i = 0; i < this.n; i++) a += this.k[i]; d.pitSide = a < 0 ? -1 : 1; }
+      const put = b => ({ ...b, s: this.sOf(b.u) }), of = (...k) => bits.filter(b => k.includes(b.k)).map(put);
+      d.cells = of('cell', 'spout').map(b => ({ s: b.s, n: 1, gap: 0, kind: b.k === 'spout' ? 'spout' : undefined, r: b.k === 'spout' ? 3.6 : 2.8 })); d.nerves = of('nerve').map((b, i) => ({ s: b.s, n: 9, turn: 0.55 * (b.d < 0 ? -1 : 1), p: i * 1.1 })); d.own = of('boost', 'item', 'rock');
+      this.buildSplits(d); this.buildJumps(d); this.gates = of('door', 'laser', 'slide', 'valve').sort((a, b) => a.s - b.s).map((b, i) => ({ P: b.P || 5, p: i * 0.37, type: b.k, n: b.n || 2, hw: b.k === 'valve' ? 14 : undefined, id: i, s: b.s, bit: b }));
+      this.slalom = []; let id = 0; for (const b of of('poles')) { const e = this.sOf(b.e), L = this.wrap(e - b.s); for (let q = 0; q <= L; q += 92) { const s = this.wrap(b.s + q); if (this.nearJump(s, 10, 95) || this.scalar(this.loop, s)) continue; const w = this.scalar(this.w, s); this.slalom.push({ id, s, x: (id % 2 ? 1 : -1) * w * (0.36 + 0.16 * Math.sin(id * 1.7)) }); id++; } } this.slalom.sort((a, b) => a.s - b.s).forEach((q, i) => { q.id = i; });
+      return;
+    }
     const segs = def.segs.map(s => ({ ...s }));
     // minimum-change solve: nudge every straight a little until the lap closes
     const free = segs.map((g, i) => [i, 'L']).filter(([i]) => !segs[i].y && !segs[i].loop && !segs[i].cork);
@@ -299,6 +344,9 @@ export class Track {
     this.sample(out, end, len, end);
     this.buildSplits(def); this.buildJumps(def); this.buildGates(def); this.buildSlalom(def);
   }
+  // distance round the lap of a place on the builder's points, and the other way about
+  sOf(u) { const M = this.S.length, q = ((u * 48 % M) + M) % M, i = Math.floor(q), a = this.S[i], b = this.S[(i + 1) % M]; return b >= a && b - a < 40 ? a + (b - a) * (q - i) : a; }
+  uOf(s) { s = this.wrap(s); const S = this.S; let a = 0, z = S.length - 1; while (a < z) { const m = (a + z + 1) >> 1; if (S[m] <= s) a = m; else z = m - 1; } return a / 48; }
   sample(out, end, len, last) {
     this.residual = Math.hypot(...end);
     const N = this.n = Math.round(len / 2);
@@ -338,10 +386,10 @@ export class Track {
     this.ext = [0, 1].map(() => ({ gap: G(), cw: G(), el: G() })); this.splits = [];
     let list;
     if (this.segs) { let at = 0; const st = this.segs.map(g => { const s = at; at += g.L; return s; }), k = this.length / at; list = (def.splits || []).map(d => { const g = this.segs[d.seg]; return { ...d, from: st[d.seg] * k, to: (st[d.seg] + g.L) * k, right: g.y > 0 }; }); }
-    else list = def.points.map((q, i) => (q.cut ? this.bend(i, q) : null)).filter(Boolean);
+    else list = (def.bits || []).filter(b => b.k === 'cut').map(b => this.bend(b));
     for (const d of list) {
       const a = d.from - 215, b = d.to + 150, len = b - a, side = d.right ? 1 : 0, E = this.ext[side], lw = d.w || 13;
-      this.splits.push({ turn: d.turn, peak: d.peak, point: d.point, a, b, side, sg: side ? 1 : -1, tun: d.tun ? [a + 270, b - 230] : null, gapA: a + 95, gapB: b - 60 });
+      this.splits.push({ turn: d.turn, peak: d.peak, bit: d.bit, a, b, side, sg: side ? 1 : -1, tun: d.tun ? [a + 270, b - 230] : null, gapA: a + 95, gapB: b - 60 });
       for (let i = 0; i < N; i++) {
         const q = this.wrap(i * this.ds - a); if (q > len) continue; const o = len - q;
         E.cw[i] = lw * Math.min(ss(0, 80, q), ss(0, 70, o)); E.gap[i] = 21 * Math.min(ss(80, 250, q), ss(50, 200, o)); E.el[i] = (d.elev || 0) * Math.min(ss(170, 270, q), ss(120, 220, o));
@@ -352,11 +400,11 @@ export class Track {
   // climb to a cliff edge. The third, a kicker, is a small ramp standing on the track that you can miss.
   buildJumps(def) {
     let list; if (this.segs) { let at = 0; const st = this.segs.map(g => { const s = at; at += g.L; return s; }), k = this.length / at; list = (def.jumps || []).map(j => ({ ...j, s: (st[j.seg] + j.at) * k })); }
-    else list = def.points.map((q, i) => (q.jump ? { type: JUMPS[q.jump - 1] || 'gap', s: this.raw[i * (this.raw.length / def.points.length)].s, x: i % 2 ? 4 : -4, point: i } : null)).filter(Boolean);
+    else list = (def.bits || []).filter(b => JUMPS.includes(b.k)).map(b => ({ type: b.k, s: this.sOf(b.u), x: b.x || 0, bit: b }));
     this.jumps = []; this.hops = []; const snap = s => Math.round(s / this.ds / 6) * 6 * this.ds;
     for (const j of list.sort((a, b) => a.s - b.s)) {
-      if (j.type === 'hop') { this.hops.push({ s: this.wrap(j.s), x: j.x || 0, hw: 4.4, L: 22, h: 3.4, T: 1.1, point: j.point, hop: 1 }); continue; }
-      const drop = j.type === 'drop'; this.jumps.push({ s: snap(this.wrap(j.s)), L: drop ? 150 : 50, h: drop ? 14 : 6.5, gap: drop ? 0 : 24 * this.ds, depth: 20, T: drop ? 1.55 : 1.45, drop, point: j.point });
+      if (j.type === 'hop') { this.hops.push({ s: this.wrap(j.s), x: j.x || 0, hw: 4.4, L: 22, h: 3.4, T: 1.1, bit: j.bit, hop: 1 }); continue; }
+      const drop = j.type === 'drop'; this.jumps.push({ s: snap(this.wrap(j.s)), L: drop ? 150 : 50, h: drop ? 14 : 6.5, gap: drop ? 0 : 24 * this.ds, depth: 20, T: drop ? 1.55 : 1.45, drop, bit: j.bit });
     }
   }
   // things that open, shut or sweep across the track, worked out from the race clock alone
@@ -382,12 +430,12 @@ export class Track {
   lip(a, b) { for (const j of this.jumps) if (this.gap(a, j.s) >= 0 && this.gap(j.s, b) > 1e-3 && b - a < 60) return j; return null; }
   // is s on a jump's ramp, over its chasm, or where ships come down?
   nearJump(s, before = 20, after = 150) { for (const j of this.jumps) { const d = this.gap(j.s, s); if (d > -j.L - before && d < j.gap + after) return true; } for (const j of this.hops) { const d = this.gap(j.s, s); if (d > -j.L - before && d < Math.min(70, after)) return true; } return false; }
-  // the whole bend around point i, for its shortcut
-  bend(i, q) {
-    const N = this.n, s0 = this.raw[i * (this.raw.length / this.def.points.length)].s, c = Math.round(s0 / this.ds), at = j => this.k[((j % N) + N) % N]; let m = c;
+  // the whole bend around a shortcut's marker
+  bend(q) {
+    const N = this.n, s0 = this.sOf(q.u), c = Math.round(s0 / this.ds), at = j => this.k[((j % N) + N) % N]; let m = c;
     for (let j = c - 55; j <= c + 55; j++) if (Math.abs(at(j)) > Math.abs(at(m))) m = j;
     const g = Math.sign(at(m)) || 1; let a = m, b = m, turn = 0; while (at(a - 1) * g > 0.0011 && m - a < N / 3) a--; while (at(b + 1) * g > 0.0011 && b - m < N / 3) b++; for (let j = a; j <= b; j++) turn += Math.abs(at(j)) * this.ds;
-    return { from: a * this.ds, to: b * this.ds, right: g > 0, turn, peak: Math.abs(at(m)), elev: q.cel || 0, tun: q.ctun ? 1 : 0, point: i };
+    return { from: a * this.ds, to: b * this.ds, right: g > 0, turn, peak: Math.abs(at(m)), elev: q.el ?? 6, tun: q.tun ? 1 : 0, bit: q };
   }
   // the lane that x is in at s: [low edge, high edge]
   bounds(s, x) {

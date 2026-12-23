@@ -49,6 +49,7 @@ function placeRocks(t, cuts, r) {
   }
   // a row of boulders after each kicker: fly over them, find the way round, or smash through
   for (const h of t.hops) { const s = h.s + 34, w = t.scalar(t.w, s), side = r() < 0.5 ? -1 : 1; for (let x = -w + 2.4; x < w - 1; x += 5.2) if (x * side < w - 9) o.push({ s: s + (r() - 0.5) * 5, x, r: 1.9 + r() * 0.5 }); }
+  for (const q of t.def.own || []) if (q.k === 'rock') o.push({ s: q.s, x: q.x || 0, r: 2.6 });
   return o.map((q, id) => ({ ...q, id }));
 }
 // how high the canyon wall stands d metres out from the edge of the track, near enough
@@ -64,11 +65,13 @@ export function falling(q, age, w, o = {}) {
   const v = (a - ROLL) / (LAND - ROLL); o.x = q.side * w + (q.x - q.side * w) * (1 - (1 - v) ** 2); o.h = q.r * 0.4 + 3 * Math.abs(Math.sin(v * Math.PI * 2.5)) * (1 - v); return o;
 }
 
+// where along the lap something listed in a track's definition begins
+export function segAt(t, c) { if (c.s !== undefined) return c.s; let at = 0, sum = 0; t.segs.forEach((g, i) => { if (i < c.seg) at += g.L; sum += g.L; }); return (at + c.at) * t.length / sum; }
 // what moves along or across the track on each level
 function placeMovers(t, r) {
   const o = [], L = t.length, T = t.def.traffic, add = q => o.push({ gone: 0, a: 0, p: 0, w: 0, v: 0, ...q, id: 500 + o.length, mv: 1 });
   if (T) for (let i = 0; i < T.n; i++) { const w = t.w[0] - 3.4, on = i % 3 === 2, lane = on ? -w * (0.62 + 0.38 * (i % 2)) : w * [-0.12, 0.45, 1][i % 3 ? 1 + (i >> 1) % 2 : 0]; add({ kind: 'car', s: 180 + (L - 260) * (i + r() * 0.5) / T.n, x: lane, v: on ? -T.v * 0.8 : T.v * (0.85 + r() * 0.3), r: 1.9, a: on ? 0 : 1.2, w: 0.3 + r() * 0.3, p: r() * 6, look: Math.floor(r() * 4), big: i % 7 === 3 ? 1 : 0 }); }
-  for (const c of t.def.cells || []) { let at = 0; const k = L / t.segs.reduce((a, g) => a + g.L, 0); for (let i = 0; i < c.seg; i++) at += t.segs[i].L; for (let i = 0; i < c.n; i++) { const s = (at + c.at + i * c.gap) * k, w = t.scalar(t.w, s); add({ kind: c.kind || 'cell', s, x: (r() * 2 - 1) * w * 0.4, a: w * (0.35 + r() * 0.2), w: (0.45 + r() * 0.5) * (c.fast || 1), p: r() * 6, r: c.r || 2.5 }); } }
+  for (const c of t.def.cells || []) { const from = segAt(t, c); for (let i = 0; i < c.n; i++) { const s = t.wrap(from + i * c.gap * (c.s === undefined ? L / t.segs.reduce((a, g) => a + g.L, 0) : 1)), w = t.scalar(t.w, s); add({ kind: c.kind || 'cell', s, x: (r() * 2 - 1) * w * 0.4, a: w * (0.35 + r() * 0.2), w: (0.45 + r() * 0.5) * (c.fast || 1), p: r() * 6, r: c.r || 2.5 }); } }
   return o;
 }
 
@@ -105,8 +108,9 @@ export class Race {
     let seed = 7 + (t.def.points ? t.def.points.length * 17 + Math.abs(t.def.points[0].x) : t.def.id.length * 13);
     const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     const calm = s => Math.abs(t.scalar(t.k, s)) < 0.0022 && Math.abs(t.scalar(t.k, s + 50)) < 0.005;
-    for (let s = 240, b = 0; s < L - 230; s += 20) {
-      if (!calm(s) || t.nearJump(s, 30, 100)) continue;
+    const own = t.def.own || [], auto = t.def.auto !== 0; for (const q of own) if (q.k === 'boost') this.boosts.push({ s: q.s, x: q.x || 0 }); else if (q.k === 'item' && !this.trial) this.pads.push({ s: q.s, x: q.x || 0, off: 0 });
+    for (let s = 240, b = 0; s < L - 230 && auto; s += 20) {
+      if (!calm(s) || t.nearJump(s, 30, 100) || (t.def.points && t.scalar(t.loop, s)) || own.some(q => q.k !== 'rock' && Math.abs(t.gap(q.s, s)) < 45)) continue;
       const w = t.scalar(t.w, s);
       if (b % 2 === 0) {
         const x = (r() * 2 - 1) * (w - 6);
@@ -128,7 +132,7 @@ export class Race {
     for (const h of t.hops) this.boosts.push({ s: h.s - 44, x: h.x });
     t.rocks = t.rocks || placeRocks(t, this.cuts, r); for (const q of t.rocks) q.hp = undefined; this.rocks = t.rocks.slice(); this.movers = placeMovers(t, r);
     // lines of boosts that wind round a tube, for those who can follow them
-    for (const n of t.def.nerves || []) { let at = 0; const k = L / t.segs.reduce((a, g) => a + g.L, 0); for (let i = 0; i < n.seg; i++) at += t.segs[i].L; for (let i = 0; i < n.n; i++) { const s = (at + n.at + i * 34) * k, w = t.scalar(t.w, s); this.boosts.push({ s, x: (w - 7) * Math.sin(n.p + i * n.turn), nerve: 1 }); } }
+    for (const n of t.def.nerves || []) { const from = segAt(t, n); for (let i = 0; i < n.n; i++) { const s = t.wrap(from + i * 34 * (n.s === undefined ? L / t.segs.reduce((a, g) => a + g.L, 0) : 1)), w = t.scalar(t.w, s); this.boosts.push({ s, x: (w - 7) * Math.sin(n.p + i * n.turn), nerve: 1 }); } }
   }
 
   get clock() { return this.state === 'grid' ? -this.count : this.time; }
@@ -409,7 +413,7 @@ export class Race {
       if (!s.finish && !s.out && !this.trial) { this.guns(s, dt); if (s.up[5]) { s.rackT = s.item ? 0 : s.rackT + dt; if (s.rackT > 34 - 4.5 * s.up[5]) { s.rackT = 0; s.item = 'lance'; s.ai.fire = 1 + this.rnd() * 3; this.emit('pickup', s, { rack: 1 }); } } }
       const lap = Math.floor(s.dist / L);
       if (lap > s.lap && s.dist > 0) {
-        const lt = this.time - s.lapStart; s.laps.push(lt); s.lapStart = this.time; s.lap = lap;
+        const lt = this.time - s.lapStart; if (s.part) s.part = 0; else s.laps.push(lt); s.lapStart = this.time; s.lap = lap;
         if (lap >= this.laps && !s.finish && !s.out) { s.finish = this.time; s.fake = this.away ? !s.me : this.online && !!s.pid && !s.me; s.item = null; this.finished.push(s); this.tell({ k: 'fin', i: s.id, time: s.finish, laps: s.laps }); this.emit('finish', s, { lap: lt }); }
         else if (!s.finish) this.emit('lap', s, { lap: lt });
         if (this.ships.length === 1) { this.rocks = t.rocks.concat(this.rocks.filter(q => q.fall)); this.broken.clear(); } // alone on the track, every lap is the same
