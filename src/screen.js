@@ -37,7 +37,7 @@ export class Screen extends DurableObject {
   webSocketMessage(w, raw) {
     const a = w.deserializeAttachment(); if (!a || !this.s || typeof raw !== 'string') return; const now = Date.now(), k = a.tv ? 0 : a.id, r = this.rate.get(k) || { t: now, n: 0 }; if (now - r.t > 1000) { r.t = now; r.n = 0; } this.rate.set(k, r); if (++r.n > (a.tv ? 200 : 70)) return;
     if (a.tv) { // the television talks to one phone, or to all of them
-      if (raw.length > 4000) return; let m; try { m = JSON.parse(raw); } catch { return; } if (!m || typeof m !== 'object' || m.t === 'ping') return; if (m.t === 'kick') { const o = this.pad(+m.id); if (o) { this.send(o, { t: 'no', why: 'You were removed from this TV.' }); this.gone(o); } return; } if (m.to) this.send(this.pad(+m.to), raw); else for (const o of this.live()) if (o !== w) this.send(o, raw); return;
+      if (raw.length > 9000) return; let m; try { m = JSON.parse(raw); } catch { return; } if (!m || typeof m !== 'object' || m.t === 'ping') return; if (m.t === 'kick') { const o = this.pad(+m.id); if (o) { this.send(o, { t: 'no', why: 'You were removed from this TV.' }); this.gone(o); } return; } if (m.to) this.send(this.pad(+m.to), raw); else for (const o of this.live()) if (o !== w) this.send(o, raw); return;
     }
     if (raw.length > 300) return; if (/^I[-\d.,]+$/.test(raw)) { this.send(this.tv(), a.id + raw); return; } // steering, sent many times a second
     let m; try { m = JSON.parse(raw); } catch { return; } if (!m || typeof m !== 'object') return; if (m.t === 'ping') { this.send(w, { t: 'pong', c: m.c }); return; }

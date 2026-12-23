@@ -1,11 +1,10 @@
 {
-  "code": 17,
-  "name": "4.2",
+  "code": 18,
+  "name": "4.3",
   "min": 17,
   "notes": [
-    "Earn points for places, takedowns, tricks, near misses and clean laps",
-    "Spend them on six upgrades: engine, steering, armour, ram, guns and missiles",
-    "See the parts appear on your ship. Swap them round for free",
-    "Rooms and TV games can switch upgrades off for equal ships"
+    "Choosing a track now shows big pictures of it, next to a proper map",
+    "The map shows the start line, which way you race, short cuts and the length",
+    "Swipe through the tracks on your phone, or watch them fill the TV"
   ]
 }

@@ -59,7 +59,7 @@ export const CIRCUITS = [
       {L:538,y:129,b:16,p:0,w:14},
       {L:277.2,b:0,w:15},
     ] },
-  { id: 'dread', theme: 'hull', name: 'Dreadnought', place: 'Over and under a battleship two kilometres long', laps: 3, lift: 5, pit: [-250, -104], mag: 1, sparse: 1.7, tilt: 1.5, rocks: 0, arches: false,
+  { id: 'dread', lean: 3.8, theme: 'hull', name: 'Dreadnought', place: 'Over and under a battleship two kilometres long', laps: 3, lift: 5, pit: [-250, -104], mag: 1, sparse: 1.7, tilt: 1.5, rocks: 0, arches: false,
     tip: 'No barriers on the red edges. Time the doors, and watch for lasers.',
     jumps: [{ seg: 7, at: 110, type: 'gap' }],
     gates: [{ seg: 6, at: 60, type: 'door', P: 4.6 }, { seg: 6, at: 215, type: 'door', P: 3.8 }, { seg: 9, at: 120, type: 'laser', P: 5.5 }, { seg: 9, at: 235, type: 'laser', P: 4.4, n: 3 }, { seg: 9, at: 350, type: 'laser', P: 6.2 }, { seg: 14, at: 380, type: 'laser', P: 5, n: 3 }, { seg: 16, at: 60, type: 'slide', P: 5.4 }, { seg: 16, at: 215, type: 'slide', P: 4.6 }],
