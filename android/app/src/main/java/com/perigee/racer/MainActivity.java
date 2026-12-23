@@ -46,7 +46,8 @@ public class MainActivity extends Activity implements SensorEventListener, Input
     private String padName = "";
     private int padId = -1;
     private String link = "";
-    private PermissionRequest micRequest;
+    private PermissionRequest asking;
+    private String askingFor;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -70,7 +71,7 @@ public class MainActivity extends Activity implements SensorEventListener, Input
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
-                runOnUiThread(new Runnable() { @Override public void run() { askForMic(request); } });
+                runOnUiThread(new Runnable() { @Override public void run() { askFor(request); } });
             }
         });
         web.addJavascriptInterface(new Bridge(), "PerigeeNative");
@@ -106,28 +107,31 @@ public class MainActivity extends Activity implements SensorEventListener, Input
         i.setData(null);
     }
 
-    /** Only the game's own page runs here, and the only thing it may ask for is the microphone, for voice chat. */
-    private void askForMic(PermissionRequest request) {
-        boolean mic = false;
-        for (String r : request.getResources()) if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) mic = true;
-        if (!mic || !"file".equals(request.getOrigin().getScheme())) {
+    /** Only the game's own page runs here. It may ask for the microphone, for voice chat, or the camera, to scan the code on a TV. */
+    private void askFor(PermissionRequest request) {
+        String[] want = request.getResources();
+        String res = want.length == 1 ? want[0] : "";
+        String need = PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res) ? Manifest.permission.RECORD_AUDIO
+                : PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res) ? Manifest.permission.CAMERA : null;
+        if (need == null || !"file".equals(request.getOrigin().getScheme())) {
             request.deny();
-        } else if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            request.grant(new String[] {PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+        } else if (checkSelfPermission(need) == PackageManager.PERMISSION_GRANTED) {
+            request.grant(new String[] {res});
         } else {
-            if (micRequest != null) micRequest.deny();
-            micRequest = request;
-            requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, 1);
+            if (asking != null) asking.deny();
+            asking = request;
+            askingFor = res;
+            requestPermissions(new String[] {need}, 1);
         }
     }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] names, int[] results) {
         super.onRequestPermissionsResult(code, names, results);
-        PermissionRequest r = micRequest;
-        micRequest = null;
+        PermissionRequest r = asking;
+        asking = null;
         if (r == null) return;
-        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) r.grant(new String[] {PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) r.grant(new String[] {askingFor});
         else r.deny();
     }
 

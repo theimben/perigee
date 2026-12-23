@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { clean } from './text.js';
 import { api } from './api.js';
 import { readShip, readPilot } from './shared/kit.js';
-import { CIRCUITS } from './shared/track.js';
+import { CIRCUITS, RETIRED } from './shared/track.js';
 export { Store, Hasher } from './store.js';
 export { Screen } from './screen.js';
 import { screenJoin } from './screen.js';
@@ -11,7 +11,7 @@ import { screenJoin } from './screen.js';
 // ship; the room keeps the player list, the shared clock and who runs the computer
 // rivals ("sim"), and passes messages between players. Public rooms also list
 // themselves in one Lobby object, which the game reads to show races to join.
-const VERSION = '3', MAX = 8, SILENT = 30000, START_IN = 9000, AUTO = 40000;
+const VERSION = '4', MAX = 8, SILENT = 30000, START_IN = 9000, AUTO = 40000;
 const int = (v, a, b, d) => (Number.isInteger(+v) && +v >= a && +v <= b ? +v : d);
 const cleanName = n => clean(n, 14, 'Pilot');
 const tag = async v => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('perigee:' + v)))].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
@@ -50,13 +50,13 @@ export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.seen = new Map(); this.rate = new Map();
-    ctx.blockConcurrencyWhile(async () => { this.s = (await ctx.storage.get('s')) || null; if (this.s && !this.s.track) Object.assign(this.s, { track: 'rust', tname: 'Rust Canyon', def: null }); });
+    ctx.blockConcurrencyWhile(async () => { this.s = (await ctx.storage.get('s')) || null; if (this.s && (!this.s.track || RETIRED[this.s.track])) Object.assign(this.s, { track: CIRCUITS[0].id, tname: CIRCUITS[0].name, def: null }); });
   }
   save() { return this.ctx.storage.put('s', this.s); }
 
   async claim(code, pub, title) {
     if (this.s) return false;
-    this.s = { code, next: 1, host: 0, sim: 0, phase: 'lobby', track: 'rust', tname: 'Rust Canyon', def: null, cls: 0, fill: 1, pub: !!pub, auto: 0, title: clean(title, 24, '') };
+    this.s = { code, next: 1, host: 0, sim: 0, phase: 'lobby', track: CIRCUITS[0].id, tname: CIRCUITS[0].name, def: null, cls: 0, fill: 1, pub: !!pub, auto: 0, title: clean(title, 24, '') };
     await this.save(); await this.ctx.storage.setAlarm(Date.now() + 60000);
     return true;
   }

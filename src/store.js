@@ -3,8 +3,7 @@ import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { clean, sha } from './text.js';
 import { readShip, readPilot, xpFor } from './shared/kit.js';
 import { cleanTrack, checkTrack, trialRun } from './shared/check.js';
-import { CIRCUITS, Track } from './shared/track.js';
-import { tidy, join } from './shared/career.js';
+import { CIRCUITS, RETIRED, Track } from './shared/track.js';
 import { CLASSES } from './shared/sim.js';
 
 // Accounts, results and tracks live in one database object. Password hashing is slow on
@@ -93,17 +92,16 @@ export class Store extends DurableObject {
   setPass(id, hash, keep) { this.sql.exec('UPDATE users SET hash=?,tmp=0 WHERE id=?', hash, id); this.outAll(id, keep); }
   stats(u) { return { races: u.races, wins: u.wins, podiums: u.podiums, tds: u.tds, wrecks: u.wrecks, dist: u.dist, secs: u.secs, online: u.online, xp: u.xp, built: this.one('SELECT COUNT(*) n FROM tracks WHERE uid=? AND live IS NOT NULL', u.id).n, records: this.records(u.id) }; }
   records(id) { return this.one('SELECT COUNT(*) n FROM bests b WHERE uid=? AND NOT EXISTS(SELECT 1 FROM bests c JOIN users x ON x.id=c.uid WHERE c.track=b.track AND c.cls=b.cls AND c.ms<b.ms AND x.status=0)', id).n; }
-  trackName(k) { const c = CIRCUITS.find(q => q.id === k); if (c) return c.name; const m = /^t(\d+)-/.exec(k), t = m && this.one('SELECT lname FROM tracks WHERE id=?', +m[1]); return (t && t.lname) || 'Retired track'; }
+  trackName(k) { const c = CIRCUITS.find(q => q.id === k) || RETIRED[k]; if (c) return c.name; const m = /^t(\d+)-/.exec(k), t = m && this.one('SELECT lname FROM tracks WHERE id=?', +m[1]); return (t && t.lname) || 'Retired track'; }
   bests(id) { return this.all('SELECT track,cls,ms,at,(SELECT COUNT(*)+1 FROM bests c JOIN users x ON x.id=c.uid WHERE c.track=b.track AND c.cls=b.cls AND c.ms<b.ms AND x.status=0) rank FROM bests b WHERE uid=? ORDER BY track,cls LIMIT 60', id).map(b => ({ ...b, name: this.trackName(b.track) })); }
   recent(id, n = 12) { return this.all('SELECT at,tname,cls,mode,pos,n,ms,best,tds,xp FROM results WHERE uid=? ORDER BY at DESC LIMIT ?', id, n); }
-  me(id) { const u = this.one(`SELECT ${U},email,emailok,career FROM users WHERE id=?`, id); return u && { career: u.career, username: u.uname, name: u.name, role: u.role, ship: u.ship, pilot: u.pilot, created: u.created, tmp: u.tmp, email: u.email, emailok: u.emailok, stats: this.stats(u), bests: this.bests(id), recent: this.recent(id) }; }
+  me(id) { const u = this.one(`SELECT ${U},email,emailok FROM users WHERE id=?`, id); return u && { username: u.uname, name: u.name, role: u.role, ship: u.ship, pilot: u.pilot, created: u.created, tmp: u.tmp, email: u.email, emailok: u.emailok, stats: this.stats(u), bests: this.bests(id), recent: this.recent(id) }; }
   edit(id, o) {
     const u = this.one('SELECT uname,name FROM users WHERE id=?', id);
     if (o.name !== undefined) { const v = clean(o.name, 14, ''); if (!v) return no('Choose a different pilot name.'); this.sql.exec('UPDATE users SET name=? WHERE id=?', v, id); }
     if (o.ship !== undefined) { if (o.ship && !readShip(o.ship)) return no('That ship isn’t valid.'); this.sql.exec('UPDATE users SET ship=? WHERE id=?', o.ship || '', id); }
     if (o.pilot !== undefined) { if (o.pilot && !readPilot(o.pilot)) return no('That pilot isn’t valid.'); this.sql.exec('UPDATE users SET pilot=? WHERE id=?', o.pilot || '', id); } void u;
     // the game's own save, checked for shape and never shown to anyone else
-    if (o.career !== undefined) { const c = String(o.career).length < 3000 && tidy(o.career); if (!c) return no('That career save isn’t valid.'); join(c, tidy(this.me(id).career)); this.sql.exec('UPDATE users SET career=? WHERE id=?', JSON.stringify(c), id); }
     return { user: this.me(id) };
   }
   remove(id) {
@@ -118,6 +116,7 @@ export class Store extends DurableObject {
   // ---- results
   trackInfo(key) {
     const c = CIRCUITS.find(q => q.id === key); if (c) return { name: c.name, laps: c.laps, len: this.len[key] || (this.len[key] = Math.round(new Track(c).length)) };
+    if (RETIRED[key]) return { name: RETIRED[key].name, laps: 3, len: RETIRED[key].len }; // from a phone that hasn’t updated yet
     const m = /^t(\d{1,8})-(\d{1,6})$/.exec(key), t = m && this.one('SELECT live,lname,ver,len FROM tracks WHERE id=?', +m[1]); return t && t.live && t.ver === +m[2] ? { name: t.lname, laps: JSON.parse(t.live).laps, len: t.len } : null;
   }
   results(id, list) {
@@ -125,7 +124,7 @@ export class Store extends DurableObject {
     for (const r of list.slice(0, 40)) {
       if (!r || !/^[0-9a-f-]{16,40}$/.test(r.id) || !['race', 'trial', 'online'].includes(r.mode) || this.one('SELECT 1 x FROM results WHERE id=?', r.id)) continue;
       const t = this.trackInfo(String(r.track)), cls = int(r.cls, 0, 3); if (!t || !this.lim.hit('res:' + id, 90, 36e5)) continue;
-      const laps = r.mode === 'trial' ? 3 : t.laps, fast = t.len / (CLASSES[cls].v * 1.35) * 1000, o = { mode: r.mode, n: r.mode === 'trial' ? 1 : int(r.n, 1, 8), pos: 1, ms: int(r.ms, 0, 36e5, 0), best: int(r.best, 0, 36e5, 0), tds: r.mode === 'trial' ? 0 : int(r.tds, 0, 40), wrecks: int(r.wrecks, 0, 40) };
+      const laps = r.mode === 'trial' ? 3 : t.laps, fast = t.len / (CLASSES[cls].v * 1.5) * 1000, o = { mode: r.mode, n: r.mode === 'trial' ? 1 : int(r.n, 1, 8), pos: 1, ms: int(r.ms, 0, 36e5, 0), best: int(r.best, 0, 36e5, 0), tds: r.mode === 'trial' ? 0 : int(r.tds, 0, 40), wrecks: int(r.wrecks, 0, 40) };
       o.pos = int(r.pos, 1, o.n, o.n); if ((o.ms && o.ms < fast * laps) || (o.best && o.best < fast) || (o.ms && o.best * laps > o.ms + 50)) continue; // faster than any ship can go
       const xp = o.ms ? xpFor(o) : 15, race = o.mode === 'trial' ? 0 : 1, win = race && o.ms && o.pos === 1 && o.n > 1 ? 1 : 0, at = int(r.at, Date.now() - 30 * DAY, Date.now(), Date.now());
       this.sql.exec('INSERT INTO results VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)', r.id, id, at, r.track, t.name, cls, o.mode, o.pos, o.n, o.ms, o.best, o.tds, o.wrecks, xp);

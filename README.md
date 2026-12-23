@@ -21,7 +21,3 @@ Every push to `main` puts the server and browser game live on Cloudflare. If the
 The admin area is at `/admin`. Roles: track builders draft tracks, admins publish them and manage users, and the owner chooses the admins.
 
 Textures: [Poly Haven](https://polyhaven.com), CC0.
-
-## Map data
-
-The career town is built from real streets. `map/` holds the road data and the scripts that shape it. Map data © OpenStreetMap contributors, via the CyIPT project (github.com/cyipt/cyipt-bigdata), and offered here under the [Open Database Licence](https://opendatacommons.org/licenses/odbl/).

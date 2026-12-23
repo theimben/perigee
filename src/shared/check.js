@@ -7,7 +7,7 @@ export const THEME_IDS = ['rust', 'cinder', 'glass'];
 export function cleanTrack(d) {
   if (!d || !Array.isArray(d.points) || d.points.length < 6 || d.points.length > 60) return null;
   const o = { theme: THEME_IDS.includes(d.theme) ? d.theme : 'rust', laps: Math.round(num(d.laps, 1, 6, 3)), wall: num(d.wall, 0.5, 1.6, 1), rocks: num(d.rocks, 0, 2, 1), arches: d.arches === false ? false : true, pit: [-250, -104] };
-  o.points = d.points.map(p => { const q = { x: Math.round(num(p.x, -4000, 4000, 0)), z: Math.round(num(p.z, -4000, 4000, 0)), y: Math.round(num(p.y, -200, 300, 0)), w: Math.round(num(p.w, 10, 18, 14)) }; if (p.tun) q.tun = 1; if (p.cut) { q.cut = 1; if (p.ctun) q.ctun = 1; q.cel = Math.round(num(p.cel, -8, 10, 6)); } return q; });
+  o.points = d.points.map(p => { const q = { x: Math.round(num(p.x, -4000, 4000, 0)), z: Math.round(num(p.z, -4000, 4000, 0)), y: Math.round(num(p.y, -200, 300, 0)), w: Math.round(num(p.w, 10, 18, 14)) }; if (p.tun) q.tun = 1; if (p.jump) { const k = Math.round(num(p.jump, 0, 3, 0)); if (k) q.jump = k; } if (p.cut) { q.cut = 1; if (p.ctun) q.ctun = 1; q.cel = Math.round(num(p.cel, -8, 10, 6)); } return q; });
   return o;
 }
 export function checkTrack(def) {
@@ -36,6 +36,12 @@ export function checkTrack(def) {
     if (c.a < 100 || c.b > L - 255) bad(errors, at, 'This shortcut runs into the start straight. Use a bend further away.');
     if (t.splits.some((o, j) => j > i && o.a < c.b + 40 && o.b > c.a - 40)) bad(errors, at, 'Two shortcuts overlap.'); if (tubes.some(([p, q]) => p < c.gapB - 150 && q > c.gapA + 140)) bad(errors, at, 'A shortcut and a tunnel overlap. Tick “shortcut in a tunnel” instead.');
   });
+  // jumps need a straight run-up and somewhere clear to come down
+  const all = [...t.jumps, ...t.hops].sort((p, q) => p.s - q.s); all.forEach((j, i) => {
+    const to = j.hop ? 62 : (j.gap || 0) + 125; let k = 0; for (let d = -j.L; d <= to; d += 5) k = Math.max(k, Math.abs(t.scalar(t.k, j.s + d))); if (k > 0.0042) bad(errors, j.s, 'This jump needs a straighter run. Move it to the start of a straight, or ease the bend.');
+    if (j.s - j.L < 110 || j.s + to > L - 260) bad(errors, j.s, 'This jump is too close to the start line.'); if (tubes.some(([p, q]) => p < j.s + to && q > j.s - j.L - 10)) bad(errors, j.s, 'Keep jumps out of tunnels.'); if (t.splits.some(c => c.a < j.s + (j.gap || 0) + 40 && c.b > j.s - j.L)) bad(errors, j.s, 'This jump overlaps a shortcut.');
+    const n = all[i + 1]; if (n && n.s - n.L < j.s + (j.gap || 0) + 55) bad(errors, n.s, 'These jumps are too close together.');
+  });
   return { errors: errors.sort((x, y) => x.s - y.s).slice(0, 30), warns: warns.sort((x, y) => x.s - y.s).slice(0, 30), length: L, track: t, tubes };
 }
 // the computer drives it alone, to see that it flows and how long a lap takes
@@ -48,8 +54,9 @@ export function trialRun(track, cls = 1) {
 export function toPoints(def, gap = 118) {
   const t = new Track(def), n = Math.max(8, Math.round(t.length / gap)), o = []; for (let i = 0; i < n; i++) { const s = i / n * t.length, f = t.frame(s); o.push({ x: f.p[0], z: f.p[2], y: f.p[1], w: t.scalar(t.w, s), tun: t.scalar(t.tun, s) > 0.5 ? 1 : 0 }); }
   for (const c of t.splits) { const i = Math.round((c.a + c.b + 65) / 2 / t.length * n) % n; o[i].cut = 1; o[i].ctun = c.tun ? 1 : 0; o[i].cel = 6; }
+  const js = [...t.jumps, ...t.hops].map(j => ({ i: Math.round(j.s / t.length * n) % n, k: j.hop ? 3 : j.drop ? 2 : 1 }));
   // points sit a little outside the curve so it passes where the original did
   for (let k = 0; k < 2; k++) { const { raw, SUB } = spline2(o); o.forEach((p, i) => { const c = raw[i * SUB], s = i / n * t.length, f = t.frame(s); p.x += f.p[0] - c.x; p.z += f.p[2] - c.z; p.y += f.p[1] - c.y; }); }
-  return cleanTrack({ theme: def.theme, laps: def.laps, points: o });
+  const c = cleanTrack({ theme: def.theme, laps: def.laps, points: o }), was = checkTrack(c).errors.length; for (const j of js) { const p = c.points[j.i]; if (p.jump || p.cut || p.tun) continue; p.jump = j.k; if (checkTrack(c).errors.length > was) delete p.jump; } return c;
 }
 import { spline as spline2 } from './track.js';

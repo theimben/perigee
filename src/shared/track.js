@@ -6,56 +6,64 @@
 
 const D = Math.PI / 180;
 
+// jumps: at = metres into the segment. See buildJumps for the three kinds
 export const CIRCUITS = [
-  { id: 'rust', theme: 'rust', name: 'Rust Canyon', place: 'Red desert world, late afternoon', laps: 3, lift: 2, pit: [-250, -104], splits: [{ seg: 1, elev: 5 }, { seg: 5, elev: 9, tun: 1 }],
+  { id: 'canyon', theme: 'rust', name: 'Rust Canyon', place: 'Red desert world, late afternoon', laps: 3, lift: 2, pit: [-250, -104], splits: [{ seg: 1, elev: 5 }, { seg: 5, elev: 9, tun: 1 }],
+    jumps: [{ seg: 2, at: 345, type: 'drop' }, { seg: 6, at: 235, type: 'gap' }, { seg: 8, at: 120, type: 'hop' }, { seg: 10, at: 130, type: 'gap' }],
     segs: [
-      {L:619.2,w:14},
-      {L:456,y:116,b:10,p:2},
-      {L:248.1,p:10.26,b:0},
-      {L:146,y:-48,b:-14,p:0},
-      {L:276.2,b:0,tun:1},
-      {L:670,y:168,b:12,p:-4},
-      {L:337.1,p:-6,b:0},
-      {L:163,y:-53,b:-15,p:3},
-      {L:395.6,b:0},
-      {L:237,y:88,b:14,p:0},
-      {L:397.6,p:-3,b:0},
-      {L:265,y:89,b:16,p:0},
-      {L:209.2,b:0},
+      {L:528.2,w:15},
+      {L:461,y:100,b:10,p:2,w:14},
+      {L:562.4,p:9.68,b:0},
+      {L:213,y:-53,b:-14,p:0},
+      {L:270.2,b:0,tun:1,w:12},
+      {L:697,y:175,b:12,p:-4,w:14},
+      {L:607.5,p:-6,b:0,w:16},
+      {L:312,y:-48,b:-15,p:3,w:11.5},
+      {L:245,b:0},
+      {L:520,y:94,b:15,p:0,w:16},
+      {L:408.7,p:-3,b:0},
+      {L:516,y:92,b:16,p:0,w:13},
+      {L:346.2,b:0,w:15},
     ] },
-  { id: 'cinder', theme: 'cinder', name: 'Cinder Rift', place: 'Volcanic moon, lava below', laps: 3, lift: 2, pit: [-250, -104], splits: [{ seg: 1, elev: 6 }, { seg: 5, elev: -6, tun: 1 }],
+  { id: 'rift', theme: 'cinder', name: 'Cinder Rift', place: 'Volcanic moon, lava below', laps: 3, lift: 2, pit: [-250, -104], splits: [{ seg: 1, elev: 6 }, { seg: 5, elev: -6, tun: 1 }],
+    jumps: [{ seg: 2, at: 230, type: 'gap' }, { seg: 0, at: 280, type: 'hop' }, { seg: 8, at: 110, type: 'gap' }, { seg: 10, at: 110, type: 'gap' }, { seg: 10, at: 380, type: 'gap' }],
     segs: [
-      {L:436.7,w:13},
-      {L:381,y:-96,b:-10},
-      {L:431.9,p:-15.96,b:0},
-      {L:124,y:41,b:14,p:0},
-      {L:236.2,b:0},
-      {L:559,y:-157,b:-12,p:4},
-      {L:449.8,b:0,tun:1},
-      {L:117,y:40,b:12,p:8},
-      {L:339.9,p:-7,b:0},
-      {L:351,y:-104,b:-16,p:0},
-      {L:629.3,b:0,p:4},
-      {L:292,y:-84,b:-15,p:0},
-      {L:229.7,b:0},
+      {L:672.8,w:14},
+      {L:435,y:-109,b:-10},
+      {L:421.5,p:-12.53,b:0},
+      {L:338,y:66,b:14,p:0,w:11.5},
+      {L:217.3,b:0,w:14},
+      {L:664,y:-168,b:-12,p:4},
+      {L:381.9,b:0,tun:1,w:12},
+      {L:273,y:43,b:14,p:7,w:14},
+      {L:341.1,p:-6,b:0},
+      {L:657,y:-98,b:-16,p:0,w:16},
+      {L:627.1,b:0,p:4},
+      {L:464,y:-94,b:-15,p:0,w:13},
+      {L:371.8,b:0,w:14},
     ] },
-  { id: 'glass', theme: 'glass', name: 'Glass Gorge', place: 'Frozen moon of a ringed giant', laps: 3, lift: 2, pit: [-250, -104], splits: [{ seg: 1, elev: 7, tun: 1 }, { seg: 7, elev: 6 }],
+  { id: 'gorge', theme: 'glass', name: 'Glass Gorge', place: 'Frozen moon of a ringed giant', laps: 3, lift: 2, pit: [-250, -104], splits: [{ seg: 1, elev: 7, tun: 1 }, { seg: 7, elev: 6 }],
+    jumps: [{ seg: 2, at: 230, type: 'gap' }, { seg: 4, at: 230, type: 'drop' }, { seg: 8, at: 220, type: 'hop' }, { seg: 10, at: 110, type: 'gap' }, { seg: 10, at: 390, type: 'hop' }],
     segs: [
-      {L:436.8,w:14},
-      {L:552,y:138,b:12,p:3},
-      {L:458.2,b:0,p:-3.54},
-      {L:209,y:-61,b:-14,p:-6},
-      {L:349.4,b:0,p:0},
-      {L:309,y:90,b:14},
-      {L:593.1,b:0,tun:1},
-      {L:604,y:151,b:10,p:-5},
-      {L:293.4,b:0,p:0},
-      {L:203,y:-57,b:-15,p:4},
-      {L:614.9,b:0},
-      {L:358,y:99,b:16,p:0},
-      {L:262.8,b:0},
+      {L:481.2,w:15},
+      {L:562,y:140,b:12,p:3,w:14},
+      {L:423,b:0,p:-5.01},
+      {L:321,y:-75,b:-14,p:-6,w:12},
+      {L:384.8,b:0,p:0,w:15},
+      {L:401,y:100,b:14},
+      {L:456.3,b:0,tun:1,w:12},
+      {L:602,y:150,b:10,p:-5,w:14},
+      {L:390.6,b:0,p:0},
+      {L:332,y:-84,b:-15,p:5,w:11.5},
+      {L:561.5,b:0,w:16},
+      {L:538,y:129,b:16,p:0,w:14},
+      {L:277.2,b:0,w:15},
     ] },
 ];
+// the first layouts, before 3.7. Laps set on them are kept, and their names still work in links and settings
+export const RETIRED = { rust: { now: 'canyon', name: 'Rust Canyon (first layout)', len: 4420 }, cinder: { now: 'rift', name: 'Cinder Rift (first layout)', len: 4577 }, glass: { now: 'gorge', name: 'Glass Gorge (first layout)', len: 5244 } };
+
+export const JUMPS = ['gap', 'drop', 'hop'];
 
 const ease = (t, r = 0.3) => {
   const c = 1 / (1 - r);
@@ -140,7 +148,7 @@ function fromPoints(def) {
 export class Track {
   constructor(def) {
     this.def = def;
-    if (def.points) { const f = fromPoints(def); this.raw = f.raw; this.sample(f.out, f.end, f.len, f.out[0].p); this.buildSplits(def); return; }
+    if (def.points) { const f = fromPoints(def); this.raw = f.raw; this.sample(f.out, f.end, f.len, f.out[0].p); this.buildSplits(def); this.buildJumps(def); return; }
     const segs = def.segs.map(s => ({ ...s }));
     // minimum-change solve: nudge every straight a little until the lap closes
     const free = segs.map((g, i) => [i, 'L']).filter(([i]) => !segs[i].y && !segs[i].loop && !segs[i].cork);
@@ -162,7 +170,7 @@ export class Track {
     this.segs = segs;
     const { out, end, len } = integrate(segs);
     this.sample(out, end, len, end);
-    this.buildSplits(def);
+    this.buildSplits(def); this.buildJumps(def);
   }
   sample(out, end, len, last) {
     this.residual = Math.hypot(...end);
@@ -212,6 +220,30 @@ export class Track {
       }
     }
   }
+  // jumps. Two kinds reshape the ground right across the canyon: a ramp over a chasm, and a long
+  // climb to a cliff edge. The third, a kicker, is a small ramp standing on the track that you can miss.
+  buildJumps(def) {
+    let list; if (this.segs) { let at = 0; const st = this.segs.map(g => { const s = at; at += g.L; return s; }), k = this.length / at; list = (def.jumps || []).map(j => ({ ...j, s: (st[j.seg] + j.at) * k })); }
+    else list = def.points.map((q, i) => (q.jump ? { type: JUMPS[q.jump - 1] || 'gap', s: this.raw[i * (this.raw.length / def.points.length)].s, x: i % 2 ? 4 : -4, point: i } : null)).filter(Boolean);
+    this.jumps = []; this.hops = []; const snap = s => Math.round(s / this.ds / 6) * 6 * this.ds;
+    for (const j of list.sort((a, b) => a.s - b.s)) {
+      if (j.type === 'hop') { this.hops.push({ s: this.wrap(j.s), x: j.x || 0, hw: 4.4, L: 22, h: 3.4, T: 1.1, point: j.point, hop: 1 }); continue; }
+      const drop = j.type === 'drop'; this.jumps.push({ s: snap(this.wrap(j.s)), L: drop ? 150 : 50, h: drop ? 14 : 6.5, gap: drop ? 0 : 24 * this.ds, depth: 20, T: drop ? 1.55 : 1.45, drop, point: j.point });
+    }
+  }
+  // how far a jump lifts or drops the ground at s
+  rise(s) {
+    for (const j of this.jumps) {
+      const d = this.gap(j.s, s); if (d < -j.L || d >= j.gap && d > 1e-3) continue;
+      if (d <= 1e-3) { const u = 1 + Math.min(0, d) / j.L; return j.h * (j.drop ? ss(0, 0.86, u) : u ** 1.5); }
+      return -j.depth * Math.min(1, d / 3, (j.gap - d) / 3);
+    }
+    return 0;
+  }
+  // the edge crossed between two distances, if any
+  lip(a, b) { for (const j of this.jumps) if (this.gap(a, j.s) >= 0 && this.gap(j.s, b) > 1e-3 && b - a < 60) return j; return null; }
+  // is s on a jump's ramp, over its chasm, or where ships come down?
+  nearJump(s, before = 20, after = 150) { for (const j of this.jumps) { const d = this.gap(j.s, s); if (d > -j.L - before && d < j.gap + after) return true; } for (const j of this.hops) { const d = this.gap(j.s, s); if (d > -j.L - before && d < Math.min(70, after)) return true; } return false; }
   // the whole bend around point i, for its shortcut
   bend(i, q) {
     const N = this.n, s0 = this.raw[i * (this.raw.length / this.def.points.length)].s, c = Math.round(s0 / this.ds), at = j => this.k[((j % N) + N) % N]; let m = c;
@@ -232,7 +264,12 @@ export class Track {
   }
   inLane(s, x) { const w = this.scalar(this.w, s); for (const side of [0, 1]) { const g = this.scalar(this.ext[side].gap, s); if (g > 2 && (side ? x : -x) > w + g / 2) return side ? 1 : -1; } return 0; }
   // floor height above the main line
-  floor(s, x) {
+  floor(s, x) { return this.lane(s, x) + (this.jumps.length ? this.rise(s) : 0); }
+  // a point h above the track, taking a chasm as if it were bridged
+  over(s, x, h, out) { return this.point(s, x, h - Math.min(0, this.rise(s)), out); }
+  // a point y above the main line, whatever ramps and chasms do underneath
+  high(s, x, y, out) { return this.point(s, x, y - this.rise(s), out); }
+  lane(s, x) {
     const E = this.ext[x > 0 ? 1 : 0], el = this.scalar(E.el, s); if (!el) return 0;
     const w = this.scalar(this.w, s), g = this.scalar(E.gap, s); return el * ss(w, w + Math.max(1, g), Math.abs(x));
   }
