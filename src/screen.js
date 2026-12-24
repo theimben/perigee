@@ -1,11 +1,12 @@
 import { DurableObject } from 'cloudflare:workers';
 import { clean } from './text.js';
-import { readShip, readPilot } from './shared/kit.js';
+import { readAny, readPilot } from './shared/kit.js';
+import { armCode } from './shared/garage.js';
 import { upCode } from './shared/upgrades.js';
 // A shared screen: one television (or laptop) shows the race, and up to four phones steer.
 // This only passes messages between them. The race itself runs on the television.
 const ABC = 'ABCDEFGHJKMNPQRTUVWXYZ2346789', MAX = 4;
-const look = q => ({ name: clean(q.name, 14, 'Player'), team: Math.min(3, Math.max(0, Math.round(+q.team) || 0)), ship: readShip(q.ship) ? q.ship : '', pilot: readPilot(q.pilot) ? q.pilot : '', up: upCode(q.up) });
+const look = q => ({ name: clean(q.name, 14, 'Player'), team: Math.min(3, Math.max(0, Math.round(+q.team) || 0)), ship: readAny(q.ship) ? q.ship : '', pilot: readPilot(q.pilot) ? q.pilot : '', up: upCode(q.up), arms: armCode(q.arms) });
 export async function screenJoin(req, env, url) {
   if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a websocket', { status: 426 });
   const code = url.pathname.slice(6).toUpperCase();
@@ -39,7 +40,7 @@ export class Screen extends DurableObject {
     if (a.tv) { // the television talks to one phone, or to all of them
       if (raw.length > 9000) return; let m; try { m = JSON.parse(raw); } catch { return; } if (!m || typeof m !== 'object' || m.t === 'ping') return; if (m.t === 'kick') { const o = this.pad(+m.id); if (o) { this.send(o, { t: 'no', why: 'You were removed from this TV.' }); this.gone(o); } return; } if (m.to) this.send(this.pad(+m.to), raw); else for (const o of this.live()) if (o !== w) this.send(o, raw); return;
     }
-    if (raw.length > 300) return; if (/^I[-\d.,]+$/.test(raw)) { this.send(this.tv(), a.id + raw); return; } // steering, sent many times a second
+    if (raw.length > 600) return; if (/^I[-\d.,]+$/.test(raw)) { this.send(this.tv(), a.id + raw); return; } // steering, sent many times a second
     let m; try { m = JSON.parse(raw); } catch { return; } if (!m || typeof m !== 'object') return; if (m.t === 'ping') { this.send(w, { t: 'pong', c: m.c }); return; }
     if (m.t === 'set') { a.me = look(m); w.serializeAttachment(a); this.send(w, { t: 'name', name: a.me.name }); this.send(this.tv(), { t: 'set', id: a.id, ...a.me }); return; } if (m.t === 'do') this.send(this.tv(), { t: 'do', id: a.id, k: String(m.k).slice(0, 12), v: +m.v || 0 });
   }

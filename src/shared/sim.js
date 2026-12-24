@@ -2,6 +2,7 @@
 // it, h above it. Curvature terms push ships wide in bends and lift them on crests.
 
 import { shipTeam } from './kit.js';
+import { CRAFT, STOCK, readArms, levelled, guests, GUN_SHOP, SIDE_SHOP, LOAD_SHOP } from './garage.js';
 import { gateAt, BLOCK } from './track.js';
 import { readUps, rivalUps, NONE } from './upgrades.js';
 
@@ -14,12 +15,7 @@ export const CLASSES = [
 
 // slowest first, for menus. Cruise came later, so its number is out of order
 export const CLASS_ORDER = [3, 0, 1, 2];
-export const TEAMS = [
-  { id: 'kestrel', glow: '#ff7a3a', name: 'Kestrel', from: 'Lisbon Yard', speed: 0.55, accel: 0.6, handling: 0.7, shield: 0.55, c: ['#f2efe8', '#ff4a1c', '#17181c'] },
-  { id: 'oortworks', glow: '#ffd23a', name: 'Oortworks', from: 'Tromso Yard', speed: 0.95, accel: 0.4, handling: 0.35, shield: 0.5, c: ['#1d2a6b', '#f7c81e', '#e9ecf5'] },
-  { id: 'mamba', glow: '#a8ff4a', name: 'Mamba Nine', from: 'Nairobi Yard', speed: 0.45, accel: 0.95, handling: 0.9, shield: 0.25, c: ['#0f3d33', '#b8f03a', '#0b1413'] },
-  { id: 'taiga', glow: '#ff5a78', name: 'Taiga Heavy', from: 'Harbin Yard', speed: 0.7, accel: 0.35, handling: 0.4, shield: 1, c: ['#c01f3c', '#ffe9dc', '#2a0d14'] },
-];
+export const TEAMS = CRAFT.slice(0, STOCK);
 
 export const ITEMS = {
   turbo: { name: 'Turbo', ico: 'M4 20 14 4v9h8L12 29v-9z' },
@@ -91,7 +87,7 @@ function placeMovers(t, r) {
 export const CORE = 3.7, RIM = 5.9;
 
 export class Race {
-  constructor(track, { cls = 0, team = 0, laps = 3, trial = false, assist = 0.45, rnd = Math.random, roster = null, pid = 0, sim = 0, ship = '', rivals = 7, couch = false, falls = true, ups = NONE, equal = false } = {}) {
+  constructor(track, { cls = 0, team = 0, laps = 3, trial = false, assist = 0.45, rnd = Math.random, roster = null, pid = 0, sim = 0, ship = '', rivals = 7, couch = false, falls = true, ups = NONE, equal = false, arms = '' } = {}) {
     Object.assign(this, { track, cls: CLASSES[cls], clsIndex: cls, laps, trial, assist, rnd });
     this.time = 0; track.pace = track.length / (CLASSES[cls].v * 0.98); if (!track.sea) track.now = 0; if (track.sea) { track.sea.k = (100 / CLASSES[cls].v) ** 0.55; track.now = 0; } this.state = 'grid'; this.count = 3.6; this.events = [];
     this.missiles = []; this.mines = []; this.waves = []; this.finished = [];
@@ -100,14 +96,14 @@ export class Race {
     const n = roster ? roster.length : trial ? 1 : 1 + rivals;
     // what each ship has been upgraded with. Time trials, and races set to equal ships, use none
     this.equal = equal || trial; const human = this.equal ? [] : roster ? roster.filter(q => q.pid).map(q => q.up) : [ups], fit = (bot, u, i) => (this.equal ? readUps(NONE) : bot ? rivalUps(human, i) : readUps(u));
-    this.ships = [];
+    this.ships = []; const own0 = roster ? null : shipTeam(ship), extra = roster || n < 7 ? [] : guests(2, rnd, own0 ? own0.id : '');
     for (let i = 0; i < n; i++) {
-      const q = roster && roster[i], me = q ? q.pid === pid : i === n - 1, ti = q ? q.team : me ? team : (i + (i >= 4 ? 1 : 0) + team + 1) % 4, bot = q ? !q.pid : !me, own = bot ? null : shipTeam(q ? q.ship : ship);
+      const q = roster && roster[i], me = q ? q.pid === pid : i === n - 1, ti = q ? q.team : me ? team : (i + (i >= 4 ? 1 : 0) + team + 1) % 4, bot = q ? !q.pid : !me, own = bot ? null : shipTeam(q ? q.ship : ship), k = bot || this.equal ? readArms('') : readArms(q ? q.arms : arms);
       this.ships.push({
-        id: i, me, team: own || TEAMS[ti], teamIndex: ti, bot, pid: q ? q.pid : 0, own: q ? couch || me || (bot && sim === pid) : true, human: !bot && (me || couch), net: null, out: false,
-        name: me && !couch ? 'You' : q && q.pid ? q.name : TEAMS[ti].name + ' ' + (i < 4 ? 'A' : 'B'),
+        id: i, me, team: own ? (this.equal ? levelled(own) : own) : (bot && extra[[-1, 0, -1, -1, 1][i]]) || TEAMS[ti], gun: k.gun, hand: k.side, sideT: 1, teamIndex: ti, bot, pid: q ? q.pid : 0, own: q ? couch || me || (bot && sim === pid) : true, human: !bot && (me || couch), net: null, out: false,
+        name: me && !couch ? 'You' : q && q.pid ? q.name : bot && extra[[-1, 0, -1, -1, 1][i]] ? extra[[-1, 0, -1, -1, 1][i]].name : TEAMS[ti].name + ' ' + (i < 4 ? 'A' : 'B'),
         dist: -14 - i * 9, x: i % 2 ? 5.5 : -5.5, h: HOVER, vs: 0, vx: 0, vh: 0, psi: 0,
-        steer: 0, abL: 0, abR: 0, thrust: 0, boostT: 0, stun: 0, shieldT: 0, inv: 0, wreckT: 0, energy: 100, item: null,
+        steer: 0, abL: 0, abR: 0, thrust: 0, boostT: 0, stun: 0, shieldT: 0, inv: 0, wreckT: 0, energy: 100, item: LOAD_SHOP[k.load].race || null,
         lap: 0, lapStart: 0, laps: [], rank: i + 1, finish: 0, tds: 0, slamT: 0, slamBy: null, slid: 0, shove: 0, roll: 0, pitch: 0, scrape: 0, air: 0, spin: 0,
         up: fit(bot, q ? q.up : ups, i), rackT: 0, gunT: 0, heat: 0, tidy: true,
         ai: { lane: (this.rnd() * 2 - 1) * 0.5, skill: 1.012 - i * 0.012, fire: 0, wob: this.rnd() * 9 }, in: { thrust: 0, steer: 0, abL: 0, abR: 0 },
@@ -225,7 +221,7 @@ export class Race {
       if (m.k === 'hit') { this.emit('hit', s, { by, kind: m.kind, real: !!m.real }); this.spend(m.kind, m.id, s); }
       if (m.k === 'wreck') { if (m.td && by) this.credit(by); s.spin = 0; this.emit('wreck', s, { by, td: m.td && by ? 1 : 0 }); }
       if (m.k === 'rock' && ok(m.q)) { const q = this.rocks.find(o => o.id === m.q) || this.movers.find(o => o.id === m.q); if (q) this.smash(q, s, true, !!m.g); }
-      if (m.k === 'gun' && ok(m.d) && s.up[4]) { const o = S[m.to]; if (o && o !== s && o.own && Math.abs(o.dist - s.dist) < 190) this.shot(o, clamp(m.d, 0, 5), s); this.emit('gun', s, { d: o ? Math.max(6, Math.abs(o.dist - s.dist)) : 60, x: o ? o.x : s.x, to: o && o !== s ? o : null, side: 1, far: 1 }); }
+      if (m.k === 'gun' && ok(m.d) && (s.up[4] || s.gun || s.hand)) { const o = S[m.to]; if (o && o !== s && o.own && Math.abs(o.dist - s.dist) < 190) this.shot(o, clamp(m.d, 0, 6), s); this.emit('gun', s, { col: GUN_SHOP[s.gun].col, back: o && o.dist < s.dist ? 1 : 0, d: o ? Math.max(6, Math.abs(o.dist - s.dist)) : 60, x: o ? o.x : s.x, to: o && o !== s ? o : null, side: 1, far: 1 }); }
       if (m.k === 'fin' && ok(m.time) && (!s.finish || s.fake)) { s.fake = false; s.finish = m.time; s.item = null; s.laps = Array.isArray(m.laps) ? m.laps.filter(ok).slice(0, 9) : []; this.finished.push(s); this.emit('finish', s, { lap: 0 }); }
     });
   }
@@ -484,15 +480,20 @@ export class Race {
   }
   // guns fire by themselves at a rival, or at anything solid, straight ahead. They run hot, so they come in bursts
   guns(s, dt) {
-    const g = s.up[4]; if (!g) return; const t = this.track; s.gunT -= dt; s.heat = Math.max(0, s.heat - dt * 0.9); if (s.jam) { if (s.heat > 0.05) return; s.jam = 0; }
-    if (s.gunT > 0 || s.stun || s.h > 7) return; const reach = 60 + g * 14; let to = null, q0 = null, bd = reach;
-    for (const o of this.ships) { const d = o.dist - s.dist; if (o !== s && !o.wreckT && !o.finish && !o.inv && d > 5 && d < bd && Math.abs(o.x - s.x) < 1.9 + d * 0.012 && Math.abs(o.h - s.h) < 5) { bd = d; to = o; } }
+    if (s.hand && !s.stun && (s.sideT -= dt) <= 0) this.behind(s); const w = GUN_SHOP[s.gun], g = s.gun ? Math.max(1, s.up[4]) : s.up[4]; if (!g) return; const t = this.track; s.gunT -= dt; s.heat = Math.max(0, s.heat - dt * 0.9); if (s.jam) { if (s.heat > 0.05) return; s.jam = 0; }
+    if (s.gunT > 0 || s.stun || s.h > 7) return; const reach = 60 + g * 14 + w.r[2]; let to = null, q0 = null, bd = reach;
+    for (const o of this.ships) { const d = o.dist - s.dist; if (o !== s && !o.wreckT && !o.finish && !o.inv && d > 5 && d < bd && Math.abs(o.x - s.x) < 1.9 + w.r[3] + d * 0.012 && Math.abs(o.h - s.h) < 5) { bd = d; to = o; } }
     for (const q of this.rocks) { if (q.bolt || (q.fall && this.time - q.n < LAND)) continue; const d = t.gap(s.dist, q.s); if (d > 3 && d < bd && Math.abs(q.x - s.x) < q.r + 0.9) { bd = d; to = null; q0 = q; } }
     for (const q of this.movers) { if (q.gone > this.time || q.lift) continue; const m = moving(q, this.time, t.length, MV), d = t.gap(s.dist, m.s); if (!m.on || m.h > 4) continue; if (d > 3 && d < bd && Math.abs(m.x - s.x) < q.r + 0.7) { bd = d; to = null; q0 = q; } }
-    if (!to && !q0) return; const cd = 0.26 - 0.022 * g; s.gunT = cd; s.heat += cd * (2.1 - 0.14 * g); if (s.heat > 1.3) s.jam = 1; s.side2 = -(s.side2 || 1);
-    this.emit('gun', s, { d: bd, x: to ? to.x : s.x, to, side: s.side2 });
-    if (q0) { q0.hp = (q0.hp === undefined ? 5.4 : q0.hp) - (1 + 0.42 * g); if (q0.hp <= 0) { q0.hp = undefined; this.smash(q0, s, false, true); } this.volley(s, null, 0); return; }
-    this.volley(s, to, 0.95 + 0.13 * g);
+    if (!to && !q0) return; const cd = (0.26 - 0.022 * g) * w.r[0]; s.gunT = cd; s.heat += cd * (2.1 - 0.14 * g); if (s.heat > 1.3) s.jam = 1; s.side2 = -(s.side2 || 1);
+    this.emit('gun', s, { d: bd, x: to ? to.x : s.x, to, side: s.side2, col: w.col, gun: s.gun });
+    if (q0) { q0.hp = (q0.hp === undefined ? 5.4 : q0.hp) - (1 + 0.42 * g) * w.r[1]; if (q0.hp <= 0) { q0.hp = undefined; this.smash(q0, s, false, true); } this.volley(s, null, 0); return; }
+    this.volley(s, to, (0.95 + 0.13 * g) * w.r[1]);
+  }
+  // the pilot leans out and fires at whoever is close behind
+  behind(s) {
+    const q = SIDE_SHOP[s.hand], reach = q.reach * 0.62; let to = null, bd = reach; for (const o of this.ships) { const d = s.dist - o.dist; if (o !== s && !o.wreckT && !o.finish && !o.inv && d > 3 && d < bd && Math.abs(o.x - s.x) < 2.6 + d * 0.05 && Math.abs(o.h - s.h) < 6) { bd = d; to = o; } }
+    if (!to) { s.sideT = 0.12; return; } s.sideT = q.gap; this.emit('gun', s, { d: bd, x: to.x, to, side: 0, col: q.col, pilot: 1, back: 1 }); this.volley(s, to, q.dmg * 0.6 * (1 - 0.4 * bd / reach));
   }
   // hits are added up and passed on a few times a second; whoever flies the other ship takes them off its shield
   volley(s, to, d) {
