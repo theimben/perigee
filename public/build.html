@@ -63,6 +63,12 @@ h1+.sub{margin-top:min(4.5vh,20px)}
 #en i{display:block;height:100%;background:var(--ink);transform-origin:0 0}#en.low i{background:#ff2b2b}#en.pit i{background:#3dffa0}
 #msg{left:0;right:0;top:19%;text-align:center;font-size:min(8vh,30px);font-weight:900;font-stretch:122%;letter-spacing:-.02em;opacity:0;transition:opacity .18s}#msg.on{opacity:1}
 #big{left:0;right:0;top:22%;text-align:center;font-size:min(42vh,190px);font-weight:900;font-stretch:125%;line-height:.9;letter-spacing:-.06em}
+#card{left:50%;top:17%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:2px;white-space:nowrap;pointer-events:none}
+#card.on{display:flex;animation:cardin 2.3s cubic-bezier(.2,.9,.3,1) both}
+#card b{font-size:min(15vh,58px);font-weight:900;font-stretch:125%;letter-spacing:-.045em;line-height:1;padding:.04em .34em .1em;transform:skewX(-9deg);background:var(--acc);color:#0b0b0d}
+#card span{font-size:min(5.6vh,21px);font-weight:800;padding:3px 14px 4px;transform:skewX(-9deg);background:rgba(9,9,11,.82);border-left:7px solid var(--foe)}
+#card.lost b{background:#f5f1e8}#card.lost span{border:0}
+@keyframes cardin{0%{opacity:0;transform:translateX(-50%) scale(1.7)}9%{opacity:1;transform:translateX(-50%) scale(.96)}14%{transform:translateX(-50%)}86%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translateX(-50%) translateY(-14px)}}
 #big.pop{animation:pop .9s ease-out both}@keyframes pop{0%{transform:scale(1.5);opacity:0}14%{transform:none;opacity:1}70%{opacity:1}100%{opacity:0;transform:scale(.94)}}
 #hint{left:0;right:0;bottom:31%;text-align:center;font-size:17px;font-weight:700}
 #warn{left:50%;top:9%;transform:translateX(-50%);background:#ff2b2b;color:#fff;font-weight:900;font-stretch:115%;padding:4px 16px;font-size:17px;text-shadow:none;opacity:0}#warn.on{opacity:1}
@@ -164,7 +170,7 @@ label{display:block;margin-bottom:6px;font-weight:600}.field{width:min(50vw,440p
   <button id="mic" aria-label="Turn microphone on or off"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1A7 7 0 0 0 19 12z"/><path class="x" d="M3 4.5 4.5 3 21 19.5 19.5 21z"/></svg></button>
   <button id="pauseB" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
   <div id="dash"><div id="spd"><b>0</b><i>km/h</i></div><div id="en"><i></i></div></div>
-  <div id="msg"></div><div id="big"></div><div id="hint"></div><div id="warn">Incoming</div>
+  <div id="msg"></div><div id="card"></div><div id="big"></div><div id="hint"></div><div id="warn">Incoming</div>
   <div id="zl" class="zone"><span></span></div><div id="zr" class="zone"><span></span></div>
   <button id="item" aria-label="Use item"><svg viewBox="0 0 30 30"><path/></svg><span></span><kbd>X</kbd></button>
 </div>
@@ -174,4 +180,4 @@ label{display:block;margin-bottom:6px;font-weight:600}.field{width:min(50vw,440p
 <div id="veil"><b>Perigee</b><span>Opening the track builder</span></div>
 <div id="turn"><span>Turn your phone sideways<br><small style="font-size:16px;font-weight:600">or tap here</small></span></div>
 <script>addEventListener('error',function(e){if(!window.__ready)document.querySelector('#veil span').textContent='The track builder could not start in this browser. Try an up-to-date Chrome, Edge, Firefox or Safari. ('+e.message+')'})</script>
-<script>window.__build=1</script><script src="/s/build.js?24-my11vni0"></script></body></html>
+<script>window.__build=1</script><script src="/s/build.js?25-my15iq1r"></script></body></html>

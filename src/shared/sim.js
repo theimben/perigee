@@ -373,14 +373,14 @@ export class Race {
 
     // nothing to stop you here but your own steering
     if (live && !s.finish && !s.out && Math.abs(s.x) > w + 0.4 && t.scalar(t.open, s.dist) > 0.5) {
-      const sg = Math.sign(s.x); if (s.inv || s.shieldT) { s.x = sg * (w - 1.5); s.vx = -sg * 7; } else { const by = s.slamT && s.slamBy; s.offs = (s.offs || 0) + 1; this.emit('off', s); this.wreck(s, by || null, by ? 1 : 0); s.off = sg; s.wreckT = 1.7; s.vh = 3; return; }
+      const sg = Math.sign(s.x); if (s.inv || s.shieldT) { s.x = sg * (w - 1.5); s.vx = -sg * 7; } else { const by = s.slamT && s.slamBy; s.offs = (s.offs || 0) + 1; this.emit('off', s); this.how = 'edge'; this.wreck(s, by || null, by ? 1 : 0); s.off = sg; s.wreckT = 1.7; s.vh = 3; return; }
     }
     if (live && t.slalom.length && !s.finish) for (const q of t.slalom) {
       if (!(t.gap(d0, q.s) >= 0 && t.gap(q.s, s.dist) > 0)) continue; if (Math.abs(s.x - q.x) < gateWide(this.cls)) { s.combo = (s.combo || 0) + 1; s.boostT = Math.max(s.boostT, Math.min(1, 0.24 + s.combo * 0.055)); s.energy = Math.min(100, s.energy + 3); this.emit('pole', s, { n: s.combo, q }); } else { if (s.combo) this.emit('miss', s, { n: s.combo }); s.combo = 0; s.vs *= 0.94; } break;
     }
     if (live && t.gates.length && !s.finish) for (const g of t.gates) { // doors, valves and lasers
       if (!(t.gap(d0, g.s) >= 0 && t.gap(g.s, s.dist) > 0) || (s.gateT && s.gateT > this.time)) continue; const o = gateAt(g, this.time, w, GT), beam = o.beams && o.beams.find(b => Math.abs(b - s.x) < 2.3), hit = o.beams ? beam !== undefined : Math.abs(s.x - o.c) > o.hw - 1.2; if (!hit) continue; s.gateT = this.time + 0.6;
-      if (s.shieldT) { this.emit('gate', s, { g, soft: 1 }); continue; } if (s.slamT > 0.6 && this.takedown(s)) return; const to = o.beams ? (s.x > beam ? 1 : -1) : Math.sign(o.c - s.x) || 1; s.vs *= o.beams ? 0.7 : 0.45; s.boostT = 0; s.vx = to * 11; if (o.beams) s.stun = 0.5; this.emit('gate', s, { g }); this.hurt(s, 14, null); if (s.wreckT) return;
+      if (s.shieldT) { this.emit('gate', s, { g, soft: 1 }); continue; } if (s.slamT > 0.6 && this.takedown(s, 'gate')) return; const to = o.beams ? (s.x > beam ? 1 : -1) : Math.sign(o.c - s.x) || 1; s.vs *= o.beams ? 0.7 : 0.45; s.boostT = 0; s.vx = to * 11; if (o.beams) s.stun = 0.5; this.emit('gate', s, { g }); this.hurt(s, 14, null); if (s.wreckT) return;
     }
     // walls
     const [lo, hi] = t.bounds(s.dist, s.x);
@@ -388,7 +388,7 @@ export class Race {
       const sg = s.x > hi - 2 ? 1 : -1, was = s.x; s.x = sg > 0 ? hi - 2 : lo + 2; if (hi - lo < 4) s.x = (hi + lo) / 2;
       const hit = Math.max(0, s.vx * sg) + clamp((Math.abs(was - s.x) - 0.35) * 14, 0, 26);
       if (hit > 0.2) {
-        if (live && s.slamT && hit > (s.human ? 10 : s.bot ? 6 : 8.5) && this.takedown(s)) return;
+        if (live && s.slamT && hit > (s.human ? 10 : s.bot ? 6 : 8.5) && this.takedown(s, 'wall')) return;
         s.vx = -sg * hit * 0.32;
         s.vs *= 1 - clamp(hit * 0.006, 0, 0.3) - 0.35 * dt;
         s.psi -= clamp(s.psi * sg, 0, 1) * sg * (hit > 6 ? 0.55 : 0.12);
@@ -402,7 +402,7 @@ export class Race {
     if (live && !s.rockT && s.h < 6) for (const q of this.rocks) {
       if (q.bolt) continue; const g = t.gap(q.s, s.dist); if (Math.abs(g) > q.r + 3.4) continue; const p = q.fall ? falling(q, this.time - q.n, w, FP) : null, qx = p ? p.x : q.x, qh = p ? p.h : 0; const dx = s.x - qx; if (Math.abs(dx) > q.r + 1.5 || s.h - qh > q.r + 1.5 || qh - s.h > q.r + 1) continue;
       // it bursts, whoever hits it: that costs speed and shield, and clears the way for everyone behind
-      const slam = s.slamT > 0.8 && !s.inv && !s.shieldT, full = Math.abs(dx) < q.r * 0.75, tough = s.shieldT > 0; this.smash(q, s); if (slam && this.takedown(s)) return;
+      const slam = s.slamT > 0.8 && !s.inv && !s.shieldT, full = Math.abs(dx) < q.r * 0.75, tough = s.shieldT > 0; this.smash(q, s); if (slam && this.takedown(s, 'rock')) return;
       s.rockT = 0.15; if (!tough) this.barge(s, s.boostT > 0 ? (full ? 0.8 : 0.92) : full ? 0.58 : 0.8, (dx >= 0 ? 1 : -1) * (full ? 4 : 7), 4, full ? 15 : 8); break;
     }
 
@@ -412,7 +412,7 @@ export class Race {
       if (q.kind === 'car') { const was = s.near && s.near[q.id]; if (Math.abs(g) < 30) { (s.near = s.near || {})[q.id] = g; if (was < 0 && g >= 0 && s.h < 6 && Math.abs(dx) > wide && Math.abs(dx) < wide + 2.6) { s.energy = Math.min(100, s.energy + 6); s.boostT = Math.max(s.boostT, 0.4); this.emit('near', s); } } else if (was !== undefined) delete s.near[q.id]; }
       if (Math.abs(g) > len || Math.abs(dx) > wide || s.h > (q.kind === 'spout' ? 9 : 4.6) + (q.kind === 'alien' ? m.h : 0)) continue;
       if (q.kind === 'spout') { if (!s.fly) { s.fly = { h: 0, gap: 0, hop: 1 }; s.vh = clamp(s.vh + 12, 21, 26); s.trick = s.tk = 0; s.flyT = 0; if (s.bot && this.rnd() < 0.5) s.trick = 1; this.emit('jump', s, { spout: 1 }); } continue; }
-      const slam = s.slamT > 0.8 && !s.inv && !s.shieldT, full = Math.abs(dx) < q.r * 0.8, head = q.v < 0; this.smash(q, s); if (slam && this.takedown(s)) return; if (!s.shieldT) { this.barge(s, s.boostT > 0 ? 0.85 : full ? (head ? 0.42 : 0.62) : 0.8, (dx >= 0 ? 1 : -1) * 6, 3, (full ? 14 : 8) + (head ? 8 : 0)); if (s.wreckT) return; } break;
+      const slam = s.slamT > 0.8 && !s.inv && !s.shieldT, full = Math.abs(dx) < q.r * 0.8, head = q.v < 0; this.smash(q, s); if (slam && this.takedown(s, q.kind)) return; if (!s.shieldT) { this.barge(s, s.boostT > 0 ? 0.85 : full ? (head ? 0.42 : 0.62) : 0.8, (dx >= 0 ? 1 : -1) * 6, 3, (full ? 14 : 8) + (head ? 8 : 0)); if (s.wreckT) return; } break;
     }
 
     if (live && t.holes && t.holes.length && !s.finish) for (const q of t.holes) {
@@ -509,7 +509,7 @@ export class Race {
     return false;
   }
   // down a chasm. Pushed in by a rival, it counts as their takedown
-  fallen(s) { if (s.slamT && s.slamBy && this.takedown(s)) return; if (s.inv || s.shieldT || s.finish || s.out) { this.clear(s); s.h = HOVER + 5; s.vh = 0; s.vs = Math.max(s.vs, this.cls.v * 0.4); return; } this.wreck(s, null, 0); }
+  fallen(s) { if (s.slamT && s.slamBy && this.takedown(s, 'edge')) return; if (s.inv || s.shieldT || s.finish || s.out) { this.clear(s); s.h = HOVER + 5; s.vh = 0; s.vs = Math.max(s.vs, this.cls.v * 0.4); return; } this.wreck(s, null, 0); }
   clear(s) { s.fly = null; s.trick = 0; for (const j of this.track.jumps) { const g = this.track.gap(j.s, s.dist); if (j.gap && g > -12 && g < j.gap + 12) s.dist += j.gap + 14 - g; } }
 
   // ---------------------------------------------------------------- boulders
@@ -588,10 +588,10 @@ export class Race {
   wreck(s, by, td) {
     s.energy = 0; s.wreckT = 2.4; s.item = null; s.boostT = 0; s.vs *= 0.7; s.vx *= 0.4; s.vh = 8; s.spin = 0; s.slamT = 0;
     if (td && by) this.credit(by);
-    if (by && by !== s) by.kos = (by.kos || 0) + 1; this.emit('wreck', s, { by, td }); this.tell({ k: 'wreck', i: s.id, by: by ? by.id : -1, td });
+    if (by && by !== s) by.kos = (by.kos || 0) + 1; this.emit('wreck', s, { by, td, how: this.how || '' }); this.how = ''; this.tell({ k: 'wreck', i: s.id, by: by ? by.id : -1, td });
   }
   // shoved into rock by a rival
-  takedown(s) { if (s.inv || s.shieldT || s.wreckT || s.finish || !s.slamBy) return false; this.wreck(s, s.slamBy, 1); return true; }
+  takedown(s, how) { if (s.inv || s.shieldT || s.wreckT || s.finish || !s.slamBy) return false; this.how = how; this.wreck(s, s.slamBy, 1); return true; }
   credit(by) { by.tds++; if (by.own && !by.wreckT && !by.finish) { by.energy = Math.min(100, by.energy + 25); by.boostT = Math.max(by.boostT, 1.1); } }
   strike(s, d, slow, by, kind, id) {
     const real = !(s.inv || s.shieldT || s.wreckT);

@@ -1,11 +1,12 @@
 {
-  "code": 24,
-  "name": "5.4",
+  "code": 25,
+  "name": "5.5",
   "min": 20,
   "notes": [
-    "Tempest's sea rebuilt: moving waves with foam, spray, sun glitter and a wake behind every ship",
-    "New road surfaces on all ten tracks: cracked desert, glowing lava, deep ice, steel deck plates and wet city streets that mirror the towers",
-    "Ice crystals, black glass, sandstone pillars and proper fir trees beside the track",
-    "Worn barriers, bolted gates and sharper canyon walls up close"
+    "Crashes rebuilt: ships tear into pieces that bounce down the road, with fire, smoke, sparks and scorched ground",
+    "Takedowns get slow motion, a three-angle replay and a caption saying how you did it. Watch for doubles, triples and revenge",
+    "New skies on every track: erupting volcanoes, northern lights, a neon skyline, thunderheads, nebulae and mountain ranges",
+    "Damaged ships now trail smoke, then flames",
+    "Leviathan changes colour as you travel through it"
   ]
 }
