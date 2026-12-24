@@ -1,11 +1,11 @@
 {
-  "code": 23,
-  "name": "5.3.1",
+  "code": 24,
+  "name": "5.4",
   "min": 20,
   "notes": [
-    "Every ship rebuilt from scratch: panelled bodywork, real jet engines, glass cockpits with a pilot inside",
-    "Airbrakes, flaps and rudders now move as you steer and brake",
-    "New paint jobs with numbers, sponsors, chipped paint and grime. HD adds lacquer, carbon fibre and sharper relief",
-    "New models for all garage parts and upgrades too"
+    "Tempest's sea rebuilt: moving waves with foam, spray, sun glitter and a wake behind every ship",
+    "New road surfaces on all ten tracks: cracked desert, glowing lava, deep ice, steel deck plates and wet city streets that mirror the towers",
+    "Ice crystals, black glass, sandstone pillars and proper fir trees beside the track",
+    "Worn barriers, bolted gates and sharper canyon walls up close"
   ]
 }

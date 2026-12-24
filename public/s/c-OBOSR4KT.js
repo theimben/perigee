@@ -4386,13 +4386,15 @@ hO=position;if(jn>=0)transformed=jr(transformed-jp[jn].xyz,jx[jn],jp[jn].w)+jp[j
         ${n?"float sc=texture2D(hs,q*.42).r*.8+texture2D(hs,q*vec2(.9,-.8)+.3).r*.45;sc=clamp(sc*1.2-.05,0.,.7)*(hk0==0||hk0==3?1.:.5)*step(hA.x,5.5);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.7+.12,sc);hR+=sc*.25;":""}
         diffuseColor.rgb*=mix(vec3(1.),vec3(.36,.32,.29),dirt*.8);hR=mix(hR+(gr-.5)*.12*pt,.72,dirt*.8);hC*=1.-dirt*.75;}`:""}
         if(hk0>=6&&hk0<=7)diffuseColor.rgb*=.2;`).replace("#include <roughnessmap_fragment>","float roughnessFactor=hR;").replace("#include <metalnessmap_fragment>","float metalnessFactor=hM;").replace("#include <normal_fragment_maps>",e?`#include <normal_fragment_maps>
-{vec3 n0=normalize(hN);vec3 g=hP-n0*dot(hP,n0);normal=normalize(normalize(normalMatrix*(n0-g))+(normal-normalize(normalMatrix*n0)));}`:"#include <normal_fragment_maps>").replace("#include <clearcoat_normal_fragment_maps>",`#ifdef USE_CLEARCOAT
+{vec3 n0=normalize(hN+vec3(1e-5,2e-5,1e-4));vec3 g=hP-n0*dot(hP,n0);vec3 q=normalize(normalMatrix*(n0-g))+(normal-normalize(normalMatrix*n0));if(!(dot(q,q)>1e-4))q=vec3(0.,0.,1.);normal=normalize(q);}`:`#include <normal_fragment_maps>
+if(!(dot(normal,normal)>1e-4))normal=vec3(0.,0.,1.);`).replace("#include <clearcoat_normal_fragment_maps>",`#ifdef USE_CLEARCOAT
 clearcoatNormal=normalize(mix(nonPerturbedNormal,normal,.55));
 #endif`).replace("#include <lights_physical_fragment>",`#include <lights_physical_fragment>
 #ifdef USE_CLEARCOAT
 material.clearcoat*=hC;
 #endif`).replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
-if(hk0==6)totalEmissiveRadiance+=mix(glow,vec3(1.),.04+.3*clamp(heat-.8,0.,1.))*hA.z/255.*(.25+heat*1.15);totalEmissiveRadiance+=diffuseColor.rgb*(vec3(.03)+glow*heat*.5*smoothstep(.8,3.3,hO.z)*(.35+.65*clamp(hN.z,0.,1.))*float(hk0<6))*hAO;if(hk0==7)totalEmissiveRadiance+=texture2D(map,vMapUv).rgb*hA.z/255.*2.4;`).replace("#include <aomap_fragment>",`{reflectedLight.indirectDiffuse*=hAO;reflectedLight.indirectSpecular*=mix(hAO,1.,.2);reflectedLight.directDiffuse*=mix(hAO,1.,.4);reflectedLight.directSpecular*=mix(hAO,1.,.3);
+if(hk0==6)totalEmissiveRadiance+=mix(glow,vec3(1.),.04+.3*clamp(heat-.8,0.,1.))*hA.z/255.*(.25+heat*1.15);totalEmissiveRadiance+=diffuseColor.rgb*(vec3(.03)+glow*heat*.5*smoothstep(.8,3.3,hO.z)*(.35+.65*clamp(hN.z,0.,1.))*float(hk0<6))*hAO;if(hk0==7)totalEmissiveRadiance+=texture2D(map,vMapUv).rgb*hA.z/255.*2.4;`).replace("#include <opaque_fragment>",`if(!(dot(outgoingLight,vec3(1.))<4e3)||!(dot(outgoingLight,vec3(1.))>=0.))outgoingLight=vec3(1.,.8,.6);
+#include <opaque_fragment>`).replace("#include <aomap_fragment>",`{reflectedLight.indirectDiffuse*=hAO;reflectedLight.indirectSpecular*=mix(hAO,1.,.2);reflectedLight.directDiffuse*=mix(hAO,1.,.4);reflectedLight.directSpecular*=mix(hAO,1.,.3);
       #ifdef USE_CLEARCOAT
       clearcoatSpecularIndirect*=mix(hAO,1.,.15);
       #endif
