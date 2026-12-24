@@ -34,6 +34,8 @@ export function worth(e, s) {
     case 'smash': if (mine && e.q.kind === 'alien') return [20, 'Splat']; return mine && !e.gun ? [10, 'Smash'] : mine ? [5, 'Shot through'] : null;
     case 'trick': return mine ? [30, 'Barrel roll'] : null;
     case 'ring': return mine ? [25, 'Ring'] : null;
+    case 'throat': return mine ? [25, 'Through the jaws'] : null;
+    case 'flow': return mine && e.v > 0 ? [8, e.f.kind === 'belt' ? 'Belt' : 'Current'] : null;
     case 'near': return mine ? [20, 'Close one'] : null;
     case 'sling': return mine ? [20, 'Slingshot'] : null;
     case 'surf': return mine ? [20, 'Surf'] : null;
@@ -43,7 +45,7 @@ export function worth(e, s) {
     default: return null;
   }
 }
-const MANY = { Hit: 'hits', Takedown: 'takedowns', 'Wrecked a rival': 'rivals wrecked', Shove: 'shoves', Smash: 'smashes', Splat: 'aliens splatted', 'Black hole': 'black holes', 'Shot through': 'shot through', 'Barrel roll': 'barrel rolls', Ring: 'rings', 'Close one': 'close ones', Slingshot: 'slingshots', Surf: 'waves surfed', Gate: 'gates', 'Air time': 'big jumps', 'Clean lap': 'clean laps' };
+const MANY = { Hit: 'hits', Takedown: 'takedowns', 'Wrecked a rival': 'rivals wrecked', Shove: 'shoves', Smash: 'smashes', Splat: 'aliens splatted', 'Black hole': 'black holes', 'Shot through': 'shot through', 'Barrel roll': 'barrel rolls', Ring: 'rings', 'Close one': 'close ones', 'Through the jaws': 'times through the jaws', Belt: 'belts ridden', Current: 'currents ridden', Slingshot: 'slingshots', Surf: 'waves surfed', Gate: 'gates', 'Air time': 'big jumps', 'Clean lap': 'clean laps' };
 // keeps one ship's score through a race
 export class Tally {
   constructor(cls, online) { this.k = (CLS_K[cls] || 1) * (online ? 1.5 : 1); this.n = 0; this.got = {}; this.over = false; }

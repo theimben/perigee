@@ -1,12 +1,13 @@
 {
-  "code": 25,
-  "name": "5.5",
-  "min": 20,
+  "code": 26,
+  "name": "6.0",
+  "min": 26,
   "notes": [
-    "Crashes rebuilt: ships tear into pieces that bounce down the road, with fire, smoke, sparks and scorched ground",
-    "Takedowns get slow motion, a three-angle replay and a caption saying how you did it. Watch for doubles, triples and revenge",
-    "New skies on every track: erupting volcanoes, northern lights, a neon skyline, thunderheads, nebulae and mountain ranges",
-    "Damaged ships now trail smoke, then flames",
-    "Leviathan changes colour as you travel through it"
+    "Five new levels. Overgrowth: a glowing jungle where the plants bite",
+    "Breakup: race on a comet that falls apart under you, lap by lap",
+    "The Trench: the bottom of the sea, with currents to ride and an anglerfish that leaps",
+    "Stormhead: platforms above a thunderstorm, gusts of wind, and gaps so wide you fly them",
+    "The Foundry: conveyor belts, crushers and pouring metal",
+    "Ten new pieces in the track builder, and all five new worlds"
   ]
 }

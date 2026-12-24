@@ -185,11 +185,121 @@ export const CIRCUITS = [
       {x:352,z:593,y:-12,w:15},{x:232,z:629,y:-6,w:15},{x:110,z:660,y:-2,w:15},{x:26,z:579,y:1,w:15},{x:7,z:455,y:0,w:15},
     ],
     bits: [{k:'loop',u:3.96,r:78}, {k:'gap',u:7.85}, {k:'alien',u:10.29,P:6}, {k:'alien',u:13.31,P:5.5}, {k:'hole',u:16.35,x:-9,far:500}, {k:'open',u:16.83,e:20.42}, {k:'alien',u:22.08,P:6.4}, {k:'alien',u:26.02,P:5}, {k:'roll',u:29.77,L:380,d:-1,deg:360}, {k:'hole',u:33.46,x:-9,far:460}, {k:'open',u:34.1,e:38.35}, {k:'alien',u:39.56,P:5.6}, {k:'alien',u:41.73,P:6}, {k:'hole',u:44.94,x:9,far:380}, {k:'boost',u:40.92,x:5}] },
+  { id: 'wilds', theme: 'wild', name: 'Overgrowth', place: 'High in a jungle that glows after dark', laps: 3, lift: 9, pit: [-250, -104], rocks: 0, arches: false, sparse: 1.3,
+    tip: 'Dive through the plants while their jaws are open. Bounce off the mushrooms.',
+    jumps: [{ seg: 6, at: 130, type: 'gap' }, { seg: 10, at: 120, type: 'gap' }],
+    gates: [{ seg: 2, at: 90, type: 'snap', n: 3, P: 3.6 }, { seg: 2, at: 290, type: 'snap', n: 3, P: 3.1 }, { seg: 8, at: 70, type: 'snap', n: 2, P: 3.4 }, { seg: 8, at: 200, type: 'snap', n: 3, P: 2.8 }, { seg: 12, at: 70, type: 'snap', n: 3, P: 3 }],
+    caps: [{ seg: 0, at: 215, x: -7 }, { seg: 0, at: 240, x: 6 }, { seg: 2, at: 590, x: 0 }, { seg: 2, at: 614, x: 9 }, { seg: 4, at: 380, x: 6 }, { seg: 8, at: 330, x: -6 }, { seg: 8, at: 352, x: 6 }],
+    cells: [{ seg: 5, at: 160, n: 5, gap: 110, r: 2.6 }, { seg: 11, at: 120, n: 3, gap: 100, r: 2.6, fast: 1.2 }],
+    segs: [
+      {L:329,w:15,p:0,b:0},
+      {L:400,y:110,b:12,p:3},
+      {L:851,b:0,p:0},
+      {L:310,y:-80,b:-13,p:-3},
+      {L:399,b:0,p:-3,tun:1,w:13},
+      {L:830,y:270,b:14,p:9.5,w:15},
+      {L:296,b:0,p:6},
+      {L:350,y:-90,b:-12,p:0},
+      {L:437,b:0,p:-3},
+      {L:460,cork:-360,p:-12},
+      {L:386,p:-8},
+      {L:560,y:150,b:13,p:0,w:16},
+      {L:329,b:0,w:15},
+    ] },
+  { id: 'breakup', theme: 'comet', name: 'Breakup', place: 'On a comet falling past its sun', laps: 3, lift: 2, pit: [-250, -104], mag: 1, rocks: 0.35, arches: false, tilt: 1.2, sparse: 1.3,
+    tip: 'The road falls apart as you race. Remember what has gone.',
+    jumps: [{ seg: 2, at: 330, type: 'bridge', from: 0.98 }, { seg: 6, at: 250, type: 'bridge', from: 1.48 }, { seg: 8, at: 90, type: 'gap' }, { seg: 10, at: 330, type: 'bridge', from: 1.85 }],
+    crumbs: [
+      { seg: 0, at: 150, L: 44, c: [3, 6], T: 1.03 }, { seg: 0, at: 330, L: 44, c: [0, 3], T: 2.06 },
+      { seg: 2, at: 20, L: 44, c: [0, 3], T: 1.12 }, { seg: 2, at: 180, L: 44, c: [3, 6], T: 2.15 },
+      { seg: 4, at: 30, L: 40, c: [2, 4], T: 0.42 }, { seg: 4, at: 200, L: 48, c: [3, 6], T: 1.36 },
+      { seg: 5, at: 180, L: 40, c: [0, 2], T: 1.45 }, { seg: 5, at: 400, L: 40, c: [0, 2], T: 2.47 },
+      { seg: 6, at: 80, L: 44, c: [0, 3], T: 0.55 }, { seg: 6, at: 500, L: 44, c: [3, 6], T: 2.6 },
+      { seg: 9, at: 200, L: 40, c: [4, 6], T: 1.74 },
+      { seg: 10, at: 130, L: 44, c: [2, 4], T: 0.8 }, { seg: 10, at: 580, L: 44, c: [0, 3], T: 1.88 },
+    ],
+    vents: [{ seg: 2, at: 550, x: -7, P: 4.2, from: 0.5 }, { seg: 2, at: 550, x: 7, P: 4.2, from: 0.5 }, { seg: 4, at: 120, x: 7, P: 3.6 }, { seg: 6, at: 170, x: 7, P: 3.4, from: 1 }, { seg: 10, at: 230, x: -8, P: 3.8 }, { seg: 12, at: 60, x: 7, P: 3.8, from: 1 }],
+    segs: [
+      {L:440,w:17,p:0,b:0},
+      {L:430,y:-90,b:-13,p:3},
+      {L:620,b:0,p:4},
+      {L:300,y:45,b:13,p:0},
+      {L:330,b:0,p:-4},
+      {L:640,y:-165,b:-15,p:-2},
+      {L:640,b:0,p:0},
+      {L:330,y:70,b:14,p:3},
+      {L:330,b:0,p:3},
+      {L:470,y:-125,b:-15,p:-5},
+      {L:680,b:0,p:-3},
+      {L:380,y:-95,b:-14,p:0},
+      {L:370,b:0},
+    ] },
+  { id: 'trench', theme: 'deep', name: 'The Trench', place: 'Nine kilometres down, under an alien sea', laps: 3, lift: 2, pit: [-250, -104], deep: 1, splits: [{ seg: 1, elev: -6, tun: 1 }, { seg: 5, elev: 8 }], rocks: 0.45,
+    tip: 'Find the bright currents and let them carry you. Mind the lights in the dark.',
+    jumps: [{ seg: 8, at: 120, type: 'drop' }],
+    flows: [{ seg: 0, at: 200, L: 260, x: 4, a: 5, v: 26 }, { seg: 2, at: 60, L: 300, x: -4, a: 5, v: 30 }, { seg: 2, at: 190, L: 200, x: 9, a: 1, hw: 3.6, v: -28 }, { seg: 4, at: 20, L: 300, x: 0, a: 6, v: 28 }, { seg: 6, at: 70, L: 340, x: 0, a: 7, v: 30 }, { seg: 9, at: 60, L: 300, x: 0, a: 7, v: 26 }, { seg: 10, at: 40, L: 330, x: 5, a: 4, v: 30 }, { seg: 10, at: 120, L: 200, x: -8, a: 1, hw: 4, v: -28 }],
+    vents: [{ seg: 2, at: 400, x: 5, P: 4 }, { seg: 6, at: 230, x: -8, P: 3.6 }, { seg: 6, at: 262, x: 8, P: 3.6 }, { seg: 10, at: 400, x: -6, P: 4.2 }],
+    cells: [{ seg: 3, at: 60, n: 4, gap: 70, r: 2.6 }, { seg: 7, at: 50, n: 4, gap: 60, r: 2.6 }, { seg: 11, at: 100, n: 5, gap: 70, r: 2.6, fast: 1.2 }],
+    aliens: [{ seg: 0, at: 330, P: 6 }, { seg: 6, at: 380, P: 5.4 }, { seg: 10, at: 250, P: 6.2 }],
+    segs: [
+      {L:500.9,w:15,p:0,b:0},
+      {L:491,y:118,b:8,p:-4,w:14},
+      {L:496.9,b:0,p:-8.03},
+      {L:310,y:-57,b:-10,p:0,w:13},
+      {L:337.7,b:0,tun:1,w:12.5},
+      {L:656,y:168,b:8,p:4,w:14},
+      {L:461.7,b:0,p:6,w:15},
+      {L:328,y:-48,b:-10,p:3,w:13},
+      {L:339.1,b:0,p:0},
+      {L:458,y:102,b:9,p:-5,w:15},
+      {L:473.3,b:0,p:3},
+      {L:542,y:77,b:9,p:0},
+      {L:330.9,b:0},
+    ] },
+  { id: 'stormhead', theme: 'cloud', name: 'Stormhead', place: 'On the roof of a thunderstorm, at sunset', laps: 3, lift: 10, pit: [-250, -104], mag: 1, rocks: 0, arches: false, sparse: 1.4, storm: 1, gusts: { P: 9, a: 27 },
+    tip: 'Lean into the wind, and line up the rings before you glide.',
+    jumps: [{ seg: 2, at: 170, type: 'glide', len: 180 }, { seg: 6, at: 190, type: 'glide', len: 230 }, { seg: 10, at: 150, type: 'glide', len: 170 }],
+    vents: [{ seg: 4, at: 150, x: -7, P: 4 }, { seg: 8, at: 120, x: 7, P: 3.8 }, { seg: 8, at: 270, x: -6, P: 3.8 }, { seg: 12, at: 70, x: 6, P: 4 }],
+    segs: [
+      {L:441.3,w:16,p:0,b:0},
+      {L:373,y:115,b:13,p:4,open:1},
+      {L:637.3,b:0,p:3},
+      {L:325,y:-81,b:-12,p:0,open:1},
+      {L:328.6,b:0,p:6},
+      {L:679,y:217,b:15,p:5},
+      {L:695.5,b:0,p:-3},
+      {L:348,y:-108,b:-13,p:-5,open:1},
+      {L:444.1,b:0,p:0,open:1},
+      {L:509,y:134,b:14,p:-5},
+      {L:564.7,b:0,p:-8.186},
+      {L:339,y:83,b:12,p:0},
+      {L:341.3,b:0},
+    ] },
+  { id: 'foundry', theme: 'forge', name: 'The Foundry', place: 'A factory that builds itself', laps: 4, lift: 8, pit: [-250, -104], rocks: 0, arches: false, sparse: 1.3,
+    tip: 'Ride the green belts, dodge the red ones, and time the hammers.',
+    jumps: [{ seg: 6, at: 500, type: 'gap' }],
+    flows: [{ seg: 0, at: 130, L: 210, x: -8, v: 28, kind: 'belt' }, { seg: 0, at: 130, L: 210, x: 8, v: -26, kind: 'belt' }, { seg: 4, at: 10, L: 280, x: 0, v: 30, kind: 'belt' }, { seg: 6, at: 30, L: 200, x: -8, v: 30, kind: 'belt' }, { seg: 6, at: 30, L: 200, x: 5, v: -28, kind: 'belt' }, { seg: 6, at: 690, L: 200, x: 8, v: 30, kind: 'belt' }, { seg: 6, at: 690, L: 200, x: -5, v: -28, kind: 'belt' }, { seg: 10, at: 20, L: 170, x: -7, v: 30, kind: 'belt' }],
+    gates: [{ seg: 2, at: 60, type: 'press', P: 3.4 }, { seg: 2, at: 220, type: 'press', P: 3 }, { seg: 6, at: 270, type: 'pour', n: 3, P: 3.2 }, { seg: 6, at: 350, type: 'pour', n: 3, P: 2.7 }, { seg: 8, at: 90, type: 'press', P: 3 }, { seg: 8, at: 230, type: 'press', P: 2.6 }, { seg: 10, at: 230, type: 'pour', n: 4, P: 2.8 }, { seg: 10, at: 350, type: 'laser', P: 4.6 }, { seg: 12, at: 60, type: 'press', n: 2, P: 3 }],
+    segs: [
+      {L:420,w:16,p:0,b:0},
+      {L:250,y:90,b:14},
+      {L:330,b:0},
+      {L:250,y:90,b:14,p:5},
+      {L:330,b:0,p:8},
+      {L:250,y:90,b:14,p:0},
+      {L:940,b:0},
+      {L:250,y:-90,b:-14,p:-2},
+      {L:380,b:0,tun:1,p:-4},
+      {L:250,y:-90,b:-14,p:-3},
+      {L:440,b:0,p:0},
+      {L:250,y:-90,b:-14},
+      {L:330,b:0},
+    ] },
 ];
 // the first layouts, before 3.7. Laps set on them are kept, and their names still work in links and settings
 export const RETIRED = { rust: { now: 'canyon', name: 'Rust Canyon (first layout)', len: 4420 }, cinder: { now: 'rift', name: 'Cinder Rift (first layout)', len: 4577 }, glass: { now: 'gorge', name: 'Glass Gorge (first layout)', len: 5244 } };
 
-export const JUMPS = ['gap', 'drop', 'hop'];
+export const JUMPS = ['gap', 'drop', 'hop', 'glide', 'bridge'];
 
 const ease = (t, r = 0.3) => {
   const c = 1 / (1 - r);
@@ -266,11 +376,12 @@ export const WORLDS = {
   rust: {}, cinder: {}, glass: {},
   hull: { mag: 1, sparse: 1.7, rocks: 0, arches: false }, void: { mag: 1, sparse: 1.7, rocks: 0, arches: false }, city: { mag: 1, rocks: 0, arches: false, draft: 1 },
   maw: { mag: 1, rocks: 0, arches: false, tube: 16 }, sea: { flat: 1, arches: false, sea: [[5.2, 175, -5, 42], [1.8, 98, 42, 32], [0.6, 46, 70, 25]] },
+  wild: { rocks: 0, arches: false, sparse: 1.3 }, comet: { mag: 1, arches: false, sparse: 1.3 }, deep: { deep: 1 }, cloud: { mag: 1, rocks: 0, arches: false, sparse: 1.4 }, forge: { rocks: 0, arches: false, sparse: 1.3 },
   snow: { rocks: 0, balls: 1, bank: 0.55, arches: false, sparse: 1.6, plunge: 1 }, bowl: { rocks: 0, arches: false, sparse: 1.8, draft: 1, wear: 1 },
 };
 // the pieces each world can hold
 const RACE = ['boost', 'item'], ROCKY = ['gap', 'drop', 'hop', 'tun', 'cut', 'rock', ...RACE], STUNT = ['loop', 'roll', 'gap', 'drop', 'hop', 'tun', 'open', 'door', 'laser', 'slide', ...RACE], SPACE = ['hole', 'alien', ...STUNT];
-export const PARTS = { rust: ROCKY, cinder: ROCKY, glass: ROCKY, hull: SPACE, void: SPACE, city: STUNT, maw: ['valve', 'cell', 'nerve', ...RACE], sea: ['spout', 'rock', ...RACE], snow: ['poles', 'gap', 'drop', 'hop', ...RACE], bowl: ['loop', 'gap', 'drop', 'hop', 'door', 'laser', 'slide', ...RACE] };
+export const PARTS = { rust: ROCKY, cinder: ROCKY, glass: ROCKY, hull: SPACE, void: SPACE, city: STUNT, maw: ['valve', 'cell', 'nerve', ...RACE], sea: ['spout', 'rock', ...RACE], wild: ['snap', 'cap', 'cell', 'gap', 'drop', 'hop', 'tun', ...RACE], comet: ['crumb', 'bridge', 'vent', 'cell', 'gap', 'drop', 'hop', 'loop', 'open', 'rock', ...RACE], deep: ['current', 'vent', 'cell', 'alien', ...ROCKY], cloud: ['glide', 'vent', 'open', 'loop', 'roll', 'gap', 'drop', 'hop', ...RACE], forge: ['press', 'pour', 'belt', 'door', 'laser', 'slide', 'loop', 'gap', 'drop', 'hop', 'tun', 'open', ...RACE], snow: ['poles', 'gap', 'drop', 'hop', ...RACE], bowl: ['loop', 'gap', 'drop', 'hop', 'door', 'laser', 'slide', ...RACE] };
 const smooth5 = t => { t = Math.min(1, Math.max(0, t)); return t * t * t * (t * (t * 6 - 15) + 10); };
 // Everything placed on a built track sits at u: how many points along it is, so 3.5 is halfway from
 // point 3 to point 4. That way it rides along when the track is pulled about.
@@ -314,11 +425,24 @@ export class Sea {
 }
 // what a gate leaves open at time t: a gap around c, hw either side. A laser gate gives its beams instead
 export function gateAt(g, t, w, o = {}) {
-  const a = (t / g.P + g.p) * 6.28318; o.beams = null;
+  const a = (t / g.P + g.p) * 6.28318; o.beams = null; if (!BLOCK[g.type]) o.slabs = null;
   if (g.type === 'laser') { const n = g.n || 2; o.beams = [...Array(n)].map((_, i) => (w - 1.5) * Math.sin(a + i * 6.28318 / n * 0.8) * (i % 2 ? 0.75 : 1)); o.c = 0; o.hw = w; }
   else if (g.type === 'door') { const q = 0.5 + 0.5 * Math.sin(a), e = q * q * (3 - 2 * q); o.c = 0; o.hw = w * 0.26 + w * 0.8 * e; }
+  else if (BLOCK[g.type]) slabs(g, t, w, o);
   else { o.hw = g.hw || 6.5; o.c = Math.max(0, w - o.hw + 1) * Math.sin(a); }
   return o;
+}
+// Crushers, snapping plants and molten pours: several things side by side, each to its own beat.
+// Every one has a middle c, a half width hw, and k, from 0 when it is clear to 1 when it is shut
+export const BLOCK = { press: 1, snap: 1, pour: 1 };
+const beat = (f, down, hold, up) => (f < down ? f / down : f < hold ? 1 : f < hold + up ? 1 - (f - hold) / up : 0);
+function slabs(g, t, w, o) {
+  const n = g.n || 3, press = g.type === 'press', l = o.slabs || (o.slabs = []); l.length = n; o.c = 0; o.hw = w;
+  for (let i = 0; i < n; i++) {
+    const q = l[i] || (l[i] = {}), f = (t / g.P + g.p + (i * (g.step || 0.38)) % 1 + 100) % 1; q.f = f;
+    if (press) { q.hw = w / n; q.c = -w + (i + 0.5) * 2 * w / n; q.k = beat(f, 0.05, 0.42, 0.16); }
+    else { q.hw = g.type === 'snap' ? Math.min(5, w / n - 1.6) : 2.7; q.c = (n > 1 ? (i / (n - 1) * 2 - 1) * (w - q.hw - 1.5) : 0); q.k = g.type === 'snap' ? beat(f, 0.06, 0.44, 0.14) : beat(f, 0.07, 0.46, 0.09); }
+  }
 }
 
 export class Track {
@@ -326,13 +450,14 @@ export class Track {
     this.def = def;
     if (def.points) {
       const W = WORLDS[def.theme] || {}, ok = PARTS[def.theme] || ROCKY, bits = (def.bits || []).map((b, i) => ({ ...b, i })).filter(b => ok.includes(b.k)), d = this.def = def = { ...W, ...def, bits, ...(W.rocks === 0 ? { rocks: 0 } : {}), ...(W.arches === false ? { arches: false } : {}), pit: def.pit || [-250, -104] };
-      if (d.theme === 'city' && d.cars !== 0) d.traffic = { n: 10 + Math.round((d.cars ?? 1) * 20), v: 46 }; if (d.theme === 'sea' && d.storm !== 0) d.storm = 1; if (d.theme === 'snow' && d.rocks === 0 && def.balls === 0) d.balls = 0;
+      if (d.theme === 'city' && d.cars !== 0) d.traffic = { n: 10 + Math.round((d.cars ?? 1) * 20), v: 46 }; if ((d.theme === 'sea' || d.theme === 'cloud') && d.storm !== 0) d.storm = 1; if (d.theme === 'cloud' && d.storm) d.gusts = { P: 9, a: 24 }; if (d.theme === 'snow' && d.rocks === 0 && def.balls === 0) d.balls = 0;
       const f = fromPoints(d); this.raw = f.raw; this.S = f.S; this.twist = f.twist; this.loopAt = f.loops; this.sample(f.out, f.end, f.len, f.out[0].p);
       if (d.theme === 'bowl') { let a = 0; for (let i = 0; i < this.n; i++) a += this.k[i]; d.pitSide = a < 0 ? -1 : 1; }
       const put = b => ({ ...b, s: this.sOf(b.u) }), of = (...k) => bits.filter(b => k.includes(b.k)).map(put);
       d.cells = of('cell', 'spout').map(b => ({ s: b.s, n: 1, gap: 0, kind: b.k === 'spout' ? 'spout' : undefined, r: b.k === 'spout' ? 3.6 : 2.8 })); d.nerves = of('nerve').map((b, i) => ({ s: b.s, n: 9, turn: 0.55 * (b.d < 0 ? -1 : 1), p: i * 1.1 })); d.own = of('boost', 'item', 'rock'); d.aliens = of('alien').map(b => ({ s: b.s, P: b.P || 6 })); const holes = of('hole');
       this.holes = holes.map(b => { const w = this.scalar(this.w, b.s) - 4.6; return { s: b.s, x: Math.max(-w, Math.min(w, b.x ?? 9)), far: b.far || 280, bit: b }; });
-      this.buildSplits(d); this.buildJumps(d); this.gates = of('door', 'laser', 'slide', 'valve').sort((a, b) => a.s - b.s).map((b, i) => ({ P: b.P || 5, p: i * 0.37, type: b.k, n: b.n || 2, hw: b.k === 'valve' ? 14 : undefined, id: i, s: b.s, bit: b }));
+      this.buildSplits(d); this.buildJumps(d); this.gates = of('door', 'laser', 'slide', 'valve', 'press', 'snap', 'pour').sort((a, b) => a.s - b.s).map((b, i) => ({ P: b.P || 5, p: i * 0.37, type: b.k, n: b.n || (BLOCK[b.k] ? 3 : 2), hw: b.k === 'valve' ? 14 : undefined, id: i, s: b.s, bit: b }));
+      d.flows = of('belt', 'current').map(b => ({ s: b.s, x: b.x || 0, L: b.L || 170, v: (b.d < 0 ? -1 : 1) * 26, a: b.k === 'current' ? 5 : 0, hw: b.k === 'current' ? 5 : 4.6, kind: b.k, bit: b })); d.crumbs = of('crumb').map(b => ({ s: b.s, L: 40, c: b.side < 0 ? [0, 3] : b.side > 0 ? [3, 6] : [2, 4], T: b.T || 1, bit: b })); d.vents = of('vent').map(b => ({ s: b.s, x: b.x || 0, P: b.P || 4, bit: b })); d.caps = of('cap').map(b => ({ s: b.s, x: b.x || 0, bit: b })); this.buildMore(d);
       this.slalom = []; let id = 0; for (const b of of('poles')) { const e = this.sOf(b.e), L = this.wrap(e - b.s); for (let q = 0; q <= L; q += 92) { const s = this.wrap(b.s + q); if (this.nearJump(s, 10, 95) || this.scalar(this.loop, s)) continue; const w = this.scalar(this.w, s); this.slalom.push({ id, s, x: (id % 2 ? 1 : -1) * w * (0.36 + 0.16 * Math.sin(id * 1.7)) }); id++; } } this.slalom.sort((a, b) => a.s - b.s).forEach((q, i) => { q.id = i; });
       return;
     }
@@ -357,7 +482,7 @@ export class Track {
     this.segs = segs;
     const { out, end, len } = integrate(segs);
     this.sample(out, end, len, end);
-    this.buildSplits(def); this.buildJumps(def); this.buildGates(def); this.buildSlalom(def);
+    this.buildSplits(def); this.buildJumps(def); this.buildGates(def); this.buildSlalom(def); this.buildMore(def);
   }
   // distance round the lap of a place on the builder's points, and the other way about
   sOf(u) { const M = this.S.length, q = ((u * 48 % M) + M) % M, i = Math.floor(q), a = this.S[i], b = this.S[(i + 1) % M]; return b >= a && b - a < 40 ? a + (b - a) * (q - i) : a; }
@@ -415,10 +540,14 @@ export class Track {
   // climb to a cliff edge. The third, a kicker, is a small ramp standing on the track that you can miss.
   buildJumps(def) {
     let list; if (this.segs) { let at = 0; const st = this.segs.map(g => { const s = at; at += g.L; return s; }), k = this.length / at; list = (def.jumps || []).map(j => ({ ...j, s: (st[j.seg] + j.at) * k })); }
-    else list = (def.bits || []).filter(b => JUMPS.includes(b.k)).map(b => ({ type: b.k, s: this.sOf(b.u), x: b.x || 0, bit: b }));
+    else list = (def.bits || []).filter(b => JUMPS.includes(b.k)).map(b => ({ type: b.k, s: this.sOf(b.u), x: b.x || 0, len: b.len, from: b.T, bit: b }));
     this.jumps = []; this.hops = []; const snap = s => Math.round(s / this.ds / 6) * 6 * this.ds;
     for (const j of list.sort((a, b) => a.s - b.s)) {
       if (j.type === 'hop') { this.hops.push({ s: this.wrap(j.s), x: j.x || 0, hw: 4.4, L: 22, h: 3.4, T: 1.1, bit: j.bit, hop: 1 }); continue; }
+      // a glide: a gap so wide you are flying. Everyone takes the same line through the air, however fast they go
+      if (j.type === 'glide') { this.jumps.push({ s: snap(this.wrap(j.s)), L: 60, h: 9, gap: Math.round((j.len || 170) / this.ds) * this.ds, depth: 90, T: 0, glide: 1, H: 12, bit: j.bit }); continue; }
+      // a bridge: a hump you drive over, until the middle of it goes. from is when that is, in laps
+      if (j.type === 'bridge') { this.jumps.push({ s: snap(this.wrap(j.s)), L: 60, h: 6, gap: 24 * this.ds, depth: 40, T: 1.5, back: 64, from: j.from || 1, bit: j.bit }); continue; }
       const drop = j.type === 'drop'; this.jumps.push({ s: snap(this.wrap(j.s)), L: drop ? 150 : 50, h: drop ? 14 : 6.5, gap: drop ? 0 : 24 * this.ds, depth: 20, T: drop ? 1.55 : 1.45, drop, bit: j.bit });
     }
   }
@@ -427,6 +556,22 @@ export class Track {
     this.gates = []; if (!this.segs || !def.gates) return; let at = 0; const st = this.segs.map(g => { const s = at; at += g.L; return s; }), k = this.length / at;
     this.gates = def.gates.map((g, i) => ({ P: 5, p: i * 0.37, ...g, id: i, s: this.wrap((st[g.seg] + g.at) * k) })).sort((a, b) => a.s - b.s);
   }
+  // where along the lap a list of things begins, given as metres into one of the segments
+  place(l) { const at = []; let a = 0; for (const g of this.segs || []) { at.push(a); a += g.L; } return (l || []).map(c => ({ ...c, s: c.s !== undefined ? c.s : this.wrap((at[c.seg] + c.at) * this.length / a) })); }
+  // belts and currents, slabs of road that fall away, and wind. All of it runs off the race clock, so it is the same for everyone
+  buildMore(def) {
+    this.pace = this.length / 120;
+    this.flows = this.place(def.flows).map((f, i) => ({ L: 170, x: 0, hw: 4.6, v: 26, a: 0, p: i * 1.7, ...f, id: i }));
+    this.crumbs = this.place(def.crumbs).map((c, i) => { const w = this.scalar(this.w, c.s), [a, b] = c.c || [0, 3]; return { ...c, id: i, L: c.L || 36, c: [a, b], x0: a ? (a / 3 - 1) * w : -99, x1: b < 6 ? (b / 3 - 1) * w : 99, w, T: c.T || 1 }; });
+    this.vents = this.place(def.vents); this.caps = this.place(def.caps);
+  }
+  // the belt or current under x, d metres into it at time t
+  flowX(f, d, t) { return f.x + (f.a ? f.a * Math.sin(d * 0.022 - t * 0.55 + f.p) : 0); }
+  flow(s, x, t) { for (const f of this.flows) { const d = this.gap(f.s, s); if (d > 0 && d < f.L && Math.abs(x - this.flowX(f, d, t)) < f.hw) return f; } return null; }
+  // the slab that has fallen away from under this spot
+  hole(s, x, t) { for (const c of this.crumbs) if (t > c.T * this.pace && x > c.x0 + 0.5 && x < c.x1 - 0.5) { const d = this.gap(c.s, s); if (d > 2 && d < c.L - 1) return c; } return null; }
+  // wind across the track: it builds, holds and drops, then comes back from one side or the other
+  gust(t) { const g = this.def.gusts; if (!g || t < 3) return 0; const T = t / g.P, n = Math.floor(T), f = T - n, h = Math.sin(n * 127.1 + 11.7) * 43758.5453; return (h - Math.floor(h) < 0.5 ? -1 : 1) * ss(0.3, 0.46, f) * (1 - ss(0.82, 0.98, f)) * g.a; }
   // slalom gates: swinging from side to side down the hill, each a gap between two poles
   buildSlalom(def) {
     this.slalom = []; if (!this.segs || !def.slalom) return; const { from, to, gap } = def.slalom; let at = 0; const st = this.segs.map(g => { const s = at; at += g.L; return s; }), k = this.length / at, e = (st[to] + this.segs[to].L) * k;
@@ -435,14 +580,19 @@ export class Track {
   // how far a jump lifts or drops the ground at s
   rise(s) {
     for (const j of this.jumps) {
-      const d = this.gap(j.s, s); if (d < -j.L || d >= j.gap && d > 1e-3) continue;
+      const d = this.gap(j.s, s), back = j.back || 0; if (d < -j.L || d >= j.gap + back && d > 1e-3) continue;
       if (d <= 1e-3) { const u = 1 + Math.min(0, d) / j.L; return j.h * (j.drop ? ss(0, 0.86, u) : u ** 1.5); }
+      if (d >= j.gap) return j.h * (1 - ss(0, 1, (d - j.gap) / back)); if (this.shut(j)) return j.h;
       return -j.depth * Math.min(1, d / 3, (j.gap - d) / 3);
     }
     return 0;
   }
   // the edge crossed between two distances, if any
-  lip(a, b) { for (const j of this.jumps) if (this.gap(a, j.s) >= 0 && this.gap(j.s, b) > 1e-3 && b - a < 60) return j; return null; }
+  lip(a, b) { for (const j of this.jumps) if (!this.shut(j) && this.gap(a, j.s) >= 0 && this.gap(j.s, b) > 1e-3 && b - a < 60) return j; return null; }
+  // is this bridge still standing?
+  shut(j) { return j.from !== undefined && this.now < j.from * this.pace; }
+  // the wide gap being flown over at s, if any
+  gliding(s) { for (const j of this.jumps) if (j.glide) { const d = this.gap(j.s, s); if (d > -6 && d < j.gap + 40) return j; } return null; }
   // is s on a jump's ramp, over its chasm, or where ships come down?
   nearJump(s, before = 20, after = 150) { for (const j of this.jumps) { const d = this.gap(j.s, s); if (d > -j.L - before && d < j.gap + after) return true; } for (const j of this.hops) { const d = this.gap(j.s, s); if (d > -j.L - before && d < Math.min(70, after)) return true; } return false; }
   // the whole bend around a shortcut's marker
