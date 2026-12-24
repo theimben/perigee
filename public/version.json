@@ -1,10 +1,11 @@
 {
-  "code": 21,
-  "name": "5.2",
+  "code": 22,
+  "name": "5.3",
   "min": 20,
   "notes": [
-    "HD graphics: 2K photo textures on rock, roads, hulls, buildings, barriers and ships. Turn it on in Settings, Graphics",
-    "Each track's HD textures download the first time you race it, or get them all at once from Settings",
-    "Fixed odd dark reflections on Event Horizon"
+    "Every ship rebuilt from scratch: panelled bodywork, real jet engines, glass cockpits with a pilot inside",
+    "Airbrakes, flaps and rudders now move as you steer and brake",
+    "New paint jobs with numbers, sponsors, chipped paint and grime. HD adds lacquer, carbon fibre and sharper relief",
+    "New models for all garage parts and upgrades too"
   ]
 }
