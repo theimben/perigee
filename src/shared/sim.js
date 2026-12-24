@@ -214,6 +214,7 @@ export class Race {
     if (m.t !== 'e') return;
     // boulders coming loose are up to whoever flies the computer ships; so is telling a returning player what has gone
     if (m.k === 'fall' || m.k === 'rocks') { if (m.f !== this.sim) return; const l = Array.isArray(m.v) ? m.v.slice(0, 24) : []; this.inbox.push(() => { if (Array.isArray(m.b)) for (const id of m.b.slice(0, 200)) this.remove(id); for (const v of l) this.loosen(v); }); return; }
+    if (m.k === 'seat') { const s = S[m.i]; if (m.f === this.sim && s && s.me && this.hold) this.inbox.push(() => { if (this.hold) { this.sit(s, m.v); this.hold = 0; this.emit('seat', s); } }); return; }
     const s = S[m.i]; if (!mine(s)) return;
     this.inbox.push(() => {
       const by = S[m.by] || null, age = clamp(this.time - m.n, 0, 1);
@@ -239,8 +240,15 @@ export class Race {
     }
     this.rocks = this.rocks.filter(q => !q.solo); this.replay();
   }
+  // how a ship stands, for handing it back to its pilot
+  snap(s) { const r = v => Math.round(v * 100) / 100; return { d: r(s.dist), x: r(s.x), h: r(Math.max(1, s.h)), v: r(s.vs), l: s.lap, ls: r(s.lapStart), t: s.laps.map(r), e: Math.round(s.energy), i: s.item || '' }; }
+  sit(s, q) {
+    const ok = v => typeof v === 'number' && isFinite(v); if (!q || ![q.d, q.x, q.v, q.l, q.ls, q.e].every(ok)) return; const L = this.track.length, end = this.laps * L;
+    s.dist = Math.min(q.d, end - 40); s.lap = clamp(Math.min(q.l | 0, Math.floor(s.dist / L)), 0, this.laps - 1); s.lapStart = clamp(q.ls, 0, this.time); s.laps = Array.isArray(q.t) ? q.t.filter(ok).slice(0, s.lap) : s.laps; const [lo, hi] = this.track.bounds(s.dist, q.x); s.x = clamp(q.x, lo + 2.5, hi - 2.5); s.h = HOVER + 1; s.vs = clamp(q.v, 0, 200); s.energy = clamp(q.e, 25, 100); s.item = ITEMS[q.i] ? q.i : null;
+    Object.assign(s, { vx: 0, vh: 0, psi: 0, fly: null, trick: 0, wreckT: 0, off: 0, stun: 0, spin: 0, inv: 2.5, finish: 0, fake: false });
+  }
   // someone else is back in their own ship
-  here(pid) { for (const s of this.ships) if (s.pid === pid && !s.me) { s.bot = false; s.own = false; s.net = null; if (s.fake) { s.finish = 0; s.fake = false; } } this.replay(); if (this.sim === this.pid) this.tell({ k: 'rocks', i: this.me.id, b: [...this.broken], v: this.rocks.filter(q => q.fall).map(q => this.pack(q)) }); }
+  here(pid) { if (this.sim === this.pid) for (const s of this.ships) if (s.pid === pid && !s.me) this.tell({ k: 'seat', i: s.id, v: this.snap(s) }); for (const s of this.ships) if (s.pid === pid && !s.me) { s.bot = false; s.own = false; s.net = null; if (s.fake) { s.finish = 0; s.fake = false; } } this.replay(); if (this.sim === this.pid) this.tell({ k: 'rocks', i: this.me.id, b: [...this.broken], v: this.rocks.filter(q => q.fall).map(q => this.pack(q)) }); }
   // repeat finishes that may have been missed
   replay() { for (const s of this.ships) if (s.own && s.finish && !s.fake) this.outbox.push({ k: 'fin', i: s.id, time: s.finish, laps: s.laps }); }
   offline() { for (const s of this.ships) if (!s.me) { if (!s.own) s.net = null; s.bot = true; s.own = true; } this.online = false; this.outbox.length = 0; }

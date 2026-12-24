@@ -14,7 +14,7 @@ import { screenJoin } from './screen.js';
 // ship; the room keeps the player list, the shared clock and who runs the computer
 // rivals ("sim"), and passes messages between players. Public rooms also list
 // themselves in one Lobby object, which the game reads to show races to join.
-const VERSION = '11', MAX = 8, SILENT = 30000, START_IN = 9000, AUTO = 40000;
+const VERSION = '12', MAX = 8, SILENT = 30000, START_IN = 9000, AUTO = 40000, KEEP = 600000; // KEEP: how long a place is held for someone who has put the app away
 const int = (v, a, b, d) => (Number.isInteger(+v) && +v >= a && +v <= b ? +v : d);
 const cleanName = n => clean(n, 14, 'Pilot');
 const tag = async v => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('perigee:' + v)))].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
@@ -64,7 +64,7 @@ export class Room extends DurableObject {
     await this.save(); await this.ctx.storage.setAlarm(Date.now() + 60000);
     return true;
   }
-  // an empty room is forgotten a minute after the last player goes; a public one with company starts itself
+  // an empty room is forgotten ten minutes after the last player goes, so somebody who put the app away can come back; a public one with company starts itself
   async alarm() {
     if (!this.s) return;
     if (!this.people().length) { this.s = null; await this.ctx.storage.deleteAll(); return; }
@@ -84,7 +84,7 @@ export class Room extends DurableObject {
   title() { const h = this.people().find(o => o.p.id === this.s.host); return this.s.title || (h ? h.p.name : 'Pilot') + '’s race'; }
   send(w, o) { try { w.send(typeof o === 'string' ? o : JSON.stringify(o)); } catch { /* closing */ } }
   all(o, not) { const s = JSON.stringify(o); for (const { w } of this.people(not)) this.send(w, s); }
-  lobby(not) { const { code, host, sim, phase, track, tname, cls, fill, equal, mins = 3, pub, auto } = this.s, ps = this.people(not); this.announce(ps, true); this.all({ t: 'lobby', code, host, sim, phase, track, tname, cls, fill, equal, mins, pub, auto, title: this.title(), players: ps.map(({ p }) => ({ id: p.id, u: p.u, voice: p.voice, name: p.name, team: p.team, ship: p.ship, pilot: p.pilot, up: p.up, arms: p.arms, racing: p.racing })) }, not); }
+  lobby(not) { const { code, host, sim, phase, track, tname, cls, fill, equal, mins = 3, pub, auto } = this.s, ps = this.people(not); this.announce(ps, true); this.all({ t: 'lobby', code, host, sim, phase, track, tname, cls, fill, equal, mins, pub, auto, title: this.title(), players: ps.map(({ p }) => ({ id: p.id, u: p.u, voice: p.voice, name: p.name, team: p.team, ship: p.ship, pilot: p.pilot, up: p.up, arms: p.arms, racing: p.racing && !p.nap, nap: p.nap ? 1 : 0 })) }, not); }
 
   // an admin closed the room
   async shut() { for (const o of this.people()) { this.send(o.w, { t: 'no', why: 'An admin closed this room.' }); o.w.serializeAttachment(null); try { o.w.close(4003, 'closed'); } catch { /* closed */ } } if (this.s) { this.s.auto = 0; this.announce([], true); } this.s = null; await this.ctx.storage.deleteAll(); }
@@ -104,10 +104,11 @@ export class Room extends DurableObject {
     if (back) {
       if (!this.s.keys || !this.s.keys[back] || this.s.keys[back] !== q.get('key')) return refuse('The race moved on without you.');
       for (const o of this.people()) if (o.p.id === back) { o.w.serializeAttachment(null); try { o.w.close(4002, 'replaced'); } catch { /* closed */ } }
-      const p = { u, id: back, ...this.looks(Object.fromEntries(q)), racing: this.s.phase === 'race' && q.get('done') !== '1', open: true };
+      const p = { u, id: back, ...this.looks(Object.fromEntries(q)), racing: this.s.phase === 'race' && q.get('done') !== '1' && +q.get('no') === (this.s.no || 0), open: true };
+      if (this.people().length >= MAX) return refuse('That room is full now.');
       if (!this.people().length) this.s.host = this.s.sim = back;
       this.ctx.acceptWebSocket(w); w.serializeAttachment(p); this.seen.set(back, Date.now()); await this.save();
-      this.send(w, { t: 'you', id: back, key: this.s.keys[back] }); this.track(w); this.all({ t: 'here', id: back }, w); this.lobby();
+      this.send(w, { t: 'you', id: back, key: this.s.keys[back] }); this.track(w); await this.settle();
       return new Response(null, { status: 101, webSocket: client });
     }
     if (this.people().length >= MAX) return refuse('That room is full.');
@@ -128,11 +129,16 @@ export class Room extends DurableObject {
     if (!m || typeof m !== 'object') return;
     const host = p.id === this.s.host, s = this.s;
     switch (m.t) {
-      case 's': case 'e': if (p.open && raw.length < 4096) { m.f = p.id; const out = JSON.stringify(m); for (const o of this.people(w)) if (o.p.open) this.send(o.w, out); } return;
+      case 's': case 'e': if (p.open && raw.length < 4096) { m.f = p.id; const out = JSON.stringify(m); for (const o of this.people(w)) if (o.p.open && !o.p.nap) this.send(o.w, out); } return;
       case 'ping':
         this.send(w, { t: 'pong', c: m.c, s: now }); this.announce(this.people());
-        for (const o of this.people(w)) { const at = this.seen.get(o.p.id); if (at === undefined) this.seen.set(o.p.id, now); else if (now - at > SILENT) await this.drop(o.w); }
+        for (const o of this.people(w)) { const at = this.seen.get(o.p.id); if (at === undefined) this.seen.set(o.p.id, now); else if (now - at > (o.p.nap ? KEEP : SILENT)) await this.drop(o.w); }
         return;
+      // the app has gone into the background, and come back. The computer flies the ship in between
+      case 'nap': if (p.nap) return; p.nap = now; w.serializeAttachment(p); if (p.racing) this.all({ t: 'gone', id: p.id, nap: 1 }, w); await this.settle(); return;
+      case 'wake': if (!p.nap) return; p.nap = 0; w.serializeAttachment(p); await this.settle(); return;
+      // ready to take the ship back, if that race is still on
+      case 'seat': { const ok = p.racing && s.phase === 'race' && +m.no === (s.no || 0); if (ok) this.all({ t: 'here', id: p.id }, w); this.send(w, { t: 'seated', ok: ok ? 1 : 0, sim: s.sim }); return; }
       // voice is phone to phone; the room only passes the handshake along, and only in private rooms
       case 'rtc': { if (s.pub || !p.voice) return; const o = this.people().find(q => q.p.id === +m.to); if (o && o.p.voice) this.send(o.w, { t: 'rtc', f: p.id, d: m.d }); return; }
       case 'voice': p.voice = !!m.on && !s.pub; w.serializeAttachment(p); if (p.voice) this.send(w, { t: 'ice', servers: await this.ice() }); this.lobby(); return;
@@ -153,13 +159,13 @@ export class Room extends DurableObject {
   }
 
   async go() {
-    const s = this.s, ps = this.people(); if (!ps.length) return;
+    const s = this.s, all = this.people(), awake = all.filter(o => !o.p.nap), ps = awake.length ? awake : all; if (!ps.length) return; s.no = (s.no || 0) + 1;
     const humans = ps.map(o => ({ pid: o.p.id, name: o.p.name, team: o.p.team, ship: o.p.ship, up: o.p.up, arms: o.p.arms || armCode('') }));
     for (let i = humans.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [humans[i], humans[j]] = [humans[j], humans[i]]; }
     const bots = s.fill ? [...Array(MAX - humans.length)].map((_, i) => ({ pid: 0, team: i % 4, name: '' })) : [];
     for (const o of ps) { o.p.racing = o.p.open = true; o.w.serializeAttachment(o.p); }
     s.phase = 'race'; s.sim = s.host; s.auto = 0; await this.save();
-    this.lobby(); this.all({ t: 'start', at: Date.now() + START_IN, track: s.track, tname: s.tname, cls: s.cls, equal: s.equal ? 1 : 0, mins: s.mins || 3, sim: s.sim, roster: [...bots, ...humans] });
+    this.lobby(); const go = JSON.stringify({ t: 'start', no: s.no, at: Date.now() + START_IN, track: s.track, tname: s.tname, cls: s.cls, equal: s.equal ? 1 : 0, mins: s.mins || 3, sim: s.sim, roster: [...bots, ...humans] }); for (const o of ps) this.send(o.w, go);
   }
 
   // STUN is free and only tells a phone its own address. If TURN_KEY_ID and TURN_KEY_TOKEN are
@@ -172,10 +178,10 @@ export class Room extends DurableObject {
   // re-elect host and sim, and reopen the room once nobody is still racing
   async settle(not) {
     const ps = this.people(not), s = this.s; if (!s) return;
-    if (!ps.length) { s.auto = 0; this.announce([], true); await this.ctx.storage.setAlarm(Date.now() + 60000); return; }
-    if (!ps.some(o => o.p.id === s.host)) s.host = ps[0].p.id;
-    const open = ps.filter(o => o.p.open); if (open.length && !open.some(o => o.p.id === s.sim)) s.sim = (open.find(o => o.p.racing) || open[0]).p.id;
-    if (s.phase === 'race' && !ps.some(o => o.p.racing)) s.phase = 'lobby';
+    if (!ps.length) { s.auto = 0; this.announce([], true); await this.ctx.storage.setAlarm(Date.now() + KEEP); return; }
+    const up = ps.filter(o => !o.p.nap), host = ps.find(o => o.p.id === s.host); if (!host || (host.p.nap && up.length)) s.host = (up[0] || ps[0]).p.id;
+    const open = (up.length ? up : ps).filter(o => o.p.open); if (open.length && !open.some(o => o.p.id === s.sim)) s.sim = (open.find(o => o.p.racing) || open[0]).p.id;
+    if (s.phase === 'race' && up.length && !up.some(o => o.p.racing)) { s.phase = 'lobby'; for (const o of ps) if (o.p.racing) { o.p.racing = false; o.w.serializeAttachment(o.p); } }
     await this.timer(ps); await this.save(); this.lobby(not);
   }
   async drop(w) {

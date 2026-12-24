@@ -1,11 +1,11 @@
 {
-  "code": 28,
-  "name": "7.0",
-  "min": 28,
+  "code": 29,
+  "name": "7.1",
+  "min": 29,
   "notes": [
-    "Dogfight: three huge bowl arenas, twelve weapons to pick up, and rivals who shoot back. Play solo, online or on the TV",
-    "The Garage: eight new vehicles to buy, up to the Black Sun and its three spinning gold rings",
-    "Seven paint finishes, new patterns, trails, numbers and colours for every ship",
-    "Bigger guns for your ship, a sidearm for your pilot, and new helmets, suits and faces"
+    "Dogfight: hit the rim flat out to fly over the top of the arena, then drop back in",
+    "Put the app away or close it mid-race and you can rejoin. The computer flies your ship until you’re back",
+    "Dreadnought: glowing hoops mark every loop and twist, and falling off gets its own replay",
+    "The gravity wave can now be seen by whoever fires it, and boost arrows point the right way"
   ]
 }
