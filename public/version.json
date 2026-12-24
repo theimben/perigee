@@ -1,13 +1,10 @@
 {
-  "code": 26,
-  "name": "6.0",
+  "code": 27,
+  "name": "6.1",
   "min": 26,
   "notes": [
-    "Five new levels. Overgrowth: a glowing jungle where the plants bite",
-    "Breakup: race on a comet that falls apart under you, lap by lap",
-    "The Trench: the bottom of the sea, with currents to ride and an anglerfish that leaps",
-    "Stormhead: platforms above a thunderstorm, gusts of wind, and gaps so wide you fly them",
-    "The Foundry: conveyor belts, crushers and pouring metal",
-    "Ten new pieces in the track builder, and all five new worlds"
+    "The Trench is much smoother and sharper, with a remodelled reef: new corals, sea fans, kelp and brighter water",
+    "Stormhead, Overgrowth and The Foundry are lighter to run too",
+    "If one track makes the game lower its picture quality, the next track gets it back"
   ]
 }
