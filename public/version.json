@@ -1,11 +1,11 @@
 {
-  "code": 29,
-  "name": "7.1",
+  "code": 30,
+  "name": "7.2",
   "min": 29,
   "notes": [
-    "Dogfight: hit the rim flat out to fly over the top of the arena, then drop back in",
-    "Put the app away or close it mid-race and you can rejoin. The computer flies your ship until you’re back",
-    "Dreadnought: glowing hoops mark every loop and twist, and falling off gets its own replay",
-    "The gravity wave can now be seen by whoever fires it, and boost arrows point the right way"
+    "New main menu with a picture for everything, and it fits any screen",
+    "Garage: build your own ship, change your name and design your pilot without leaving the app",
+    "Your ship and pilot stay the same in the app and on the website, whichever one you change",
+    "The website’s Records page now shows every track with its fastest laps"
   ]
 }

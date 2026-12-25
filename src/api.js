@@ -67,6 +67,7 @@ export async function api(req, env, url, ctx) {
 
   const me = token ? await store.who(token) : null;
   if (!post && path === 'me') return send({ user: me ? await store.me(me.id) : null }, 200, jar && !me && !bearer ? { 'Set-Cookie': cookie('', 0) } : {});
+  if (!post && path === 'boards') { const cls = +url.searchParams.get('cls'); return send(await store.boards([1, 2, 3].includes(cls) ? cls : 0, me ? me.id : 0)); }
   if (!post && path === 'board') { const cls = +url.searchParams.get('cls'); return send(await store.board(str(url.searchParams.get('track'), 24), [1, 2, 3].includes(cls) ? cls : 0, me ? me.id : 0)); }
   if (path === 'logout') { if (me) await store.out(me.h); return send({ ok: 1 }, 200, { 'Set-Cookie': cookie('', 0) }); }
   if (!me) return bad('Sign in first.', 401);

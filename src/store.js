@@ -155,6 +155,11 @@ export class Store extends DurableObject {
     const rows = this.all('SELECT x.uname username,x.name,x.pilot,b.ms,b.at FROM bests b JOIN users x ON x.id=b.uid WHERE track=? AND cls=? AND x.status=0 ORDER BY ms,b.at LIMIT 50', track, cls), m = id && this.one('SELECT ms FROM bests WHERE track=? AND cls=? AND uid=?', track, cls, id);
     return { rows, mine: m ? { ms: m.ms, rank: this.rank(track, cls, m.ms) } : null };
   }
+  // every track at once: the three quickest on each, and how you stand
+  boards(cls, id) {
+    const out = {}, at = t => (out[t] = out[t] || { rows: [], mine: null }); for (const { track, k, ...r } of this.all('SELECT * FROM (SELECT b.track,x.uname username,x.name,x.pilot,b.ms,ROW_NUMBER() OVER (PARTITION BY b.track ORDER BY b.ms,b.at) k FROM bests b JOIN users x ON x.id=b.uid WHERE b.cls=? AND x.status=0) WHERE k<=3 ORDER BY track,k', cls)) at(track).rows.push(r);
+    if (id) for (const m of this.all('SELECT track,ms FROM bests WHERE cls=? AND uid=?', cls, id)) at(m.track).mine = { ms: m.ms, rank: this.rank(m.track, cls, m.ms) }; return { tracks: out };
+  }
   top() { return { rows: this.all('SELECT uname username,name,pilot,xp,races,wins,tds FROM users WHERE status=0 AND xp>0 ORDER BY xp DESC LIMIT 50') }; }
   pilot(l) { const u = this.one(`SELECT ${U} FROM users WHERE lname=? AND status=0`, l); return u ? { username: u.uname, name: u.name, ship: u.ship, pilot: u.pilot, created: u.created, stats: this.stats(u), bests: this.bests(u.id) } : no('No pilot with that name.', 404); }
 
