@@ -1,9 +1,10 @@
 {
-  "code": 38,
-  "name": "8.6",
+  "code": 39,
+  "name": "8.7",
   "min": 36,
   "notes": [
-    "Neon Heights has a new star goal: smash, shoot or skim past 12 cars. Guns now help instead of getting in the way",
-    "Eleven new achievements for upgrading your ship, collecting ships, and buying weapons and paint. Each medal pays points"
+    "Real fire and smoke: explosions, crashes, missile trails and dust are now filmed from a physical simulation of burning gas, and lit by each world’s sun",
+    "New thrusters: jets of hot gas with a white-hot core, and shock diamonds when you boost",
+    "Wreckage burns and throws embers, and the air shimmers behind your engines"
   ]
 }
