@@ -1,6 +1,7 @@
 // What the garage sells, and the short codes that say what somebody has fitted. Shared by the game, the phone controller,
 // the website and the server. Places in these lists are saved in codes, so only ever add to the end.
 import { costOf, readUps } from './upgrades.js';
+import { COURSES } from './feats.js';
 
 // ---- vehicles. The first four are free. c: main, second and trim colours. pat: the paint job they leave the yard in
 export const CRAFT = [
@@ -32,8 +33,8 @@ export const SUITS = [{ name: 'Fur collar', price: 1500 }, { name: 'Light piping
 export const EXTRAS = [{ name: 'Monocle', price: 900 }, { name: 'War paint', price: 900 }, { name: 'Cyber eye', price: 3500 }, { name: 'Breather mask', price: 4500 }];
 export const HEADS0 = ['Bare head', 'Goggled cap', 'Open helmet', 'Closed helmet', 'Bubble'], SUITS0 = ['Plain', 'Lapels', 'Band', 'Split'], EXTRAS0 = ['Bare face', 'Glasses', 'Shades', 'Scar', 'Freckles', 'Headset'];
 
-// everything with a price, by a short key: 's6' is the seventh vehicle, 'g2' the third gun
-const LISTS = { s: CRAFT, f: FINISHES, p: PATS, t: TRAILS, g: GUN_SHOP, d: SIDE_SHOP, l: LOAD_SHOP, h: HEADS, u: SUITS, e: EXTRAS };
+// everything with a price, by a short key: 's6' is the seventh vehicle, 'g2' the third gun, 'c1' the first locked track
+const LISTS = { s: CRAFT, f: FINISHES, p: PATS, t: TRAILS, g: GUN_SHOP, d: SIDE_SHOP, l: LOAD_SHOP, h: HEADS, u: SUITS, e: EXTRAS, c: COURSES };
 export const item = key => { const m = /^([a-z])(\d{1,2})$/.exec(String(key || '')); return (m && LISTS[m[1]] && LISTS[m[1]][+m[2]]) || null; };
 export const priceOf = key => { const i = item(key); return i ? i.price || 0 : 0; };
 // what somebody owns is a list of keys: 's4,g1,h2'. Free things are never in it

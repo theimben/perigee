@@ -80,6 +80,11 @@ function placeMovers(t, r) {
   if (T) for (let i = 0; i < T.n; i++) { const w = t.w[0] - 3.4, on = i % 3 === 2, lane = on ? -w * (0.62 + 0.38 * (i % 2)) : w * [-0.12, 0.45, 1][i % 3 ? 1 + (i >> 1) % 2 : 0]; add({ kind: 'car', s: 180 + (L - 260) * (i + r() * 0.5) / T.n, x: lane, v: on ? -T.v * 0.8 : T.v * (0.85 + r() * 0.3), r: 1.9, a: on ? 0 : 1.2, w: 0.3 + r() * 0.3, p: r() * 6, look: Math.floor(r() * 4), big: i % 7 === 3 ? 1 : 0 }); }
   for (const c of t.def.cells || []) { const from = segAt(t, c); for (let i = 0; i < c.n; i++) { const s = t.wrap(from + i * c.gap * (c.s === undefined ? L / t.segs.reduce((a, g) => a + g.L, 0) : 1)), w = t.scalar(t.w, s); add({ kind: c.kind || 'cell', lift: c.kind === 'spout' ? 21 : 0, s, x: (r() * 2 - 1) * w * 0.4, a: w * (0.35 + r() * 0.2), w: (0.45 + r() * 0.5) * (c.fast || 1), p: r() * 6, r: c.r || 2.5 }); } }
   for (const c of t.vents || []) add({ kind: 'vent', s: c.s, x: c.x || 0, P: c.P || 4, p: c.p === undefined ? r() : c.p, from: (c.from || 0) * t.pace, r: 3.4, lift: 24 }); for (const c of t.caps || []) add({ kind: 'cap', s: c.s, x: c.x || 0, r: 3.6, lift: 20 });
+  // toy bricks across the road, bumpers, marching doodles, and wisps that run away from you
+  for (const c of t.walls || []) { const w = t.scalar(t.w, c.s), n = Math.floor((w * 2 - 1) / 3.5); for (let k = 0; k < (c.n || 1); k++) for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 3.5; if (c.hole !== undefined && Math.abs(x - c.hole) < 4.4) continue; add({ kind: 'brick', fix: 1, s: t.wrap(c.s + k * (c.gap || 60)), x, r: 1.65, look: (i + k * 2) % 5 }); } }
+  for (const c of t.bumps || []) add({ kind: 'bump', fix: 1, s: c.s, x: c.x || 0, r: 2.5 });
+  (t.bugs || []).forEach((c, row) => { const w = t.scalar(t.w, c.s), n = c.n || 5; for (let k = 0; k < (c.rows || 1); k++) for (let i = 0; i < n; i++) add({ kind: 'bug', fix: 1, row: row * 10 + k, s: t.wrap(c.s + k * 26), x: (i - (n - 1) / 2) * 4.6, a: Math.max(0.5, w - (n - 1) * 2.3 - 2.4), w: 6.28318 / (c.P || 6), p: k * 2.2 + row, r: 1.7, look: (row + k) % 4 }); });
+  for (const c of t.wisps || []) { const w = t.scalar(t.w, c.s); add({ kind: 'wisp', s: c.s, x: 0, a: w * 0.62, w: 0.7 + r() * 0.5, p: r() * 6, v: L / t.pace * 0.80, r: 2.2 }); }
   for (const c of t.aliens || t.def.aliens || []) add({ kind: 'alien', s: segAt(t, c), x: 0, w: t.scalar(t.w, segAt(t, c)), P: c.P || 6, p: r(), r: 3.1 });
   return o;
 }
@@ -142,6 +147,7 @@ export class Race {
     this.rings = []; for (const j of t.jumps) { const w = t.scalar(t.w, j.s); for (const f of [-0.55, 0, 0.55]) this.boosts.push({ s: j.s - 30, x: f * w }); if (j.glide) { const x0 = (r() < 0.5 ? -1 : 1) * (w - 5); for (const f of [0.2, 0.5, 0.8]) this.rings.push({ s: j.s + f * (j.gap + 26), x: f === 0.5 ? -x0 : x0 * (f < 0.5 ? 0.1 : 0.55), h: j.h * (1 - f) + 4 * j.H * f * (1 - f) + HOVER }); continue; } this.rings.push({ from: j.from, s: j.s + (j.drop ? 50 : 36), x: (r() * 2 - 1) * (w - 7), h: j.drop ? 17.6 : 11.6 }); }
     for (const h of t.hops) this.boosts.push({ s: h.s - 44, x: h.x });
     t.rocks = t.rocks || placeRocks(t, this.cuts, r); for (const q of t.rocks) q.hp = undefined; this.rocks = t.rocks.slice(); this.movers = placeMovers(t, r);
+    this.tokens = this.trial ? [] : t.notes || []; this.jackpot = t.def.jackpot || 8;
     // lines of boosts that wind round a tube, for those who can follow them
     for (const n of t.def.nerves || []) { const from = segAt(t, n); for (let i = 0; i < n.n; i++) { const s = t.wrap(from + i * 34 * (n.s === undefined ? L / t.segs.reduce((a, g) => a + g.L, 0) : 1)), w = t.scalar(t.w, s); this.boosts.push({ s, x: (w - 7) * Math.sin(n.p + i * n.turn), nerve: 1 }); } }
   }
@@ -174,7 +180,7 @@ export class Race {
     if (live) for (const q of this.movers) if (q.kind === 'alien' && !(q.gone > this.time)) { const m = moving(q, this.time, this.track.length, MV); if (m.pose !== q.was) { if (m.pose === 3 || (m.pose === 1 && q.was === 0)) this.emit('alien', this.me || this.ships[0], { q: { id: q.id, s: q.s, x: m.x, side: m.side }, land: m.pose === 3 }); q.was = m.pose; } }
     if (live && (this.track.crumbs.length || this.track.jumps.length)) { const t = this.track, a = this.time - dt, b = this.time, hit = T => T * t.pace > a && T * t.pace <= b, say = (s, x, k) => this.emit('slab', this.me || this.ships[0], { q: { s, x }, k }); for (const c of t.crumbs) { if (hit(c.T)) say(c.s + c.L / 2, (Math.max(-c.w, c.x0) + Math.min(c.w, c.x1)) / 2, 1); else if (hit(c.T - 3 / t.pace)) say(c.s + c.L / 2, 0, 0); } for (const j of t.jumps) if (j.from !== undefined) { if (hit(j.from)) say(j.s + j.gap / 2, 0, 1); else if (hit(j.from - 3 / t.pace)) say(j.s + j.gap / 2, 0, 0); } }
     if (live && this.track.def.gusts) { const P = this.track.def.gusts.P, a = (this.time - dt) / P % 1, b = this.time / P % 1; if (this.time > 3 && a < 0.3 && b >= 0.3) this.emit('gust', this.me || this.ships[0], { d: Math.sign(this.track.gust(this.time + P * 0.2)) }); }
-    if (live) for (const g of this.track.gates) if (BLOCK[g.type]) { let bits = 0; gateAt(g, this.time, this.track.scalar(this.track.w, g.s), BT); BT.slabs.forEach((q, i) => { if (q.k < 0.9) return; bits |= 1 << i; if (g.was !== undefined && !(g.was >> i & 1)) this.emit('beat', this.me || this.ships[0], { q: { s: g.s, x: q.c }, k: g.type }); }); g.was = bits; }
+    if (live) for (const g of this.track.gates) if (BLOCK[g.type]) { if (g.type === 'swing') continue; let bits = 0; gateAt(g, this.time, this.track.scalar(this.track.w, g.s), BT); BT.slabs.forEach((q, i) => { if (q.k < 0.9) return; bits |= 1 << i; if (g.was !== undefined && !(g.was >> i & 1)) this.emit('beat', this.me || this.ships[0], { q: { s: g.s, x: q.c }, k: g.type }); }); g.was = bits; }
     if (live) { this.collide(); this.weapons(dt); this.order(); if (this.falls && (!this.online || this.away || this.sim === this.pid)) this.nature(dt); }
   }
 
@@ -281,12 +287,12 @@ export class Race {
     // black holes: some aim for the middle, the rest keep well clear
     if (t.holes && !s.finish) for (const q of t.holes) { const d = t.gap(s.dist, q.s); if (d < -4 || d > v * 2.1) continue; if (a.hole !== q) { a.hole = q; a.dare = this.rnd() < 0.4 && !this.trial; a.off = (this.rnd() - 0.5) * 5.4; } want = a.dare ? q.x + a.off : Math.abs(want - q.x) < 10 ? q.x - Math.sign(q.x || 1) * 11 : want; break; }
     // ride a belt or current going our way, and stay off one that isn't
-    for (const f of t.flows) { const d = t.gap(f.s, s.dist + v * 0.5); if (d < -30 || d > f.L) continue; const c = t.flowX(f, Math.max(0, d), this.time + 0.5); if (f.v > 0) { if (Math.abs(c - s.x) < 10 && s.id % 4) want = c; } else if (Math.abs(want - c) < f.hw + 1.5) want = c + (want >= c ? 1 : -1) * (f.hw + 2.4); }
+    for (const f of t.flows) { const d = t.gap(f.s, s.dist + v * 0.5); if (d < -30 || d > f.L) continue; const c = t.flowX(f, Math.max(0, d), this.time + 0.5); if (f.kind === 'flare') { if (s.energy < 62 || s.id % 3) { if (Math.abs(want - c) < f.hw + 1.5) want = c + (want >= c ? 1 : -1) * (f.hw + 2.4); } else if (Math.abs(c - s.x) < 10) want = c; } else if (f.v > 0) { if (Math.abs(c - s.x) < 10 && s.id % 4) want = c; } else if (Math.abs(want - c) < f.hw + 1.5) want = c + (want >= c ? 1 : -1) * (f.hw + 2.4); }
     // round the holes in the road, as they will be when we get there
     for (const c of t.crumbs) { const d = t.gap(s.dist, c.s); if (d < -c.L || d > v * 1.7 || this.time + Math.max(0, d) / v + 0.4 < c.T * t.pace) continue; const l = c.c[0] > 0, h = c.c[1] < 6; if (a.crumb !== c.id) { a.crumb = c.id; a.slip = this.rnd() < 0.05 ? 3.5 : 0; } if (want > c.x0 - 3 && want < c.x1 + 3) want = l && (!h || Math.abs(s.x - c.x0) < Math.abs(s.x - c.x1)) ? Math.min(want, c.x0 - 3.2 + a.slip) : Math.max(want, c.x1 + 3.2 - a.slip); break; }
     if (t.def.gusts) want -= t.gust(this.time) * 0.09;
     // gates: aim for where the gap will be. Now and then one misjudges it
-    for (const g of t.gates) { const d = t.gap(s.dist, g.s); if (d < 0 || d > v * 1.9) continue; if (a.gate !== g.id) { a.gate = g.id; a.miss = this.rnd() < 0.1 ? (this.rnd() - 0.5) * 16 : 0; } const o = gateAt(g, this.time + d / v, t.scalar(t.w, g.s), GT); if (o.slabs) { const l = o.slabs, c = l.filter(q => q.k < 0.12 && (g.type !== 'press' || q.f > 0.55 && q.f < 0.95)).map(q => q.c); if (g.type !== 'press') { const e = [-w - 1, ...l.flatMap(q => [q.c - q.hw, q.c + q.hw]), w + 1]; for (let i = 0; i < e.length; i += 2) if (e[i + 1] - e[i] > 3.6) c.push((e[i] + e[i + 1]) / 2); } if (c.length) want = c.reduce((m, q) => (Math.abs(q - s.x) < Math.abs(m - s.x) ? q : m)) + a.miss * 0.5; } else if (o.beams) { let best = want, bc = -1; for (let q = -w + 3; q <= w - 3; q += 1.5) { const m = Math.min(5, ...o.beams.map(b => Math.abs(b - q))) - Math.abs(q - s.x) * 0.06; if (m > bc) { bc = m; best = q; } } want = best + a.miss * 0.4; } else want = clamp(want, o.c - Math.max(0, o.hw - 4), o.c + Math.max(0, o.hw - 4)) + a.miss; break; }
+    for (const g of t.gates) { const d = t.gap(s.dist, g.s); if (d < 0 || d > v * 1.9) continue; if (a.gate !== g.id) { a.gate = g.id; a.miss = this.rnd() < 0.1 ? (this.rnd() - 0.5) * 16 : 0; } const w0 = t.scalar(t.w, g.s), o = gateAt(g, this.time + d / v, w0, GT); if (g.type === 'cross' && !(o.slabs[0].k && Math.abs(o.slabs[0].c) < w0 + 14)) break; if (o.slabs) { const l = g.type === 'worm' ? o.slabs.slice().sort((a, b) => a.c - b.c) : o.slabs, c = l.filter(q => q.k < 0.12 && (g.type !== 'press' || q.f > 0.55 && q.f < 0.95)).map(q => q.c); if (g.type !== 'press') { const e = [-w - 1, ...l.flatMap(q => [q.c - q.hw, q.c + q.hw]), w + 1]; for (let i = 0; i < e.length; i += 2) if (e[i + 1] - e[i] > 3.6) c.push((e[i] + e[i + 1]) / 2); } if (c.length) want = c.reduce((m, q) => (Math.abs(q - s.x) < Math.abs(m - s.x) ? q : m)) + a.miss * 0.5; } else if (o.beams) { let best = want, bc = -1; for (let q = -w + 3; q <= w - 3; q += 1.5) { const m = Math.min(5, ...o.beams.map(b => Math.abs(b - q))) - Math.abs(q - s.x) * 0.06; if (m > bc) { bc = m; best = q; } } want = best + a.miss * 0.4; } else want = clamp(want, o.c - Math.max(0, o.hw - 4), o.c + Math.max(0, o.hw - 4)) + a.miss; break; }
     let ram = false; a.ram = Math.max(0, (a.ram || 0) - dt);
     if (!s.finish && this.state === 'race') {
       if (!a.ram && this.clsIndex && this.rnd() < dt * [0, 0.25, 0.45][this.clsIndex]) for (const o of this.ships) { const g = o.dist - s.dist, dx = o.x - s.x; if (o !== s && !o.wreckT && !o.inv && Math.abs(g) < 7 && Math.abs(dx) > 3.6 && Math.abs(dx) < 10 && t.inLane(o.dist, o.x) === t.inLane(s.dist, s.x)) { const [l, h] = t.bounds(o.dist, o.x); if ((dx > 0 ? h - o.x : o.x - l) < 9) { a.ram = 0.7; a.prey = o; break; } } }
@@ -312,7 +318,7 @@ export class Race {
 
   // the nearest clear way past any boulders just ahead
   dodge(s, want, lo, hi) {
-    const l = []; for (const q of this.rocks) { if (q.bolt && (q.id + s.id) % 5 === 0) continue; const g = this.track.gap(s.dist, q.s); if (g > (q.bolt ? -8 : 0) && g < (q.bolt ? 280 : 100) && Math.abs(q.x) < hi + 4) l.push(q); } const v = Math.max(20, s.vs), L = this.track.length; for (const q of this.movers) { if (q.gone > this.time || q.lift) continue; const n = moving(q, this.time, L, MV), g = this.track.gap(s.dist, n.s), rel = Math.max(12, v - q.v); if (g > -2 && g < rel * 1.5) { const m = moving(q, this.time + g / rel, L, {}); if (!m.on || m.h > 5) continue; l.push({ x: m.x, r: q.r + (q.big ? 1.4 : 0.4) }); } } if (!l.length) return want;
+    const l = []; for (const q of this.rocks) { if (q.bolt && (q.id + s.id) % 5 === 0) continue; const g = this.track.gap(s.dist, q.s); if (g > (q.bolt ? -8 : 0) && g < (q.bolt ? 280 : 100) && Math.abs(q.x) < hi + 4) l.push(q); } const v = Math.max(20, s.vs), L = this.track.length; for (const q of this.movers) { if (q.gone > this.time || q.lift || q.kind === 'brick' || q.kind === 'bump' || q.kind === 'wisp' || q.kind === 'shade') continue; const n = moving(q, this.time, L, MV), g = this.track.gap(s.dist, n.s), rel = Math.max(12, v - q.v); if (g > -2 && g < rel * 1.5) { const m = moving(q, this.time + g / rel, L, {}); if (!m.on || m.h > 5) continue; l.push({ x: m.x, r: q.r + (q.big ? 1.4 : 0.4) }); } } if (!l.length) return want;
     let best = want, bc = 1e9; for (const c of [want, ...l.flatMap(q => [q.x - q.r - 3.4, q.x + q.r + 3.4])]) { if (c !== want && (c < lo || c > hi)) continue; let cost = Math.abs(c - want) + Math.abs(c - s.x) * 0.3; for (const q of l) if (Math.abs(q.x - c) < q.r + 2.9) cost += 40; if (cost < bc) { bc = cost; best = c; } } return best;
   }
 
@@ -351,7 +357,7 @@ export class Race {
     if (t.def.wear) { vt *= 1 + 0.07 * clamp(-Math.sign(k) * s.x / w, -0.4, 1) * Math.min(1, Math.abs(k) * 170); if (live && vf > this.cls.v * 0.82 && s.energy > 18 && !s.finish) s.energy -= 0.95 * dt; }
     if (t.def.draft) vt *= 1 + 0.12 * this.draft(s, dt, w);
     // belts and currents carry you along, or hold you back
-    if (t.flows.length && (t.def.deep || s.h < 3)) { const f = t.flow(s.dist, s.x, this.time); if (f) { const v = f.v * this.cls.v / 126; vt += v; vf += (v > 0 ? Math.max(0, vt - vf) : Math.min(0, vt - vf)) * 1.4 * dt; if (s.flowOn !== f.id) this.emit('flow', s, { f, v }); s.flowOn = f.id; } else s.flowOn = -1; }
+    if (t.flows.length && (t.def.deep || s.h < 3)) { const f = t.flow(s.dist, s.x, this.time); if (f) { const v = f.v * this.cls.v / 126; vt += v; vf += (v > 0 ? Math.max(0, vt - vf) : Math.min(0, vt - vf)) * 1.4 * dt; if (s.flowOn !== f.id) this.emit('flow', s, { f, v }); s.flowOn = f.id; if (f.kind === 'flare' && live && !s.finish) { if ((s.hotT = (s.hotT || 0) + dt) > 0.5) { s.hotT -= 0.5; this.emit('hot', s); } if (!s.shieldT && !s.inv) { this.how = 'heat'; this.hurt(s, 8.5 * dt, null); this.how = ''; if (s.wreckT) return; } } } else s.flowOn = -1; }
     if (s.boostT > 0) { vt *= 1.3; A *= 2.8; th = Math.max(th, 1); }
     if (s.stun > 0) { th *= 0.25; }
     const r = vf / vt;
@@ -429,13 +435,25 @@ export class Race {
     }
 
     if (live && this.movers.length && !s.finish) for (const q of this.movers) {
-      if (q.gone > this.time) continue; const m = moving(q, this.time, t.length, MV), g = t.gap(m.s, s.dist); if (!m.on || (m.h && m.h - s.h > q.r + 0.6)) continue; const len = q.kind === 'car' ? (q.big ? 7.5 : 4.6) : q.r + 3; const dx = s.x - m.x, wide = q.r + (q.big ? 2.2 : 1.5);
+      if (q.gone > this.time || (q.fix && Math.abs(t.gap(q.s, s.dist)) > 12)) continue; const m = moving(q, this.time, t.length, MV), g = t.gap(m.s, s.dist); if (!m.on || (m.h && m.h - s.h > q.r + 0.6)) continue; const len = q.kind === 'car' ? (q.big ? 7.5 : 4.6) : q.r + 3; const dx = s.x - m.x, wide = q.r + (q.big ? 2.2 : 1.5);
       // brushing past traffic pays
       if (q.kind === 'car') { const was = s.near && s.near[q.id]; if (Math.abs(g) < 30) { (s.near = s.near || {})[q.id] = g; if (was < 0 && g >= 0 && s.h < 6 && Math.abs(dx) > wide && Math.abs(dx) < wide + 2.6) { s.energy = Math.min(100, s.energy + 6); s.boostT = Math.max(s.boostT, 0.4); this.emit('near', s); } } else if (was !== undefined) delete s.near[q.id]; }
       if (Math.abs(g) > len || Math.abs(dx) > wide || s.h > (q.kind === 'spout' ? 9 : q.lift ? 3.4 : 4.6) + (q.kind === 'alien' ? m.h : 0)) continue;
       if (q.lift) { if (!s.fly) { s.fly = { h: 0, gap: 0, hop: 1 }; s.flyG = FALLG; s.vh = q.kind === 'spout' ? clamp(s.vh + 12, 21, 26) : q.lift; if (q.kind === 'vent') s.boostT = Math.max(s.boostT, 0.8); s.trick = s.tk = 0; s.flyT = 0; if (s.bot && this.rnd() < 0.5) s.trick = 1; this.emit('jump', s, { spout: q.kind === 'spout' ? 1 : 0, up: q.kind, q }); } continue; }
+      if (q.kind === 'bump') { if (q.hitT > this.time && q.hitBy === s.id) continue; q.hitT = this.time + 0.4; q.hitBy = s.id; const lit = s.lamps || (s.lamps = new Set()); lit.add(q.id); s.vx = (dx >= 0 ? 1 : -1) * 15; s.vh = Math.max(s.vh, 3); s.boostT = Math.max(s.boostT, 0.5); this.emit('bumper', s, { q, n: lit.size }); if (lit.size >= this.jackpot) { lit.clear(); s.boostT = Math.max(s.boostT, 1.8); s.energy = Math.min(100, s.energy + 30); this.emit('jackpot', s); } break; }
+      if (q.kind === 'wisp') { this.smash(q, s); s.boostT = Math.max(s.boostT, 0.7); s.energy = Math.min(100, s.energy + 15); break; }
+      // a ghost: go through at a boost and it scatters. Any slower and it takes the warmth out of you
+      if (q.kind === 'shade') { if (s.chillT > this.time) continue; s.chillT = this.time + 1; if (s.boostT > 0 || s.shieldT) { this.smash(q, s); s.energy = Math.min(100, s.energy + 6); } else { s.vs *= 0.7; s.stun = Math.max(s.stun, 0.35); this.emit('chill', s, { q }); this.hurt(s, 6, null); if (s.wreckT) return; } break; }
+      if (q.kind === 'brick' || q.kind === 'bug') { this.smash(q, s); if (!s.shieldT) this.barge(s, q.kind === 'brick' ? 0.968 : 0.955, 0, 0.6, 1.2); if (s.wreckT) return; continue; }
       const slam = s.slamT > 0.8 && !s.inv && !s.shieldT, full = Math.abs(dx) < q.r * 0.8, head = q.v < 0; this.smash(q, s); if (slam && this.takedown(s, q.kind)) return; if (!s.shieldT) { this.barge(s, s.boostT > 0 ? 0.85 : full ? (head ? 0.42 : 0.62) : 0.8, (dx >= 0 ? 1 : -1) * 6, 3, (full ? 14 : 8) + (head ? 8 : 0)); if (s.wreckT) return; } break;
     }
+
+    // trails: every one you take without missing is worth a little more than the last
+    if (live && s.human && this.tokens.length && !s.finish) for (const q of this.tokens) {
+      if (!(t.gap(d0, q.s) >= 0 && t.gap(q.s, s.dist) > 0)) continue; const r1 = t.rise(s.dist), y = q.y ? q.y - r1 : 1.4;
+      if (Math.abs(s.x - q.x) < 3.3 && Math.abs(s.h - y) < 3.9) { s.run = (s.run || 0) + 1; s.had = s.had || {}; s.had[q.id] = this.time; s.boostT = Math.max(s.boostT, 0.16); s.energy = Math.min(100, s.energy + 0.6); this.emit('token', s, { q, n: s.run }); } else { if (s.run > 3) this.emit('miss', s, { n: s.run }); s.run = 0; }
+    }
+    if (live && t.def.echo && s.human && !s.finish) this.echo(s, dt);
 
     if (live && t.holes && t.holes.length && !s.finish) for (const q of t.holes) {
       const g = t.gap(s.dist, q.s), dx = q.x - s.x; if (g > 70 || g < -12) continue;
@@ -457,7 +475,7 @@ export class Race {
       if (!s.finish && !s.out && !this.trial) { this.guns(s, dt); if (s.up[5]) { s.rackT = s.item ? 0 : s.rackT + dt; if (s.rackT > 34 - 4.5 * s.up[5]) { s.rackT = 0; s.item = 'lance'; s.ai.fire = 1 + this.rnd() * 3; this.emit('pickup', s, { rack: 1 }); } } }
       const lap = Math.floor(s.dist / L);
       if (lap > s.lap && s.dist > 0) {
-        const lt = this.time - s.lapStart; if (s.part) s.part = 0; else s.laps.push(lt); s.lapStart = this.time; s.lap = lap;
+        const lt = this.time - s.lapStart; if (s.part) s.part = 0; else s.laps.push(lt); s.lapStart = this.time; s.lap = lap; if (s.lamps) s.lamps.clear();
         if (lap >= this.laps && !s.finish && !s.out) { s.finish = this.time; s.fake = this.away ? !s.me : this.online && !!s.pid && !s.me; s.item = null; this.finished.push(s); this.tell({ k: 'fin', i: s.id, time: s.finish, laps: s.laps }); this.emit('finish', s, { lap: lt }); }
         else if (!s.finish) this.emit('lap', s, { lap: lt });
         if (this.ships.length === 1) { this.rocks = t.rocks.concat(this.rocks.filter(q => q.fall)); this.broken.clear(); } // alone on the track, every lap is the same
@@ -472,13 +490,26 @@ export class Race {
     s.spin = s.stun > 0 ? s.spin + dt * 9 : 0;
   }
 
+  // the way you flew your last lap, flown again beside you. Sit in its wake for a tow, and beat it home for more
+  echo(s, dt) {
+    const L = this.track.length, T = this.time - s.lapStart, E = s.trace || (s.trace = { lap: s.lap, now: [], old: null, t: 0 }); if (s.lap !== E.lap) { if (E.old && s.laps.length > 1 && s.laps[s.laps.length - 1] < s.laps[s.laps.length - 2]) this.emit('pace', s); E.old = s.lap === E.lap + 1 ? E.now : null; E.now = []; E.lap = s.lap; }
+    const k = Math.floor(T * 10); if (E.now.length <= k) E.now.push([s.dist - s.lap * L, s.x, Math.max(HOVER, s.h)]); const O = E.old, f = T * 10; E.at = null; if (!O || f + 1 >= O.length) return;
+    const i = Math.floor(f), a = O[i], b = O[i + 1], m = f - i, q = E.at = { dist: s.lap * L + a[0] + (b[0] - a[0]) * m, x: a[1] + (b[1] - a[1]) * m, h: a[2] + (b[2] - a[2]) * m }, g = q.dist - s.dist; if (g > 3 && g < 46 && Math.abs(q.x - s.x) < 3) { s.boostT = Math.max(s.boostT, 0.1); if ((E.t += dt) > 0.8) { E.t = 0; this.emit('echo', s); } }
+  }
   // a row of crushers, snapping plants or molten pours. True if the ship was lost
   block(s, g, o) {
-    const press = g.type === 'press', q = s.h > 9 ? null : o.slabs.find(q => Math.abs(s.x - q.c) < q.hw + (press ? 0 : 0.7)); if (!q) return false;
+    const T = g.type, press = T === 'press', bar = T === 'bar', low = s.h < 9, q = low ? o.slabs.find(q => Math.abs(s.x - q.c) < q.hw + (press || bar ? 0 : 0.7)) : null;
+    // nerve pays here too: between the giant's feet, under the worm, right behind the pendulum or right in front of the train
+    if (low && (T === 'stomp' || T === 'worm')) { const a = Math.min(o.slabs[0].c, o.slabs[1].c), b = Math.max(o.slabs[0].c, o.slabs[1].c); if (!q && s.x > a && s.x < b && (T === 'stomp' || o.slabs[0].k > 0.5 || o.slabs[1].k > 0.5)) { s.boostT = Math.max(s.boostT, 0.6); s.energy = Math.min(100, s.energy + 4); s.gateT = this.time + 0.6; this.emit('under', s, { g }); } }
+    if (low && !q && T === 'swing') for (const p of o.slabs) { const d = s.x - p.c; if (Math.abs(d) < p.hw + 3.6 && d * p.v < 0) { s.boostT = Math.max(s.boostT, 0.5); s.gateT = this.time + 0.6; this.emit('tick', s, { g }); break; } }
+    if (low && !q && T === 'cross') { const p = o.slabs[0], d = (s.x - p.c) * p.d - p.hw; if (p.k && d > 0 && d < 15) { s.boostT = Math.max(s.boostT, 0.7); s.gateT = this.time + 0.6; this.emit('near', s, { g }); } }
+    if (!q) return false; if (T === 'swing' && !(q.k > 0.5)) return false;
+    // caught by a bar on its way up: it throws you
+    if (bar && q.f < 0.11 && q.k > 0.02 && !s.fly) { s.gateT = this.time + 0.6; s.fly = { h: 0, gap: 0, hop: 1 }; s.flyG = FALLG; s.vh = 18; s.trick = s.tk = 0; s.flyT = 0; s.boostT = Math.max(s.boostT, 0.6); this.emit('jump', s, { up: 'bar' }); this.emit('lift', s, { g }); return false; }
     if (q.k <= 0.5) { // nerve pays: straight down an open throat, or under a hammer on its way down
       if (g.type === 'snap' && Math.abs(s.x - q.c) < q.hw - 0.4) { s.boostT = Math.max(s.boostT, 0.9); s.energy = Math.min(100, s.energy + 5); s.gateT = this.time + 0.6; this.emit('throat', s, { g }); } else if (press && q.k > 0.02) { s.boostT = Math.max(s.boostT, 0.5); s.gateT = this.time + 0.6; this.emit('near', s, { g }); } return false; }
     s.gateT = this.time + 0.6; if (s.shieldT) { this.emit('gate', s, { g, soft: 1 }); return false; } if (s.slamT > 0.6 && this.takedown(s, g.type)) return true;
-    const [keep, d, st] = press ? [0.36, 26, 0.7] : g.type === 'snap' ? [0.42, 16, 0.5] : [0.72, 18, 0]; s.vs *= keep; s.boostT = 0; s.stun = Math.max(s.stun, st); s.vx = (s.x >= q.c ? 1 : -1) * 8; this.emit('gate', s, { g, c: q.c }); this.how = g.type; this.hurt(s, d, null); this.how = s.wreckT ? this.how : ''; return s.wreckT > 0;
+    const [keep, d, st] = { swing: [0.42, 18, 0.5], stomp: [0.36, 24, 0.7], worm: [0.5, 15, 0.4], cross: [0.34, 26, 0.7], bar: [0.58, 10, 0.2] }[T] || (press ? [0.36, 26, 0.7] : g.type === 'snap' ? [0.42, 16, 0.5] : [0.72, 18, 0]); s.vs *= keep; s.boostT = 0; s.stun = Math.max(s.stun, st); s.vx = (s.x >= q.c ? 1 : -1) * 8; this.emit('gate', s, { g, c: q.c }); this.how = g.type; this.hurt(s, d, null); this.how = s.wreckT ? this.how : ''; return s.wreckT > 0;
   }
   // out of the far side, going faster, and nobody can hit you for a moment
   warp(s, q) { s.dist += q.far; s.x = q.x * 0.35; s.vx *= 0.2; s.psi *= 0.2; s.vh = 0; s.fly = null; s.trick = 0; s.h = Math.max(HOVER, Math.min(s.h, 3)); s.vs = Math.max(s.vs, this.cls.v * 0.9); s.boostT = Math.max(s.boostT, 0.9); s.inv = Math.max(s.inv, 0.7); s.ai.hole = null; this.emit('warp', s, { q }); }
@@ -492,7 +523,7 @@ export class Race {
     if (s.gunT > 0 || s.stun || s.h > 7) return; const reach = 60 + g * 14 + w.r[2]; let to = null, q0 = null, bd = reach;
     for (const o of this.ships) { const d = o.dist - s.dist; if (o !== s && !o.wreckT && !o.finish && !o.inv && d > 5 && d < bd && Math.abs(o.x - s.x) < 1.9 + w.r[3] + d * 0.012 && Math.abs(o.h - s.h) < 5) { bd = d; to = o; } }
     for (const q of this.rocks) { if (q.bolt || (q.fall && this.time - q.n < LAND)) continue; const d = t.gap(s.dist, q.s); if (d > 3 && d < bd && Math.abs(q.x - s.x) < q.r + 0.9) { bd = d; to = null; q0 = q; } }
-    for (const q of this.movers) { if (q.gone > this.time || q.lift) continue; const m = moving(q, this.time, t.length, MV), d = t.gap(s.dist, m.s); if (!m.on || m.h > 4) continue; if (d > 3 && d < bd && Math.abs(m.x - s.x) < q.r + 0.7) { bd = d; to = null; q0 = q; } }
+    for (const q of this.movers) { if (q.gone > this.time || q.lift || q.kind === 'bump' || q.kind === 'wisp' || q.kind === 'shade') continue; const m = moving(q, this.time, t.length, MV), d = t.gap(s.dist, m.s); if (!m.on || m.h > 4) continue; if (d > 3 && d < bd && Math.abs(m.x - s.x) < q.r + 0.7) { bd = d; to = null; q0 = q; } }
     if (!to && !q0) return; const cd = (0.26 - 0.022 * g) * w.r[0]; s.gunT = cd; s.heat += cd * (2.1 - 0.14 * g); if (s.heat > 1.3) s.jam = 1; s.side2 = -(s.side2 || 1);
     this.emit('gun', s, { d: bd, x: to ? to.x : s.x, to, side: s.side2, col: w.col, gun: s.gun });
     if (q0) { q0.hp = (q0.hp === undefined ? 5.4 : q0.hp) - (1 + 0.42 * g) * w.r[1]; if (q0.hp <= 0) { q0.hp = undefined; this.smash(q0, s, false, true); } this.volley(s, null, 0); return; }
@@ -523,7 +554,7 @@ export class Race {
       const up = k.h * Math.max(0, Math.min(1, 1 + g / k.L)) ** 1.3; if (g > 0) { j = k; s.h = Math.max(s.h, HOVER + k.h); } else if (s.h < HOVER + up) { s.h = HOVER + up; s.vh = Math.max(s.vh, 0); }
     }
     if (j) {
-      const low = j.glide || s.h < 4.6 || (s.fly && s.h < 6) || j.hop; if (!j.hop) s.h += r0 - r1;
+      s.rolls = 0; const low = j.glide || s.h < 4.6 || (s.fly && s.h < 6) || j.hop; if (!j.hop) s.h += r0 - r1;
       if (low) { // enough lift to clear the gap at this speed, and never less than a good long hang
         if (j.gap) s.vs = Math.max(s.vs, 32); if (j.glide) s.vs = Math.max(s.vs, this.cls.v * 0.5); const v = j.glide ? Math.max(sd, s.vs) : sd, T = j.glide ? (j.gap + 26) / Math.min(Math.max(30, v), this.cls.v * 0.92) : clamp(Math.max(j.T, ((j.gap || 0) + 14) / Math.max(30, sd)), 0, 2.2), G = s.flyG = j.glide ? this.glideG(j, v) : FALLG, up = (G / 2 * T * T - j.h) / T; s.vh = Math.max(s.vh, up); s.trick = s.tk = 0; s.flyT = 0; this.emit('jump', s, { hop: j.hop });
         if (s.bot && !s.finish && this.rnd() < 0.35) s.trick = this.rnd() < 0.5 ? -1 : 1;
@@ -536,10 +567,11 @@ export class Race {
     for (const q of this.rings) if (q.s !== s.ring && !(q.from * t.pace > this.time) && Math.abs(s.x - q.x) < 5.4 && Math.abs(s.h + r1 - q.h) < 5.6 && t.gap(d0, q.s) >= 0 && t.gap(q.s, s.dist) > 0) { s.ring = q.s; s.boostT = Math.max(s.boostT, 1); s.energy = Math.min(100, s.energy + 12); this.emit('ring', s, { q }); }
     // flick an airbrake, or steer hard over, for a barrel roll. Finish it before landing and it pays
     if (!s.trick && s.human && !s.finish && s.flyT > 0.06) { const l = i.abL > 0.6, r = i.abR > 0.6; s.trick = l !== r ? (r ? 1 : -1) : Math.abs(i.steer) > 0.96 ? Math.sign(i.steer) : 0; if (s.trick) { s.tk = 0; this.emit('roll', s); } }
+    if (s.trick && s.tk >= 1 && s.human && !s.finish && Math.max(Math.abs(i.steer), i.abL, i.abR) < 0.45) { s.rolls = (s.rolls || 0) + 1; s.trick = 0; }
     if (s.trick) s.tk = Math.min(1, s.tk + dt / 0.62);
     if (s.h + r1 < -4 && r1 < 0) { this.fallen(s); return s.wreckT > 0; }
     if (s.vh < 0 && r1 > -1 && s.h < HOVER * 1.5) {
-      this.emit('land', s, { air: s.flyT }); s.vh *= 0.3; s.fly = null; s.ring = null; if (s.trick && s.tk > 0.94) { s.boostT = Math.max(s.boostT, 0.9); s.tricks = (s.tricks || 0) + 1; this.emit('trick', s); } s.trick = 0;
+      this.emit('land', s, { air: s.flyT }); s.vh *= 0.3; s.fly = null; s.ring = null; const n = (s.rolls || 0) + (s.trick && s.tk > 0.94 ? 1 : 0); if (n && (!s.trick || s.tk > 0.94 || s.tk < 0.06)) { s.boostT = Math.max(s.boostT, 0.6 + 0.3 * n); s.tricks = (s.tricks || 0) + n; this.emit('trick', s, { n }); } s.trick = 0; s.rolls = 0;
     }
     return false;
   }
@@ -549,7 +581,7 @@ export class Race {
 
   // ---------------------------------------------------------------- boulders
   smash(q, s, far, gun) {
-    if (q.mv) { if (q.gone > this.time) return; const p = moving(q, this.time, this.track.length, {}); q.gone = this.time + (q.kind === 'car' ? 9 : 14); this.emit('smash', s, { q: { ...q, s: p.s }, x: p.x, h: q.r * 0.5 + (q.kind === 'alien' ? p.h : 0), gun }); if (!far) this.tell({ k: 'rock', i: s.id, q: q.id, g: gun ? 1 : 0 }); return; }
+    if (q.mv) { if (q.gone > this.time) return; const p = moving(q, this.time, this.track.length, {}); q.gone = this.time + (q.kind === 'car' ? 9 : 14); let n = 0; if (q.kind === 'brick' || q.kind === 'bug') { n = s.spree = this.time < (s.spreeT || 0) ? (s.spree || 0) + 1 : 1; s.spreeT = this.time + 2.6; } this.emit('smash', s, { n, q: { ...q, s: p.s }, x: p.x, h: q.r * 0.5 + (q.kind === 'alien' ? p.h : 0), gun }); if (q.row !== undefined && !far && this.movers.every(o => o.row !== q.row || o.gone > this.time)) this.emit('row', s); if (!far) this.tell({ k: 'rock', i: s.id, q: q.id, g: gun ? 1 : 0 }); return; }
     if (!this.rocks.includes(q)) return; const p = q.fall ? falling(q, this.time - q.n, this.track.scalar(this.track.w, q.s), {}) : null; this.remove(q.id); this.emit('smash', s, { q, x: p ? p.x : q.x, h: p ? p.h : q.r * 0.4, gun }); if (!far) this.tell({ k: 'rock', i: s.id, q: q.id, g: gun ? 1 : 0 }); }
   remove(id) { this.broken.add(id); this.rocks = this.rocks.filter(q => q.id !== id); }
   pack(q) { return [q.id, +q.s.toFixed(1), +q.x.toFixed(2), +q.r.toFixed(2), q.side, q.bolt ? 2 : q.bomb ? 1 : 0, +q.n.toFixed(2)]; }
@@ -573,7 +605,7 @@ export class Race {
       const s = l[Math.floor(this.rnd() * l.length)], d = t.wrap(s.dist + Math.max(45, s.vs) * (2.7 + this.rnd() * 1.1)), w = t.scalar(t.w, d);
       if (d < 130 || d > L - 270 || Math.abs(t.scalar(t.k, d)) > 0.0055 || t.ext[0].cw[Math.floor(d / t.ds) % t.n] > 0.05 || t.ext[1].cw[Math.floor(d / t.ds) % t.n] > 0.05 || t.nearJump(d, 25, 120)) continue;
       if ([-24, 0, 24].some(o => t.scalar(t.tun, d + o) > 0) || this.rocks.some(q => Math.abs(t.gap(q.s, d)) < 24)) continue;
-      const v = this.pack({ id: 1000 + this.pid * 1000 + this.fallN++, s: d, x: (this.rnd() * 2 - 1) * (w - 4), r: 2 + this.rnd() * 1.3, side: this.rnd() < 0.5 ? -1 : 1, bomb: t.def.theme === 'comet' || (t.def.theme === 'cinder' && this.rnd() < 0.6), n: this.time });
+      const v = this.pack({ id: 1000 + this.pid * 1000 + this.fallN++, s: d, x: (this.rnd() * 2 - 1) * (w - 4), r: 2 + this.rnd() * 1.3, side: this.rnd() < 0.5 ? -1 : 1, bomb: t.def.theme === 'comet' || t.def.theme === 'dino' || (t.def.theme === 'cinder' && this.rnd() < 0.6), n: this.time });
       const l2 = [v]; // on the mountain, every so often a whole run of snow lets go
       if (t.def.balls && this.fallN % 4 === 1) for (let i = 1; i < 5; i++) { const q = v.slice(); q[0] = 1000 + this.pid * 1000 + this.fallN++; q[1] = +(v[1] + i * 21).toFixed(1); q[2] = +((this.rnd() * 2 - 1) * (w - 4)).toFixed(2); q[6] = +(v[6] + i * 0.16).toFixed(2); if (!t.nearJump(q[1], 25, 120)) l2.push(q); }
       for (const q of l2) this.loosen(q); this.tell({ k: 'fall', i: this.me ? this.me.id : 0, v: l2 }); return;

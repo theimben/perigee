@@ -295,6 +295,215 @@ export const CIRCUITS = [
       {L:250,y:-90,b:-14},
       {L:330,b:0},
     ] },
+  { id: 'toybox', theme: 'toy', name: 'Toybox', place: 'The bedroom floor of a young giant', laps: 3, lift: 3, pit: [-250, -104], mag: 1, rocks: 0, arches: false, sparse: 1.2,
+    tip: 'Smash the brick walls. Each brick in a row pays more. Beat the train across.',
+    walls: [{ seg: 0, at: 190, n: 2, gap: 46 }, { seg: 2, at: 90, n: 3, gap: 46 }, { seg: 8, at: 60, n: 3, gap: 44 }, { seg: 10, at: 60, n: 2, gap: 46 }, { seg: 12, at: 70, n: 3, gap: 46 }],
+    gates: [{ seg: 4, at: 110, type: 'cross', P: 7 }, { seg: 8, at: 280, type: 'cross', P: 7.6 }, { seg: 12, at: 270, type: 'cross', P: 6.8 }],
+    cells: [{ seg: 7, at: 40, n: 4, gap: 70, r: 2.5 }, { seg: 13, at: 50, n: 5, gap: 74, r: 2.5 }],
+    jumps: [{ seg: 8, at: 400, type: 'gap' }, { seg: 2, at: 250, type: 'gap' }],
+    segs: [
+      {L:311.9,w:16,p:0,b:0},
+      {L:302,y:122,b:12},
+      {L:308.4,b:0},
+      {L:220,y:-65,b:-11,p:5.729},
+      {L:223.3,b:0,p:0},
+      {L:404,loop:12},
+      {L:248.3},
+      {L:453,y:194,b:13},
+      {L:402.8,b:0,p:-2},
+      {L:316,y:-76,b:-10},
+      {L:234.2,b:0,p:0},
+      {L:243,y:69,b:12},
+      {L:329.7,b:0},
+      {L:564,y:116,b:14},
+      {L:332.9,b:0},
+    ] },
+  { id: 'silverball', theme: 'pin', name: 'Silverball', place: 'Under the glass of a pinball table', laps: 4, lift: 2, pit: [-250, -104], rocks: 0, arches: false, sparse: 1.3, jackpot: 9,
+    tip: 'Bounce off the bumpers. Light nine in one lap for the jackpot.',
+    bumps: [{ seg: 0, at: 250, x: -8 }, { seg: 0, at: 250, x: 8 }, { seg: 0, at: 274, x: 0 }, { seg: 0, at: 640, x: -5 }, { seg: 0, at: 662, x: 7 }, { seg: 2, at: 90, x: 0 }, { seg: 2, at: 112, x: -9 }, { seg: 2, at: 112, x: 9 }, { seg: 4, at: 80, x: -6 }, { seg: 4, at: 104, x: 6 }, { seg: 4, at: 128, x: -3 }, { seg: 6, at: 80, x: -9 }, { seg: 6, at: 80, x: 3 }, { seg: 6, at: 104, x: -3 }, { seg: 6, at: 104, x: 9 }, { seg: 8, at: 90, x: 0 }, { seg: 8, at: 110, x: 8 }, { seg: 10, at: 60, x: -7 }, { seg: 10, at: 82, x: 5 }],
+    vents: [{ seg: 0, at: 480, x: -7, P: 3 }, { seg: 0, at: 480, x: 7, P: 3 }, { seg: 6, at: 200, x: 0, P: 3 }, { seg: 8, at: 180, x: -7, P: 3 }],
+    cells: [{ seg: 1, at: 70, n: 3, gap: 100, r: 3 }, { seg: 5, at: 60, n: 3, gap: 90, r: 3 }, { seg: 9, at: 70, n: 3, gap: 110, r: 3 }],
+    segs: [
+      {L:793.1,w:17,p:0,b:0},
+      {L:406,y:180,b:15},
+      {L:332.2,b:0,p:3.652},
+      {L:238,y:-78,b:-12,p:0},
+      {L:240.5,b:0},
+      {L:365,y:162,b:14},
+      {L:306.6,b:0,p:-4},
+      {L:214,y:-95,b:-11,p:0},
+      {L:245.6,b:0},
+      {L:444,y:191,b:15},
+      {L:394.1,b:0},
+    ] },
+  { id: 'clockwork', theme: 'clock', name: 'Clockwork', place: 'Inside a clock that has never stopped', laps: 4, lift: 2, pit: [-250, -104], mag: 1, rocks: 0, arches: false, sparse: 1.3, echo: 1,
+    tip: 'Slip in right behind a pendulum. From lap two, chase the echo of your last lap.',
+    gates: [{ seg: 2, at: 90, type: 'swing', P: 4.8 }, { seg: 2, at: 190, type: 'swing', P: 4.2 }, { seg: 2, at: 290, type: 'swing', P: 4.8 }, { seg: 4, at: 140, type: 'press', P: 3.4 }, { seg: 6, at: 80, type: 'swing', P: 4 }, { seg: 6, at: 180, type: 'swing', P: 4.6 }, { seg: 10, at: 70, type: 'press', P: 3 }, { seg: 10, at: 170, type: 'swing', n: 2, P: 5.6 }, { seg: 12, at: 60, type: 'swing', P: 4.4 }],
+    jumps: [{ seg: 2, at: 400, type: 'gap' }, { seg: 10, at: 290, type: 'gap' }],
+    segs: [
+      {L:298.5,w:15,p:0,b:0},
+      {L:315,y:112,b:12},
+      {L:505.2,b:0,p:0.663},
+      {L:230,y:-85,b:-12},
+      {L:298.9,b:0},
+      {L:648,y:228,b:14,p:9},
+      {L:280.6,b:0,p:4},
+      {L:406,cork:360,p:-8},
+      {L:230.4,p:-9},
+      {L:245,y:-88,b:-12,p:-5},
+      {L:396.1,b:0,p:0},
+      {L:474,y:193,b:14},
+      {L:359.5,b:0},
+    ] },
+  { id: 'extinction', theme: 'dino', name: 'Extinction', place: 'A lost valley, on its last day', laps: 3, lift: 2, pit: [-250, -104], rocks: 0.5, arches: false, sparse: 1.2,
+    tip: 'Dive between the giants’ feet for a boost. Watch the sky.',
+    gates: [{ seg: 0, at: 230, type: 'stomp', P: 3.6 }, { seg: 2, at: 110, type: 'stomp', P: 3.4 }, { seg: 2, at: 230, type: 'stomp', P: 3.1 }, { seg: 6, at: 120, type: 'stomp', P: 3.4 }, { seg: 6, at: 250, type: 'stomp', P: 3 }, { seg: 6, at: 380, type: 'stomp', P: 3.3 }, { seg: 10, at: 130, type: 'stomp', P: 3.2 }, { seg: 10, at: 260, type: 'stomp', P: 2.9 }],
+    cells: [{ seg: 5, at: 80, n: 4, gap: 100, r: 2.2, fast: 1.4 }, { seg: 9, at: 70, n: 4, gap: 90, r: 2.2, fast: 1.5 }],
+    jumps: [{ seg: 6, at: 560, type: 'gap' }, { seg: 10, at: 420, type: 'gap' }],
+    segs: [
+      {L:351.2,w:16,p:0,b:0},
+      {L:284,y:106,b:11},
+      {L:409.2,b:0,p:2.306},
+      {L:238,y:-65,b:-11},
+      {L:267.3,b:0,p:3},
+      {L:506,y:193,b:12,p:0},
+      {L:740.8,b:0,p:-3},
+      {L:304,y:-111,b:-11},
+      {L:310.6,b:0,p:0},
+      {L:448,y:165,b:13},
+      {L:541.7,b:0},
+      {L:278,y:72,b:12},
+      {L:209.2,b:0},
+    ] },
+  { id: 'dunes', theme: 'dune', name: 'Wormsign', place: 'A sea of sand with something under it', laps: 3, lift: 2, pit: [-250, -104], rocks: 0, arches: false, sea: [[6, 190, -8, 5], [2.2, 104, 44, 7], [0.7, 47, 80, 4]],
+    tip: 'Fly off the dunes and land on the far side. When a worm leaps, go under it.',
+    gates: [{ seg: 0, at: 300, type: 'worm', P: 6 }, { seg: 0, at: 520, type: 'worm', P: 5.4 }, { seg: 2, at: 220, type: 'worm', P: 5.8 }, { seg: 6, at: 130, type: 'worm', P: 5.6 }, { seg: 6, at: 330, type: 'worm', P: 6.2 }, { seg: 8, at: 150, type: 'worm', P: 5.4 }, { seg: 10, at: 170, type: 'worm', P: 5.6 }],
+    cells: [{ seg: 1, at: 130, n: 2, gap: 170, kind: 'spout', r: 3.4, fast: 0.7 }, { seg: 5, at: 150, n: 3, gap: 160, kind: 'spout', r: 3.4, fast: 0.8 }, { seg: 11, at: 140, n: 2, gap: 170, kind: 'spout', r: 3.4, fast: 0.8 }],
+    segs: [
+      {L:646.4,w:18,p:0,b:0},
+      {L:470,y:132},
+      {L:433.7,p:0},
+      {L:379,y:-74},
+      {L:301.7},
+      {L:662,y:186},
+      {L:485.1},
+      {L:341,y:-75},
+      {L:308.2},
+      {L:374,y:105},
+      {L:329.4},
+      {L:543,y:86},
+      {L:287.4},
+    ] },
+  { id: 'loud', theme: 'loud', name: 'Loud', place: 'Inside the song that is playing', laps: 3, lift: 4, pit: [-250, -104], mag: 1, rocks: 0, arches: false, sparse: 1.5,
+    tip: 'Play the notes without missing one. Catch a bar on its way up and it throws you.',
+    notes: [{ seg: 0, at: 130, n: 14, gap: 13, a: 6, turn: 0.45 }, { seg: 2, at: 30, n: 13, gap: 13, a: 7, turn: 0.55 }, { seg: 3, at: 20, n: 22, gap: 14, a: 8, turn: 0.4 }, { seg: 6, at: 20, n: 11, gap: 14, a: 5, turn: 0.6 }, { seg: 8, at: 20, n: 13, gap: 13, a: 8, turn: 0.5 }, { seg: 10, at: 20, n: 11, gap: 14, a: 6, turn: 0.6 }, { seg: 12, at: 20, n: 14, gap: 13, a: 8, turn: 0.5 }, { seg: 14, at: 20, n: 13, gap: 13, a: 7, turn: 0.55 }],
+    gates: [{ seg: 2, at: 260, type: 'bar', n: 6, P: 1.875, step: 0.25 }, { seg: 4, at: 130, type: 'bar', n: 6, P: 1.875, step: 0.5 }, { seg: 8, at: 240, type: 'bar', n: 6, P: 1.875, step: 0.34 }, { seg: 12, at: 260, type: 'bar', n: 6, P: 1.875, step: 0.25 }, { seg: 14, at: 240, type: 'bar', n: 6, P: 1.875, step: 0.5 }],
+    segs: [
+      {L:403.4,w:15,p:0,b:0},
+      {L:236,y:35,b:14},
+      {L:367,b:0},
+      {L:349,y:155,b:14},
+      {L:264.3,b:0,p:5.706},
+      {L:409,loop:13,p:5},
+      {L:202.3,p:0},
+      {L:228,y:-44,b:-14},
+      {L:323.8,b:0},
+      {L:384,cork:-360},
+      {L:191.8},
+      {L:230,y:102,b:14,p:-3},
+      {L:346.4,b:0,p:-4},
+      {L:236,y:74,b:14,p:0},
+      {L:319.5,b:0},
+      {L:248,y:38,b:14},
+      {L:479.4,b:0},
+    ] },
+  { id: 'corona', theme: 'sun', name: 'Corona', place: 'Skimming the face of a star', laps: 3, lift: 2, pit: [-250, -104], mag: 1, rocks: 0, arches: false, sparse: 1.3,
+    tip: 'The white-hot lanes are fast and pay well, but they burn your shield. Get out in time.',
+    flows: [{ seg: 0, at: 170, L: 300, x: 6, v: 26, hw: 4.6, kind: 'flare' }, { seg: 2, at: 30, L: 260, x: -6, v: 26, hw: 4.6, kind: 'flare' }, { seg: 5, at: 60, L: 280, x: 5, v: 26, hw: 4.6, kind: 'flare' }, { seg: 7, at: 60, L: 330, x: -7, v: 26, hw: 4.6, kind: 'flare' }, { seg: 8, at: 30, L: 380, x: 0, a: 6, v: 28, hw: 4.6, kind: 'flare' }, { seg: 11, at: 80, L: 340, x: 7, v: 26, hw: 4.6, kind: 'flare' }],
+    gates: [{ seg: 4, at: 130, type: 'pour', n: 3, P: 3.2 }, { seg: 4, at: 210, type: 'pour', n: 3, P: 2.8 }, { seg: 6, at: 130, type: 'pour', n: 3, P: 3 }, { seg: 10, at: 120, type: 'pour', n: 4, P: 3 }, { seg: 10, at: 210, type: 'pour', n: 3, P: 2.7 }],
+    jumps: [{ seg: 8, at: 500, type: 'gap' }],
+    segs: [
+      {L:550.3,w:16,p:0,b:0},
+      {L:428,y:171,b:14,p:3,open:1},
+      {L:377.8,b:0,p:-2.151},
+      {L:303,y:-63,b:-13,p:0,open:1},
+      {L:273.4,b:0,p:-4},
+      {L:402,cork:360,p:0},
+      {L:258.3,p:2},
+      {L:460,y:188,b:15,p:4},
+      {L:609.4,b:0,p:-2},
+      {L:247,y:-79,b:-12,p:-4,open:1},
+      {L:316.3,b:0,p:0},
+      {L:528,y:143,b:15},
+      {L:421.3,b:0},
+    ] },
+  { id: 'haunt', theme: 'haunt', name: 'Ghost Fleet', place: 'Where lost ships go, in fog that never lifts', laps: 3, lift: 2, pit: [-250, -104], rocks: 0, arches: false, sparse: 1.2,
+    tip: 'Chase down the wisps. Hit a ghost while boosting and it scatters. Go slow and it chills you.',
+    wisps: [{ seg: 0, at: 240 }, { seg: 2, at: 200 }, { seg: 4, at: 200 }, { seg: 6, at: 260 }, { seg: 8, at: 300 }, { seg: 10, at: 260 }, { seg: 10, at: 700 }, { seg: 12, at: 40 }],
+    cells: [{ seg: 2, at: 60, n: 4, gap: 70, kind: 'shade', r: 2.6 }, { seg: 5, at: 100, n: 4, gap: 80, kind: 'shade', r: 2.6 }, { seg: 8, at: 60, n: 4, gap: 74, kind: 'shade', r: 2.6, fast: 1.2 }, { seg: 10, at: 90, n: 5, gap: 84, kind: 'shade', r: 2.6, fast: 1.2 }],
+    gates: [{ seg: 6, at: 110, type: 'swing', P: 5.4, hw: 3 }, { seg: 10, at: 610, type: 'swing', P: 5, hw: 3 }, { seg: 10, at: 720, type: 'swing', P: 5.6, hw: 3 }],
+    jumps: [{ seg: 6, at: 260, type: 'gap' }, { seg: 10, at: 840, type: 'gap' }],
+    segs: [
+      {L:316.2,w:15,p:0,b:0},
+      {L:224,y:94,b:11},
+      {L:351,b:0,p:-0.604},
+      {L:282,y:-93,b:-12},
+      {L:262.7,b:0,p:0},
+      {L:450,y:192,b:13,p:3},
+      {L:384,b:0,p:-3},
+      {L:213,y:-75,b:-11,p:0},
+      {L:384.4,b:0},
+      {L:373,y:137,b:13},
+      {L:957.1,b:0},
+      {L:368,y:105,b:13},
+      {L:226.2,b:0},
+    ] },
+  { id: 'sketch', theme: 'paper', name: 'Sketchbook', place: 'The back page of a maths book', laps: 3, lift: 2, pit: [-250, -104], mag: 1, rocks: 0, arches: false, sparse: 1.3,
+    tip: 'Clear a whole row of doodles for a bonus. The rubber takes bits of the road away.',
+    bugs: [{ seg: 0, at: 200, n: 5, rows: 2, P: 7 }, { seg: 2, at: 70, n: 5, rows: 3, P: 6.4 }, { seg: 6, at: 60, n: 5, rows: 2, P: 6 }, { seg: 8, at: 70, n: 5, rows: 3, P: 7 }, { seg: 8, at: 430, n: 6, rows: 3, P: 8 }, { seg: 10, at: 60, n: 5, rows: 3, P: 6 }],
+    crumbs: [{ seg: 0, at: 270, L: 40, c: [0, 3], T: 1.05 }, { seg: 2, at: 190, L: 40, c: [3, 6], T: 1.2 }, { seg: 8, at: 210, L: 44, c: [0, 3], T: 0.7 }, { seg: 8, at: 330, L: 44, c: [3, 6], T: 1.6 }, { seg: 8, at: 560, L: 44, c: [2, 4], T: 1.62 }, { seg: 10, at: 170, L: 40, c: [0, 3], T: 1.9 }],
+    jumps: [{ seg: 4, at: 120, type: 'gap' }, { seg: 8, at: 720, type: 'bridge', from: 1.6 }],
+    segs: [
+      {L:319.3,w:16,p:0,b:0},
+      {L:331,y:147,b:13},
+      {L:347.8,b:0,p:5.084},
+      {L:288,y:-110,b:-12,p:0},
+      {L:245.2,b:0},
+      {L:421,loop:13},
+      {L:208.2},
+      {L:531,y:221,b:14},
+      {L:863,b:0,p:-2},
+      {L:247,y:-95,b:-12},
+      {L:258.1,b:0,p:0},
+      {L:598,y:197,b:14},
+      {L:239.3,b:0},
+    ] },
+  { id: 'dipper', theme: 'fair', name: 'Big Dipper', place: 'The last night of the fair', laps: 3, lift: 16, pit: [-250, -104], mag: 1, plunge: 1, rocks: 0, arches: false, sparse: 1.4,
+    tip: 'Pop the balloons without missing one. Flick twice in one jump for a double roll.',
+    notes: [{ seg: 0, at: 150, n: 13, gap: 13, a: 6, turn: 0.5, k: 'balloon' }, { seg: 3, at: 10, n: 9, gap: 14, a: 5, turn: 0.6, k: 'balloon' }, { seg: 9, at: 20, n: 11, gap: 14, a: 6, turn: 0.55, k: 'balloon' }, { seg: 10, at: 60, n: 22, gap: 14, a: 7, turn: 0.4, k: 'balloon' }, { seg: 13, at: 92, n: 7, gap: 22, a: 4, turn: 0.7, y: [13, 17, 19, 19, 17, 13, 8], k: 'balloon' }, { seg: 15, at: 20, n: 11, gap: 14, a: 6, turn: 0.55, k: 'balloon' }, { seg: 17, at: 50, n: 20, gap: 14, a: 7, turn: 0.45, k: 'balloon' }],
+    gates: [{ seg: 11, at: 120, type: 'swing', P: 5.2, hw: 3.6 }, { seg: 15, at: 250, type: 'swing', P: 4.8, hw: 3.6 }],
+    jumps: [{ seg: 13, at: 70, type: 'glide', len: 130 }, { seg: 11, at: 210, type: 'gap' }],
+    segs: [
+      {L:454.1,w:14,p:0,b:0},
+      {L:234,y:86,b:16},
+      {L:108.8,b:0,p:24},
+      {L:154.7},
+      {L:107.8,p:0},
+      {L:127.4,p:-27},
+      {L:134.6},
+      {L:152.4,p:0},
+      {L:469,loop:14},
+      {L:215.9},
+      {L:431,y:180,b:20,p:6},
+      {L:311.2,b:0,p:0},
+      {L:388,cork:360},
+      {L:240.1},
+      {L:254,y:-86,b:-18},
+      {L:353.9,b:0},
+      {L:220.8,p:-3.819},
+      {L:403,y:180,b:20,p:0},
+      {L:400.1,b:0},
+    ] },
 ];
 // the first layouts, before 3.7. Laps set on them are kept, and their names still work in links and settings
 export const RETIRED = { rust: { now: 'canyon', name: 'Rust Canyon (first layout)', len: 4420 }, cinder: { now: 'rift', name: 'Cinder Rift (first layout)', len: 4577 }, glass: { now: 'gorge', name: 'Glass Gorge (first layout)', len: 5244 } };
@@ -434,13 +643,24 @@ export function gateAt(g, t, w, o = {}) {
 }
 // Crushers, snapping plants and molten pours: several things side by side, each to its own beat.
 // Every one has a middle c, a half width hw, and k, from 0 when it is clear to 1 when it is shut
-export const BLOCK = { press: 1, snap: 1, pour: 1 };
+// Then the bigger things: a pendulum swinging across, giant feet coming down in turn, a worm that leaps the road, a train
+// crossing it, and bars that jump up from the floor
+export const BLOCK = { press: 1, snap: 1, pour: 1, swing: 1, stomp: 1, worm: 1, cross: 1, bar: 1 };
+export const dice = v => { const h = Math.sin(v * 127.1 + 11.7) * 43758.5453; return h - Math.floor(h); };
 const beat = (f, down, hold, up) => (f < down ? f / down : f < hold ? 1 : f < hold + up ? 1 - (f - hold) / up : 0);
 function slabs(g, t, w, o) {
   const n = g.n || 3, press = g.type === 'press', l = o.slabs || (o.slabs = []); l.length = n; o.c = 0; o.hw = w;
-  for (let i = 0; i < n; i++) {
+  const T = g.type; if (T === 'swing' || T === 'stomp' || T === 'worm' || T === 'cross') {
+    const tt = t / g.P + g.p, N = Math.floor(tt), F = tt - N, m = T === 'swing' ? g.n || 1 : T === 'cross' ? 1 : 2; l.length = m; for (let i = 0; i < m; i++) {
+      const q = l[i] || (l[i] = {}); if (T === 'swing') { const a = tt * 6.28318 + i * 6.28318 / m; q.hw = g.hw || 2.7; q.c = (w + 1.5) * Math.sin(a); q.v = Math.cos(a); q.k = 1; q.f = F; }
+      else if (T === 'stomp') { const u = tt + i * 0.5, k = Math.floor(u); q.f = u - k; q.hw = 3.3; q.c = (i ? 1 : -1) * (w * 0.36 + 3.2 + 2.2 * dice(k + i * 7 + g.id * 3)); q.k = beat(q.f, 0.07, 0.52, 0.14); }
+      else if (T === 'worm') { const d = dice(N + g.id * 5) < 0.5 ? -1 : 1, a = 0.40 + 0.22 * dice(N + 0.5 + g.id); q.d = d; q.f = F; q.hw = 3; q.c = (i ? -d : d) * w * (i ? 1.02 - a : a) * 1.05; { const a = i ? 0.47 : 0.34, z = i ? 0.80 : 0.66; q.k = F < a ? 0 : F < a + 0.03 ? (F - a) / 0.03 : F < z ? 1 : F < z + 0.03 ? 1 - (F - z) / 0.03 : 0; } }
+      else { const d = N & 1 ? 1 : -1, u = (F - 0.30) / 0.44, W = w + 34; q.d = d; q.f = F; q.hw = g.hw || 13; q.k = u > 0 && u < 1 ? 1 : 0; q.c = d * (-W + 2 * W * Math.min(1, Math.max(0, u))); }
+    } return; }
+  if (T === 'bar') l.length = g.n || 6;
+  for (let i = 0; i < l.length; i++) {
     const q = l[i] || (l[i] = {}), f = (t / g.P + g.p + (i * (g.step || 0.38)) % 1 + 100) % 1; q.f = f;
-    if (press) { q.hw = w / n; q.c = -w + (i + 0.5) * 2 * w / n; q.k = beat(f, 0.05, 0.42, 0.16); }
+    if (T === 'bar') { q.hw = w / l.length; q.c = -w + (i + 0.5) * 2 * w / l.length; q.k = beat(f, 0.09, 0.44, 0.22); } else if (press) { q.hw = w / n; q.c = -w + (i + 0.5) * 2 * w / n; q.k = beat(f, 0.05, 0.42, 0.16); }
     else { q.hw = g.type === 'snap' ? Math.min(5, w / n - 1.6) : 2.7; q.c = (n > 1 ? (i / (n - 1) * 2 - 1) * (w - q.hw - 1.5) : 0); q.k = g.type === 'snap' ? beat(f, 0.06, 0.44, 0.14) : beat(f, 0.07, 0.46, 0.09); }
   }
 }
@@ -563,7 +783,9 @@ export class Track {
     this.pace = this.length / 120;
     this.flows = this.place(def.flows).map((f, i) => ({ L: 170, x: 0, hw: 4.6, v: 26, a: 0, p: i * 1.7, ...f, id: i }));
     this.crumbs = this.place(def.crumbs).map((c, i) => { const w = this.scalar(this.w, c.s), [a, b] = c.c || [0, 3]; return { ...c, id: i, L: c.L || 36, c: [a, b], x0: a ? (a / 3 - 1) * w : -99, x1: b < 6 ? (b / 3 - 1) * w : 99, w, T: c.T || 1 }; });
-    this.vents = this.place(def.vents); this.caps = this.place(def.caps);
+    this.vents = this.place(def.vents); this.caps = this.place(def.caps); this.walls = this.place(def.walls); this.bumps = this.place(def.bumps); this.bugs = this.place(def.bugs); this.wisps = this.place(def.wisps);
+    // trails of things to pick up. y is how high, from the road or, over a jump, from the ground either side
+    this.notes = []; for (const c of this.place(def.notes)) for (let i = 0; i < c.n; i++) { const s = this.wrap(c.s + i * (c.gap || 14)), w = this.scalar(this.w, s) - 2.6; this.notes.push({ s, x: Math.max(-w, Math.min(w, (c.x || 0) + (c.a || 0) * Math.sin(i * (c.turn || 0.5) + (c.p || 0)))), y: c.y ? c.y[Math.min(c.y.length - 1, i)] : 0, i, line: c }); } this.notes.sort((a, b) => a.s - b.s).forEach((q, i) => { q.id = i; });
   }
   // the belt or current under x, d metres into it at time t
   flowX(f, d, t) { return f.x + (f.a ? f.a * Math.sin(d * 0.022 - t * 0.55 + f.p) : 0); }

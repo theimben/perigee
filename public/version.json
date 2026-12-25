@@ -1,11 +1,11 @@
 {
-  "code": 31,
-  "name": "7.2",
-  "min": 29,
+  "code": 32,
+  "name": "8.0",
+  "min": 32,
   "notes": [
-    "New main menu with a picture for everything, and it fits any screen",
-    "Garage: build your own ship, change your name and design your pilot without leaving the app",
-    "Your ship and pilot stay the same in the app and on the website, whichever one you change",
-    "The website’s Records page now shows every track with its fastest laps"
+    "Ten new tracks, from a giant toybox to the face of a star, each with its own hazard and its own way to score",
+    "Every track has three stars. Earn them to open more tracks. The ones you’ve already raced stay open",
+    "45 achievements with bronze, silver and gold medals, and every medal pays points",
+    "A new challenge every day, with a bonus for days in a row"
   ]
 }

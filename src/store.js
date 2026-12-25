@@ -5,6 +5,7 @@ import { readShip, readPilot, xpFor } from './shared/kit.js';
 import { readUps, upCode, costOf, CAP } from './shared/upgrades.js';
 import { readOwn, spent, cleanGear, pilotKeys } from './shared/garage.js';
 import { ARENAS } from './shared/arenas.js';
+import * as F from './shared/feats.js';
 import { cleanTrack, checkTrack, trialRun } from './shared/check.js';
 import { CIRCUITS, RETIRED, Track } from './shared/track.js';
 import { CLASSES } from './shared/sim.js';
@@ -50,6 +51,7 @@ export class Store extends DurableObject {
       const cols = this.sql.exec('PRAGMA table_info(users)').toArray().map(c => c.name); if (!cols.includes('email')) { this.sql.exec("ALTER TABLE users ADD COLUMN email TEXT DEFAULT ''"); this.sql.exec('ALTER TABLE users ADD COLUMN emailok INTEGER DEFAULT 0'); }
       if (!cols.includes('pts')) { this.sql.exec('ALTER TABLE users ADD COLUMN pts INTEGER DEFAULT 0'); this.sql.exec("ALTER TABLE users ADD COLUMN ups TEXT DEFAULT ''"); this.sql.exec('ALTER TABLE users ADD COLUMN gift INTEGER DEFAULT 0'); this.sql.exec('UPDATE users SET pts=xp*4'); } // everyone starts with something for the races they have already flown
       if (!cols.includes('own')) { this.sql.exec("ALTER TABLE users ADD COLUMN own TEXT DEFAULT ''"); this.sql.exec("ALTER TABLE users ADD COLUMN gear TEXT DEFAULT ''"); }
+      if (!cols.includes('feats')) this.sql.exec("ALTER TABLE users ADD COLUMN feats TEXT DEFAULT ''");
       if (!cols.includes('career')) this.sql.exec("ALTER TABLE users ADD COLUMN career TEXT DEFAULT ''");
       this.sql.exec("UPDATE users SET rec='' WHERE rec<>''"); this.sql.exec('CREATE INDEX IF NOT EXISTS u_mail ON users(email)');
       this.sql.exec('CREATE TABLE IF NOT EXISTS mails(h TEXT PRIMARY KEY, uid INTEGER, kind TEXT, email TEXT, exp INTEGER)');
@@ -98,18 +100,24 @@ export class Store extends DurableObject {
   stats(u) { return { races: u.races, wins: u.wins, podiums: u.podiums, tds: u.tds, wrecks: u.wrecks, dist: u.dist, secs: u.secs, online: u.online, xp: u.xp, built: this.one('SELECT COUNT(*) n FROM tracks WHERE uid=? AND live IS NOT NULL', u.id).n, records: this.records(u.id) }; }
   records(id) { return this.one('SELECT COUNT(*) n FROM bests b WHERE uid=? AND NOT EXISTS(SELECT 1 FROM bests c JOIN users x ON x.id=c.uid WHERE c.track=b.track AND c.cls=b.cls AND c.ms<b.ms AND x.status=0)', id).n; }
   trackName(k) { const c = CIRCUITS.find(q => q.id === k) || ARENAS.find(q => q.id === k) || RETIRED[k]; if (c) return c.name; const m = /^t(\d+)-/.exec(k), t = m && this.one('SELECT lname FROM tracks WHERE id=?', +m[1]); return (t && t.lname) || 'Retired track'; }
-  bests(id) { return this.all('SELECT track,cls,ms,at,(SELECT COUNT(*)+1 FROM bests c JOIN users x ON x.id=c.uid WHERE c.track=b.track AND c.cls=b.cls AND c.ms<b.ms AND x.status=0) rank FROM bests b WHERE uid=? ORDER BY track,cls LIMIT 60', id).map(b => ({ ...b, name: this.trackName(b.track) })); }
+  // stars, opened tracks and achievements. Somebody from before there were any gets theirs worked out from what they have already done, once
+  feats(id) {
+    const u = this.one('SELECT feats,races,wins,podiums,tds,online FROM users WHERE id=?', id); if (!u) return { state: F.blank() }; if (u.feats) return { state: F.clean(u.feats) };
+    const l = q => this.all(q, id).map(r => r.track), raced = l('SELECT DISTINCT track FROM results WHERE uid=?'), r = F.start({ open: [...raced, ...l('SELECT DISTINCT track FROM bests WHERE uid=?')], raced, podiums: l("SELECT DISTINCT track FROM results WHERE uid=? AND ms>0 AND pos<=3 AND n>=6 AND mode IN ('race','online')"), races: u.races, wins: u.wins, pods: u.podiums, Takedown: u.tds, online: u.online });
+    this.sql.exec('UPDATE users SET feats=?,pts=pts+? WHERE id=?', JSON.stringify(r.state), r.pay, id); return r.won.length ? { state: r.state, hello: { n: r.won.length, pay: r.pay } } : { state: r.state };
+  }
+  bests(id) { return this.all('SELECT track,cls,ms,at,(SELECT COUNT(*)+1 FROM bests c JOIN users x ON x.id=c.uid WHERE c.track=b.track AND c.cls=b.cls AND c.ms<b.ms AND x.status=0) rank FROM bests b WHERE uid=? ORDER BY track,cls LIMIT 120', id).map(b => ({ ...b, name: this.trackName(b.track) })); }
   recent(id, n = 12) { return this.all('SELECT at,tname,cls,mode,pos,n,ms,best,tds,xp FROM results WHERE uid=? ORDER BY at DESC LIMIT ?', id, n); }
-  me(id) { const u = this.one(`SELECT ${U},email,emailok,pts,ups,own,gear FROM users WHERE id=?`, id); return u && { pts: u.pts || 0, ups: upCode(u.ups), own: readOwn(u.own).join(','), gear: cleanGear(u.gear, u.own), username: u.uname, name: u.name, role: u.role, ship: u.ship, pilot: u.pilot, created: u.created, tmp: u.tmp, email: u.email, emailok: u.emailok, stats: this.stats(u), bests: this.bests(id), recent: this.recent(id) }; }
+  me(id) { const f = this.feats(id), u = this.one(`SELECT ${U},email,emailok,pts,ups,own,gear FROM users WHERE id=?`, id); return u && { feats: f.state, ...(f.hello ? { hello: f.hello } : {}), pts: u.pts || 0, ups: upCode(u.ups), own: readOwn(u.own).join(','), gear: cleanGear(u.gear, u.own), username: u.uname, name: u.name, role: u.role, ship: u.ship, pilot: u.pilot, created: u.created, tmp: u.tmp, email: u.email, emailok: u.emailok, stats: this.stats(u), bests: this.bests(id), recent: this.recent(id) }; }
   // points only ever go up; what is left to spend is worked out from what the upgrades cost, so taking them all back is free
   upgrades(id, o) {
-    const u = this.one('SELECT pts,ups,own,gear,gift FROM users WHERE id=?', id); if (!u) return no('Not found.', 404);
-    const add = u.gift ? 0 : int(o.claim, 0, 200000, 0); if (add) { this.sql.exec('UPDATE users SET pts=pts+?,gift=1 WHERE id=?', add, id); u.pts += add; }
+    const f = this.feats(id), u = this.one('SELECT pts,ups,own,gear,gift FROM users WHERE id=?', id); if (!u) return no('Not found.', 404);
+    const add = u.gift ? 0 : int(o.claim, 0, 200000, 0); if (add) { this.sql.exec('UPDATE users SET pts=pts+?,gift=1 WHERE id=?', add, id); u.pts += add; if (o.feats) { const j = F.join(f.state, JSON.stringify(o.feats).slice(0, 6000)); f.state = j.state; u.pts += j.pay; this.sql.exec('UPDATE users SET feats=?,pts=pts+? WHERE id=?', JSON.stringify(j.state), j.pay, id); } }
     if (o.ups !== undefined) { if (!/^[0-5]{6}$/.test(o.ups)) return no('Those upgrades aren’t valid.'); if (spent(o.ups, u.own) > u.pts) return no('Not enough points for that.'); this.sql.exec('UPDATE users SET ups=? WHERE id=?', o.ups, id); u.ups = o.ups; }
     // things from the garage are kept for good: buying only ever adds to the list
-    if (o.own !== undefined) { const l = readOwn(`${u.own || ''},${String(o.own).slice(0, 600)}`).join(','); if (l !== (u.own || '')) { if (spent(u.ups, l) > u.pts) return no('Not enough points for that.'); this.sql.exec('UPDATE users SET own=? WHERE id=?', l, id); u.own = l; } }
+    if (o.own !== undefined) { const l = readOwn(`${u.own || ''},${String(o.own).slice(0, 600)}`).join(','); if (l !== (u.own || '')) { const had = readOwn(u.own), stars = F.starCount(f.state); if (F.LADDER.some(q => l.split(',').includes(q.key) && !had.includes(q.key) && stars < q.need)) return no('You need more stars to open that track.'); if (spent(u.ups, l) > u.pts) return no('Not enough points for that.'); this.sql.exec('UPDATE users SET own=? WHERE id=?', l, id); u.own = l; } }
     if (o.gear !== undefined) { const g = JSON.stringify(cleanGear(o.gear, u.own)); if (g.length < 2000) { this.sql.exec('UPDATE users SET gear=? WHERE id=?', g, id); u.gear = g; } }
-    return { pts: u.pts, ups: upCode(u.ups), own: readOwn(u.own).join(','), gear: cleanGear(u.gear, u.own), claimed: add };
+    return { pts: u.pts, ups: upCode(u.ups), own: readOwn(u.own).join(','), gear: cleanGear(u.gear, u.own), feats: f.state, claimed: add };
   }
   edit(id, o) {
     const u = this.one('SELECT uname,name,own FROM users WHERE id=?', id);
@@ -135,7 +143,7 @@ export class Store extends DurableObject {
     const m = /^t(\d{1,8})-(\d{1,6})$/.exec(key), t = m && this.one('SELECT live,lname,ver,len FROM tracks WHERE id=?', +m[1]); return t && t.live && t.ver === +m[2] ? { name: t.lname, laps: JSON.parse(t.live).laps, len: t.len } : null;
   }
   results(id, list) {
-    const ship = (this.one('SELECT ship FROM users WHERE id=?', id) || {}).ship || ''; let took = 0; const beat = [];
+    let fs = this.feats(id).state, won = [], extra = 0; const ship = (this.one('SELECT ship FROM users WHERE id=?', id) || {}).ship || ''; let took = 0; const beat = [];
     for (const r of list.slice(0, 40)) {
       if (!r || !/^[0-9a-f-]{16,40}$/.test(r.id) || !['race', 'trial', 'online', 'duel'].includes(r.mode) || this.one('SELECT 1 x FROM results WHERE id=?', r.id)) continue;
       const t = this.trackInfo(String(r.track)), cls = int(r.cls, 0, 3); if (!t || !!t.arena !== (r.mode === 'duel') || !this.lim.hit('res:' + id, 90, 36e5)) continue;
@@ -144,11 +152,13 @@ export class Store extends DurableObject {
       const xp = o.ms ? xpFor(o) : 15, race = o.mode === 'trial' ? 0 : 1, win = race && o.ms && o.pos === 1 && o.n > 1 ? 1 : 0, at = int(r.at, Date.now() - 30 * DAY, Date.now(), Date.now());
       this.sql.exec('INSERT INTO results VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)', r.id, id, at, r.track, t.name, cls, o.mode, o.pos, o.n, o.ms, o.best, o.tds, o.wrecks, xp);
       this.sql.exec('UPDATE users SET races=races+?,wins=wins+?,podiums=podiums+?,tds=tds+?,wrecks=wrecks+?,dist=dist+?,secs=secs+?,online=online+?,xp=xp+?,pts=pts+? WHERE id=?', race, win, race && o.ms && o.pos <= 3 && o.n > 3 ? 1 : 0, o.tds, o.wrecks, o.ms ? t.len * laps : 0, Math.round(o.ms / 1000), o.mode === 'online' ? 1 : 0, xp, int(r.pts, 0, CAP, 0), id);
+      const w = F.apply(fs, { track: r.track, mode: o.mode, cls, pos: o.pos, n: o.n, ms: o.ms, pts: int(r.pts, 0, CAP, 0), tds: o.tds, wrecks: o.wrecks, got: F.cleanGot(r.got), at, tv: !!r.tv, photo: !!r.photo, back: !!r.back }); fs = w.state; won = won.concat(w.won); extra += w.pay;
       // records are for ships without upgrades, so everyone has the same chance at them
       if (o.best && !(+r.up > 0)) { const b = this.one('SELECT ms FROM bests WHERE track=? AND cls=? AND uid=?', r.track, cls, id); if (!b || o.best < b.ms) { this.sql.exec('INSERT OR REPLACE INTO bests VALUES(?,?,?,?,?,?)', r.track, cls, id, o.best, ship, at); beat.push({ track: t.name, cls, ms: o.best, rank: this.rank(r.track, cls, o.best) }); } } took++;
     }
+    if (took) this.sql.exec('UPDATE users SET feats=?,pts=pts+? WHERE id=?', JSON.stringify(fs), extra, id);
     if (took) this.sql.exec('DELETE FROM results WHERE uid=? AND id NOT IN (SELECT id FROM results WHERE uid=? ORDER BY at DESC LIMIT 300)', id, id);
-    const u = this.one('SELECT xp,pts,ups,own FROM users WHERE id=?', id); return { took, beat, xp: u ? u.xp : 0, pts: u ? u.pts : 0, ups: upCode(u && u.ups), own: readOwn(u && u.own).join(',') };
+    const u = this.one('SELECT xp,pts,ups,own FROM users WHERE id=?', id); return { took, beat, feats: fs, won, xp: u ? u.xp : 0, pts: u ? u.pts : 0, ups: upCode(u && u.ups), own: readOwn(u && u.own).join(',') };
   }
   rank(track, cls, ms) { return this.one('SELECT COUNT(*)+1 n FROM bests b JOIN users x ON x.id=b.uid WHERE track=? AND cls=? AND ms<? AND x.status=0', track, cls, ms).n; }
   board(track, cls, id) {
@@ -161,7 +171,7 @@ export class Store extends DurableObject {
     if (id) for (const m of this.all('SELECT track,ms FROM bests WHERE cls=? AND uid=?', cls, id)) at(m.track).mine = { ms: m.ms, rank: this.rank(m.track, cls, m.ms) }; return { tracks: out };
   }
   top() { return { rows: this.all('SELECT uname username,name,pilot,xp,races,wins,tds FROM users WHERE status=0 AND xp>0 ORDER BY xp DESC LIMIT 50') }; }
-  pilot(l) { const u = this.one(`SELECT ${U} FROM users WHERE lname=? AND status=0`, l); return u ? { username: u.uname, name: u.name, ship: u.ship, pilot: u.pilot, created: u.created, stats: this.stats(u), bests: this.bests(u.id) } : no('No pilot with that name.', 404); }
+  pilot(l) { const u = this.one(`SELECT ${U} FROM users WHERE lname=? AND status=0`, l); return u ? { username: u.uname, name: u.name, ship: u.ship, pilot: u.pilot, created: u.created, feats: this.feats(u.id).state, stats: this.stats(u), bests: this.bests(u.id) } : no('No pilot with that name.', 404); }
 
   // ---- tracks
   pub(t) { const d = JSON.parse(t.live), by = t.by || 'Perigee'; return { ...d, id: `t${t.id}-${t.ver}`, tid: t.id, name: t.lname, by, len: t.len, custom: 1 }; }
@@ -207,7 +217,7 @@ export class Store extends DurableObject {
       case 'restore': this.sql.exec("UPDATE users SET status=0,why='' WHERE id=?", id); this.log(me, `Restored ${q}`); break;
       case 'rename': this.sql.exec('UPDATE users SET name=? WHERE id=?', clean(o.name, 14, 'Pilot ' + id), id); this.log(me, `Changed the pilot name of ${q}`); break;
       case 'role': { const r = int(o.role, 0, 2); if (me.role < 3 && r >= 2) return no('Only the owner can make someone an admin.', 403); this.sql.exec('UPDATE users SET role=? WHERE id=?', r, id); this.log(me, `Made ${q} a ${ROLE[r].toLowerCase()}`); break; }
-      case 'clear': this.sql.exec('DELETE FROM results WHERE uid=?', id); this.sql.exec('DELETE FROM bests WHERE uid=?', id); this.sql.exec('UPDATE users SET races=0,wins=0,podiums=0,tds=0,wrecks=0,dist=0,secs=0,online=0,xp=0,pts=0,ups=\'\',own=\'\',gear=\'\' WHERE id=?', id); this.log(me, `Cleared the stats of ${q}`); break;
+      case 'clear': this.sql.exec('DELETE FROM results WHERE uid=?', id); this.sql.exec('DELETE FROM bests WHERE uid=?', id); this.sql.exec('UPDATE users SET races=0,wins=0,podiums=0,tds=0,wrecks=0,dist=0,secs=0,online=0,xp=0,pts=0,ups=\'\',own=\'\',gear=\'\',feats=? WHERE id=?', JSON.stringify(F.blank()), id); this.log(me, `Cleared the stats of ${q}`); break;
       case 'lap': this.sql.exec('DELETE FROM bests WHERE uid=? AND track=? AND cls=?', id, String(o.track), int(o.cls, 0, 3)); this.log(me, `Removed a lap time from ${q}`); break;
       case 'delete': this.log(me, `Deleted the account ${q}`); this.remove(id); return { gone: 1 };
       default: return no('Unknown action.');

@@ -31,12 +31,22 @@ export function worth(e, s) {
     case 'hit': return by && !mine && e.real ? [e.kind === 'swarm' ? 8 : 30, 'Hit'] : null;
     case 'slam': return by && !mine && e.hit > 6 ? [10, 'Shove'] : null;
     case 'warp': return mine ? [60, 'Black hole'] : null;
-    case 'smash': if (mine && e.q.kind === 'alien') return [20, 'Splat']; return mine && !e.gun ? [10, 'Smash'] : mine ? [5, 'Shot through'] : null;
-    case 'trick': return mine ? [30, 'Barrel roll'] : null;
+    case 'smash': if (mine && e.q.kind === 'alien') return [20, 'Splat']; if (e.q.kind === 'wisp') return mine ? [50, 'Wisp'] : null; if (e.q.kind === 'shade') return mine ? [30, 'Ghost'] : null; if (mine && e.q.kind === 'brick') return [Math.min(30, 4 + (e.n || 1) * 2), 'Brick']; if (mine && e.q.kind === 'bug') return [12, 'Doodle']; return mine && !e.gun ? [10, 'Smash'] : mine ? [5, 'Shot through'] : null;
+    case 'trick': return mine ? [[30, 80, 150, 240][Math.min(4, e.n || 1) - 1], e.n > 1 ? 'Multi-roll' : 'Barrel roll'] : null;
+    case 'row': return mine ? [80, 'Row cleared'] : null;
+    case 'bumper': return mine ? [15, 'Bumper'] : null;
+    case 'jackpot': return mine ? [200, 'Jackpot'] : null;
+    case 'tick': return mine ? [30, 'Behind the swing'] : null;
+    case 'echo': return mine ? [15, 'Echo'] : null;
+    case 'pace': return mine ? [100, 'Beat your echo'] : null;
+    case 'under': return mine ? (e.g.type === 'worm' ? [45, 'Under the worm'] : [40, 'Between the feet']) : null;
+    case 'token': return mine ? [Math.min(24, 4 + e.n), e.q.line.k === 'balloon' ? 'Balloon' : 'Note'] : null;
+    case 'lift': return mine ? [20, 'Lift off'] : null;
+    case 'hot': return mine ? [10, 'Hot running'] : null;
     case 'ring': return mine ? [25, 'Ring'] : null;
     case 'throat': return mine ? [25, 'Through the jaws'] : null;
-    case 'flow': return mine && e.v > 0 ? [8, e.f.kind === 'belt' ? 'Belt' : 'Current'] : null;
-    case 'near': return mine ? [20, 'Close one'] : null;
+    case 'flow': return mine && e.v > 0 ? [8, e.f.kind === 'belt' ? 'Belt' : e.f.kind === 'flare' ? 'Hot running' : 'Current'] : null;
+    case 'near': return mine ? (e.g && e.g.type === 'cross' ? [40, 'Beat the train'] : [20, 'Close one']) : null;
     case 'sling': return mine ? [20, 'Slingshot'] : null;
     case 'surf': return mine ? [20, 'Surf'] : null;
     case 'pole': return mine ? [Math.min(30, 4 + e.n * 2), 'Gate'] : null;
@@ -45,14 +55,14 @@ export function worth(e, s) {
     default: return null;
   }
 }
-const MANY = { Hit: 'hits', Knockout: 'knockouts', Takedown: 'takedowns', 'Wrecked a rival': 'rivals wrecked', Shove: 'shoves', Smash: 'smashes', Splat: 'aliens splatted', 'Black hole': 'black holes', 'Shot through': 'shot through', 'Barrel roll': 'barrel rolls', Ring: 'rings', 'Close one': 'close ones', 'Through the jaws': 'times through the jaws', Belt: 'belts ridden', Current: 'currents ridden', Slingshot: 'slingshots', Surf: 'waves surfed', Gate: 'gates', 'Air time': 'big jumps', 'Clean lap': 'clean laps' };
+const MANY = { Hit: 'hits', Knockout: 'knockouts', Takedown: 'takedowns', 'Wrecked a rival': 'rivals wrecked', Shove: 'shoves', Smash: 'smashes', Splat: 'aliens splatted', 'Black hole': 'black holes', 'Shot through': 'shot through', 'Barrel roll': 'barrel rolls', Ring: 'rings', 'Close one': 'close ones', 'Through the jaws': 'times through the jaws', Belt: 'belts ridden', Current: 'currents ridden', Slingshot: 'slingshots', Surf: 'waves surfed', Gate: 'gates', 'Air time': 'big jumps', 'Clean lap': 'clean laps', Wisp: 'wisps caught', Ghost: 'ghosts scattered', Brick: 'bricks', Doodle: 'doodles', 'Multi-roll': 'multi-rolls', 'Row cleared': 'rows cleared', Bumper: 'bumpers', Jackpot: 'jackpots', 'Behind the swing': 'swings timed', Echo: 'moments in your echo’s wake', 'Beat your echo': 'laps faster than your echo', 'Under the worm': 'times under the worm', 'Between the feet': 'times between the feet', Balloon: 'balloons', Note: 'notes', 'Lift off': 'lift-offs', 'Hot running': 'moments in the heat', 'Beat the train': 'trains beaten' };
 // keeps one ship's score through a race
 export class Tally {
   constructor(cls, online) { this.k = (CLS_K[cls] || 1) * (online ? 1.5 : 1); this.n = 0; this.got = {}; this.over = false; }
   add(p, label) { p = Math.max(1, Math.round(p * this.k)); this.n += p; const g = this.got[label] || (this.got[label] = [0, 0]); g[0]++; g[1] += p; return p; }
   see(e, s) {
     if (this.over) return null; const mine = e.ship === s;
-    if (mine && (e.type === 'wreck' || (e.type === 'wall' && e.hit > 10) || (e.type === 'smash' && !e.gun) || e.type === 'gate')) s.tidy = false;
+    if (mine && (e.type === 'wreck' || (e.type === 'wall' && e.hit > 10) || (e.type === 'smash' && !e.gun && !['brick', 'bug', 'wisp', 'shade'].includes(e.q.kind)) || e.type === 'gate')) s.tidy = false;
     const w = worth(e, s); if (mine && (e.type === 'lap' || e.type === 'finish')) s.tidy = true; return w ? [this.add(w[0], w[1]), w[1]] : null;
   }
   end(pos, n, laps, done) { if (this.over) return this.n; if (done && n > 1) this.add((PLACE[pos] || 40) * Math.min(1, laps / 3 + 0.34) * Math.min(1, 0.55 + n * 0.057), ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'][pos] + ' place'); this.over = true; return this.n; }
