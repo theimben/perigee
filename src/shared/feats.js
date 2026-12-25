@@ -18,7 +18,7 @@ export const readOpen = code => { const s = /^[0-9a-v]{1,12}$/.test(code || '') 
 // ---- three stars a track: finish in the top three, score enough, and do the thing this track is about
 const G = (pts, k, n, what) => ({ pts, k, n, what });
 export const GOALS = {
-  canyon: G(1200, 'Ring', 6, 'Fly through 6 rings'), gorge: G(1200, 'Barrel roll', 6, 'Do 6 barrel rolls'), heights: G(1700, 'Close one', 8, 'Have 8 close ones'), bowl: G(900, 'Slingshot', 8, 'Slingshot past 8 times'),
+  canyon: G(1200, 'Ring', 6, 'Fly through 6 rings'), gorge: G(1200, 'Barrel roll', 6, 'Do 6 barrel rolls'), heights: G(1700, 'Traffic', 12, 'Smash, shoot or skim past 12 cars'), bowl: G(900, 'Slingshot', 8, 'Slingshot past 8 times'),
   toybox: G(1400, 'Brick', 25, 'Smash 25 bricks'), rift: G(1400, 'Air time', 10, 'Make 10 big jumps'), tempest: G(1400, 'Surf', 8, 'Surf 8 waves'), dunes: G(1600, 'Under the worm', 8, 'Go under the worm 8 times'), piste: G(1500, 'Gate', 50, 'Clear 50 gates'),
   silverball: G(1500, 'Jackpot', 1, 'Hit the jackpot'), wilds: G(1800, 'Through the jaws', 10, 'Go through 10 sets of jaws'), dread: G(1000, 'nowreck', 1, 'Finish without wrecking'), extinction: G(1700, 'Between the feet', 14, 'Go between the feet 14 times'), maw: G(800, 'Clean lap', 2, 'Fly 2 clean laps'),
   dipper: G(1400, 'Balloon', 50, 'Pop 50 balloons'), breakup: G(1200, 'Barrel roll', 8, 'Do 8 barrel rolls'), haunt: G(1300, 'Wisp', 3, 'Catch 3 wisps'), horizon: G(1200, 'Black hole', 5, 'Take 5 black holes'), loud: G(1400, 'Note', 60, 'Collect 60 notes'),
@@ -63,6 +63,7 @@ export const FEATS = [
   A('ram', 'Battering ram', 'Upgrade your ram to level #', [1, 3, 5], 'u3'), A('gun', 'Trigger happy', 'Upgrade your guns to level #', [1, 3, 5], 'u4'), A('mis', 'Rocket science', 'Upgrade your missiles to level #', [1, 3, 5], 'u5'),
   A('own', 'Ship collector', 'Buy # new ships', [1, 3, 8], 'ships', { pay: [500, 2000, 6000] }), A('kit', 'Armed to the teeth', 'Buy # weapons', [1, 4, 8], 'kit'), A('look', 'Showroom shine', 'Buy # finishes, patterns or trails', [1, 5, 12], 'look'),
 ];
+const EXTRA = ['Belt', 'Current', 'Wisp', 'Ghost', 'Traffic']; // counted in a race, but not an achievement by that name
 const KIT = ['uall', 'umax', 'u0', 'u1', 'u2', 'u3', 'u4', 'u5', 'ships', 'kit', 'look'];
 const FEAT = Object.fromEntries(FEATS.map(f => [f.id, f])); export const feat = id => FEAT[id] || null;
 export const TOTALMEDALS = FEATS.reduce((a, f) => a + f.n.length, 0), payOf = (f, i) => (f.pay || PAY)[i], wordsOf = (f, i) => f.what.replace('#', num(f.n[Math.min(i, f.n.length - 1)])).replace(/\b1 (races|rivals|tracks|rings|jackpots|swings|rows|sets|arena fights|time trials|daily challenges|online races|multi-rolls|parts|new ships|weapons)\b/, (_, w) => '1 ' + w.replace(/s$/, '')).replace('Buy 1 finishes, patterns or trails', 'Buy a finish, pattern or trail').replace(/\b1 times\b/, 'once');
@@ -106,7 +107,7 @@ export function watch(o, e, s, race) {
   const l = race.ships.filter(q => q !== s && !q.finish && !q.wreckT).map(q => (s.dist - q.dist) / Math.max(20, q.vs)); o.back = o.late >= 5 ? 1 : 0; o.photo = l.length && Math.min(...l) < 0.5 ? 1 : 0;
 }
 // the parts of a race's score worth sending: how many of each thing
-export const gotOf = tally => Object.fromEntries(Object.entries((tally && tally.got) || {}).filter(([k]) => COUNTS.has(k) || ['Belt', 'Current', 'Wisp', 'Ghost'].includes(k)).map(([k, v]) => [k, v[0]]));
-export const cleanGot = o => { const g = {}; if (o && typeof o === 'object') for (const [k, v] of Object.entries(o).slice(0, 60)) if ((COUNTS.has(k) || ['Belt', 'Current', 'Wisp', 'Ghost'].includes(k)) && !['races', 'wins', 'pods', 'safe', 'apex', 'photo', 'back', 'online', 'netwins', 'tv', 'aces', 'trials', 'days', 'streak', 'haul', 'ride', 'spirit', ...KIT].includes(k)) { const n = whole(v, 300); if (n) g[k] = n; } return g; };
+export const gotOf = tally => Object.fromEntries(Object.entries((tally && tally.got) || {}).filter(([k]) => COUNTS.has(k) || EXTRA.includes(k)).map(([k, v]) => [k, v[0]]));
+export const cleanGot = o => { const g = {}; if (o && typeof o === 'object') for (const [k, v] of Object.entries(o).slice(0, 60)) if ((COUNTS.has(k) || EXTRA.includes(k)) && !['races', 'wins', 'pods', 'safe', 'apex', 'photo', 'back', 'online', 'netwins', 'tv', 'aces', 'trials', 'days', 'streak', 'haul', 'ride', 'spirit', ...KIT].includes(k)) { const n = whole(v, 300); if (n) g[k] = n; } return g; };
 // what to go for next: the cheapest locked track, and what it still needs
 export function nextUp(own, f) { const l = LADDER.find(q => !isOpen(q.id, own, f)); return l ? { ...l, stars: starCount(f), short: Math.max(0, l.need - starCount(f)) } : null; }
