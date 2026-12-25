@@ -1,11 +1,10 @@
 {
-  "code": 34,
-  "name": "8.2",
+  "code": 35,
+  "name": "8.3",
   "min": 32,
   "notes": [
-    "Barrel rolls: roll one way then straight back the other and both count",
-    "A finished roll still pays if you land partway through the next one",
-    "Doubles and triples now count towards barrel roll stars and achievements",
-    "Dogfights: do more than one roll in a jump"
+    "Dogfight is now called Arena",
+    "Over the top: launches follow your speed and angle. Slant across the wall for a long sweeping jump, or go straight up to hang high over the bowl",
+    "A marker shows where you’ll land, and landing keeps your speed"
   ]
 }
