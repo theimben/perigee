@@ -1,10 +1,9 @@
 {
-  "code": 39,
-  "name": "8.7",
+  "code": 40,
+  "name": "8.8",
   "min": 36,
   "notes": [
-    "Real fire and smoke: explosions, crashes, missile trails and dust are now filmed from a physical simulation of burning gas, and lit by each world’s sun",
-    "New thrusters: jets of hot gas with a white-hot core, and shock diamonds when you boost",
-    "Wreckage burns and throws embers, and the air shimmers behind your engines"
+    "The TV version is much lighter: simpler ships, jets, crashes, dust and scenery, so it should run more smoothly",
+    "Phones and computers look the same as before, and the racing hasn’t changed anywhere"
   ]
 }
