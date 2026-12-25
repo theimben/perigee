@@ -63,9 +63,9 @@ export class Tally {
   see(e, s) {
     if (this.over) return null; const mine = e.ship === s;
     if (mine && (e.type === 'wreck' || (e.type === 'wall' && e.hit > 10) || (e.type === 'smash' && !e.gun && !['brick', 'bug', 'wisp', 'shade'].includes(e.q.kind)) || e.type === 'gate')) s.tidy = false;
-    const w = worth(e, s); if (mine && (e.type === 'lap' || e.type === 'finish')) s.tidy = true; return w ? [this.add(w[0], w[1]), w[1]] : null;
+    const w = worth(e, s); if (mine && (e.type === 'lap' || e.type === 'finish')) s.tidy = true; if (w && w[1] === 'Multi-roll') (this.got['Barrel roll'] || (this.got['Barrel roll'] = [0, 0]))[0] += e.n; return w ? [this.add(w[0], w[1]), w[1]] : null;
   }
   end(pos, n, laps, done) { if (this.over) return this.n; if (done && n > 1) this.add((PLACE[pos] || 40) * Math.min(1, laps / 3 + 0.34) * Math.min(1, 0.55 + n * 0.057), ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'][pos] + ' place'); this.over = true; return this.n; }
-  lines(max = 5) { return Object.entries(this.got).sort((a, b) => b[1][1] - a[1][1]).slice(0, max).map(([l, [c, p]]) => [c > 1 && MANY[l] ? `${c} ${MANY[l]}` : l, p]); }
+  lines(max = 5) { return Object.entries(this.got).filter(q => q[1][1] > 0).sort((a, b) => b[1][1] - a[1][1]).slice(0, max).map(([l, [c, p]]) => [c > 1 && MANY[l] ? `${c} ${MANY[l]}` : l, p]); }
 }
 export const CAP = 6000; // the most one race can pay

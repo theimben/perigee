@@ -1,8 +1,11 @@
 {
-  "code": 33,
-  "name": "8.1",
+  "code": 34,
+  "name": "8.2",
   "min": 32,
   "notes": [
-    "Perigee now counts visits, races and time played, to help improve it. It’s totals only, with no ID, and you can turn it off in Settings"
+    "Barrel rolls: roll one way then straight back the other and both count",
+    "A finished roll still pays if you land partway through the next one",
+    "Doubles and triples now count towards barrel roll stars and achievements",
+    "Dogfights: do more than one roll in a jump"
   ]
 }
