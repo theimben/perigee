@@ -8,6 +8,7 @@ import { upCode } from './shared/upgrades.js';
 import { CIRCUITS, RETIRED } from './shared/track.js';
 export { Store, Hasher } from './store.js';
 export { Screen } from './screen.js';
+export { Usage } from './usage.js';
 import { screenJoin } from './screen.js';
 
 // Perigee online. One Room object per six-digit code. Each phone simulates its own

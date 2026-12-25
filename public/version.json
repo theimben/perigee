@@ -1,11 +1,8 @@
 {
-  "code": 32,
-  "name": "8.0",
+  "code": 33,
+  "name": "8.1",
   "min": 32,
   "notes": [
-    "Ten new tracks, from a giant toybox to the face of a star, each with its own hazard and its own way to score",
-    "Every track has three stars. Earn them to open more tracks. The ones you’ve already raced stay open",
-    "45 achievements with bronze, silver and gold medals, and every medal pays points",
-    "A new challenge every day, with a bonus for days in a row"
+    "Perigee now counts visits, races and time played, to help improve it. It’s totals only, with no ID, and you can turn it off in Settings"
   ]
 }

@@ -26,6 +26,8 @@ export async function api(req, env, url, ctx) {
     if (!/^application\/json/.test(req.headers.get('Content-Type') || '')) return bad('Expected JSON.', 415);
     if (+req.headers.get('Content-Length') > 65536) return bad('Too much data.', 413); const t = await req.text(); if (t.length > 65536) return bad('Too much data.', 413); try { b = JSON.parse(t); } catch { return bad('Expected JSON.'); } if (!b || typeof b !== 'object' || Array.isArray(b)) return bad('Expected JSON.');
   }
+  // how the game is used, in totals. It carries no sign-in, and isn't tied to an account
+  if (path === 'count') { if (post) ctx.waitUntil(env.USAGE.getByName('main').hit(ip, b, req.cf && req.cf.country)); return send({ ok: 1 }); }
   const app = !!b.app, give = r => (r.error ? bad(r.error, r.status) : send(app ? { ...r, id: undefined } : { ...r, id: undefined, token: undefined }, 200, app ? {} : { 'Set-Cookie': cookie(r.token, 60 * 86400) }));
   const hasher = l => env.HASH.getByName(l), slow = (k, n, ms) => store.limit(k + ip, n, ms), WAIT = 'Too many tries. Wait a few minutes and try again.';
   const out = r => (r && r.error ? bad(r.error, r.status) : send(r));
@@ -97,6 +99,7 @@ export async function api(req, env, url, ctx) {
   if (me.role < 2) return bad('Not found.', 404); const lobby = env.LOBBY.getByName('main');
   if (!post) switch (seg[1]) {
     case 'overview': { const [o, rooms, r] = await Promise.all([store.overview(), lobby.list(), lobby.reports()]); return send({ ...o, mail: canMail(env), rooms: rooms.length, racers: rooms.reduce((a, q) => a + q.n, 0), reports: r.reports.length }); }
+    case 'usage': { const days = [7, 30, 90].includes(+url.searchParams.get('days')) ? +url.searchParams.get('days') : 30, u = env.USAGE.getByName('main'); if (url.searchParams.get('lines')) return send({ lines: await u.lines(days) }); const [a, s] = await Promise.all([u.read(days), store.joins(days)]); return send({ days, ...a, ...s }); }
     case 'users': return send(await store.users(url.searchParams.get('q'), url.searchParams.get('p')));
     case 'user': return out(await store.user(id, me.role === 3));
     case 'reports': return send(await lobby.reports());
