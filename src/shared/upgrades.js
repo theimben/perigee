@@ -28,7 +28,7 @@ export function worth(e, s) {
   const mine = e.ship === s, by = e.by === s;
   switch (e.type) {
     case 'wreck': return by && !mine ? (e.duel ? [180, 'Knockout'] : e.td ? [150, 'Takedown'] : [100, 'Wrecked a rival']) : null;
-    case 'hit': return by && !mine && e.real ? [e.kind === 'swarm' ? 8 : 30, 'Hit'] : null;
+    case 'hit': return by && !mine && e.real ? [e.kind === 'swarm' || e.kind === 'storm' ? 8 : 30, 'Hit'] : null;
     case 'slam': return by && !mine && e.hit > 6 ? [10, 'Shove'] : null;
     case 'warp': return mine ? [60, 'Black hole'] : null;
     case 'smash': if (mine && e.q.kind === 'alien') return [20, 'Splat']; if (e.q.kind === 'wisp') return mine ? [50, 'Wisp'] : null; if (e.q.kind === 'shade') return mine ? [30, 'Ghost'] : null; if (mine && e.q.kind === 'brick') return [Math.min(30, 4 + (e.n || 1) * 2), 'Brick']; if (mine && e.q.kind === 'bug') return [12, 'Doodle']; return mine && !e.gun ? [10, 'Smash'] : mine ? [5, 'Shot through'] : null;
@@ -43,6 +43,7 @@ export function worth(e, s) {
     case 'token': return mine ? [Math.min(24, 4 + e.n), e.q.line.k === 'balloon' ? 'Balloon' : 'Note'] : null;
     case 'lift': return mine ? [20, 'Lift off'] : null;
     case 'hot': return mine ? [10, 'Hot running'] : null;
+    case 'pickup': return mine && e.sky ? [40, 'Sky weapon'] : null;
     case 'ring': return mine ? [25, 'Ring'] : null;
     case 'throat': return mine ? [25, 'Through the jaws'] : null;
     case 'flow': return mine && e.v > 0 ? [8, e.f.kind === 'belt' ? 'Belt' : e.f.kind === 'flare' ? 'Hot running' : 'Current'] : null;
@@ -55,7 +56,7 @@ export function worth(e, s) {
     default: return null;
   }
 }
-const MANY = { Hit: 'hits', Knockout: 'knockouts', Takedown: 'takedowns', 'Wrecked a rival': 'rivals wrecked', Shove: 'shoves', Smash: 'smashes', Splat: 'aliens splatted', 'Black hole': 'black holes', 'Shot through': 'shot through', 'Barrel roll': 'barrel rolls', Ring: 'rings', 'Close one': 'close ones', 'Through the jaws': 'times through the jaws', Belt: 'belts ridden', Current: 'currents ridden', Slingshot: 'slingshots', Surf: 'waves surfed', Gate: 'gates', 'Air time': 'big jumps', 'Clean lap': 'clean laps', Wisp: 'wisps caught', Ghost: 'ghosts scattered', Brick: 'bricks', Doodle: 'doodles', 'Multi-roll': 'multi-rolls', 'Row cleared': 'rows cleared', Bumper: 'bumpers', Jackpot: 'jackpots', 'Behind the swing': 'swings timed', Echo: 'moments in your echo’s wake', 'Beat your echo': 'laps faster than your echo', 'Under the worm': 'times under the worm', 'Between the feet': 'times between the feet', Balloon: 'balloons', Note: 'notes', 'Lift off': 'lift-offs', 'Hot running': 'moments in the heat', 'Beat the train': 'trains beaten' };
+const MANY = { Hit: 'hits', Knockout: 'knockouts', Takedown: 'takedowns', 'Wrecked a rival': 'rivals wrecked', Shove: 'shoves', Smash: 'smashes', Splat: 'aliens splatted', 'Black hole': 'black holes', 'Shot through': 'shot through', 'Barrel roll': 'barrel rolls', Ring: 'rings', 'Sky weapon': 'sky weapons', 'Close one': 'close ones', 'Through the jaws': 'times through the jaws', Belt: 'belts ridden', Current: 'currents ridden', Slingshot: 'slingshots', Surf: 'waves surfed', Gate: 'gates', 'Air time': 'big jumps', 'Clean lap': 'clean laps', Wisp: 'wisps caught', Ghost: 'ghosts scattered', Brick: 'bricks', Doodle: 'doodles', 'Multi-roll': 'multi-rolls', 'Row cleared': 'rows cleared', Bumper: 'bumpers', Jackpot: 'jackpots', 'Behind the swing': 'swings timed', Echo: 'moments in your echo’s wake', 'Beat your echo': 'laps faster than your echo', 'Under the worm': 'times under the worm', 'Between the feet': 'times between the feet', Balloon: 'balloons', Note: 'notes', 'Lift off': 'lift-offs', 'Hot running': 'moments in the heat', 'Beat the train': 'trains beaten' };
 // keeps one ship's score through a race
 export class Tally {
   constructor(cls, online) { this.k = (CLS_K[cls] || 1) * (online ? 1.5 : 1); this.n = 0; this.got = {}; this.over = false; }

@@ -1,10 +1,9 @@
 {
-  "code": 35,
-  "name": "8.3",
-  "min": 32,
+  "code": 36,
+  "name": "8.4",
+  "min": 36,
   "notes": [
-    "Dogfight is now called Arena",
-    "Over the top: launches follow your speed and angle. Slant across the wall for a long sweeping jump, or go straight up to hang high over the bowl",
-    "A marker shows where you’ll land, and landing keeps your speed"
+    "Arena: four huge weapons now hang in the air above the rim. Follow a beam of light up the wall and fly through one to grab it",
+    "The middle of every arena wakes up: the Cauldron fills with lava, the Eye of the Storm grows a hurricane, and the Crown opens a black hole"
   ]
 }
