@@ -100,6 +100,7 @@ main .big3{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6p
 .uh{display:grid;grid-template-columns:repeat(24,1fr);height:96px;border-bottom:1px solid var(--mut)}.uh div{display:flex;align-items:end;justify-content:center}.uh i{display:block;width:min(24px,calc(100% - 2px));background:var(--ink);border-radius:4px 4px 0 0}.uhx{display:flex;font-size:13px;color:var(--mut)}.uhx span{flex:1}.uhx span:last-child{display:none}
 @media(max-width:480px){.ub li{grid-template-columns:minmax(0,8em) 1fr auto;gap:9px;font-size:15px}.ug{padding-left:34px}.uy{width:28px}.ux{left:34px}}
 .un{grid-template-columns:repeat(4,1fr);gap:26px 20px}@media(max-width:760px){.un{grid-template-columns:repeat(2,1fr)}}
+.prize{position:fixed;right:16px;top:76px;z-index:20;display:grid;gap:8px;max-width:min(92vw,380px)}.prize p{background:var(--ink);color:var(--p);padding:12px 16px;font-size:16px;font-weight:600;line-height:1.3}.prize svg{width:26px;height:26px;vertical-align:-7px;margin-right:8px}
 
 /* a track's pictures and map: used by the app, the phone controller, the TV and the website */
 .reel{position:relative;overflow:hidden;background:#1b1916}.reel>i{position:absolute;top:0;left:0;right:0;bottom:0;background:center/cover no-repeat}.reel>i+i{opacity:0;animation:reel 15s 0s infinite}.reel>i+i+i{animation-delay:5s}

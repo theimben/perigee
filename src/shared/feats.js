@@ -57,16 +57,22 @@ export const FEATS = [
   A('note', 'Perfect pitch', 'Collect # notes', [50, 500, 2000], 'Note'), A('pop', 'Pop star', 'Pop # balloons', [50, 500, 2000], 'Balloon'), A('hot', 'Too hot to handle', 'Bank # bursts in the hot lanes', [50, 400, 1500], 'Hot running'), A('boo', 'Ghost hunter', 'Catch or scatter # spirits', [10, 80, 300], 'spirit'), A('row', 'Teacher’s pet', 'Clear # rows of doodles', [1, 15, 60], 'Row cleared'), A('train', 'Mind the gap', 'Beat the train # times', [1, 15, 60], 'Beat the train'), A('echo', 'Your own worst enemy', 'Beat your echo # times', [1, 15, 60], 'Beat your echo'),
   A('net', 'Out in the world', 'Race online # times', [1, 15, 75], 'online'), A('netwin', 'World beater', 'Win # online races', [1, 10, 40], 'netwins'), A('tv', 'Sofa squad', 'Race on a TV # times', [1, 10, 50], 'tv'), A('ko', 'Top gun', 'Shoot down # rivals in the arena', [10, 100, 400], 'Knockout'), A('ace', 'Ace', 'Win # arena fights', [1, 10, 40], 'aces'), A('solo', 'Against the clock', 'Finish # time trials', [1, 10, 50], 'trials'),
   A('day', 'Something every day', 'Finish # daily challenges', [1, 10, 50], 'days'), A('run', 'On a roll', 'Finish the daily challenge # days in a row', [3, 7, 30], 'streak'),
+  // the garage. These look at what is on the ship and what is owned, not at races
+  A('tune', 'Grease monkey', 'Fit # upgrades', [3, 15, 30], 'uall'), A('full', 'Fully loaded', 'Take # parts to level 5', [1, 3, 6], 'umax'),
+  A('eng', 'Need for speed', 'Upgrade your engine to level #', [1, 3, 5], 'u0'), A('trn', 'On rails', 'Upgrade your steering to level #', [1, 3, 5], 'u1'), A('arm', 'Tough nut', 'Upgrade your armour to level #', [1, 3, 5], 'u2'),
+  A('ram', 'Battering ram', 'Upgrade your ram to level #', [1, 3, 5], 'u3'), A('gun', 'Trigger happy', 'Upgrade your guns to level #', [1, 3, 5], 'u4'), A('mis', 'Rocket science', 'Upgrade your missiles to level #', [1, 3, 5], 'u5'),
+  A('own', 'Ship collector', 'Buy # new ships', [1, 3, 8], 'ships', { pay: [500, 2000, 6000] }), A('kit', 'Armed to the teeth', 'Buy # weapons', [1, 4, 8], 'kit'), A('look', 'Showroom shine', 'Buy # finishes, patterns or trails', [1, 5, 12], 'look'),
 ];
+const KIT = ['uall', 'umax', 'u0', 'u1', 'u2', 'u3', 'u4', 'u5', 'ships', 'kit', 'look'];
 const FEAT = Object.fromEntries(FEATS.map(f => [f.id, f])); export const feat = id => FEAT[id] || null;
-export const TOTALMEDALS = FEATS.reduce((a, f) => a + f.n.length, 0), payOf = (f, i) => (f.pay || PAY)[i], wordsOf = (f, i) => f.what.replace('#', num(f.n[Math.min(i, f.n.length - 1)])).replace(/\b1 (races|rivals|tracks|rings|jackpots|swings|rows|sets|arena fights|time trials|daily challenges|online races|multi-rolls)\b/, (_, w) => '1 ' + w.replace(/s$/, '')).replace(/\b1 times\b/, 'once');
+export const TOTALMEDALS = FEATS.reduce((a, f) => a + f.n.length, 0), payOf = (f, i) => (f.pay || PAY)[i], wordsOf = (f, i) => f.what.replace('#', num(f.n[Math.min(i, f.n.length - 1)])).replace(/\b1 (races|rivals|tracks|rings|jackpots|swings|rows|sets|arena fights|time trials|daily challenges|online races|multi-rolls|parts|new ships|weapons)\b/, (_, w) => '1 ' + w.replace(/s$/, '')).replace('Buy 1 finishes, patterns or trails', 'Buy a finish, pattern or trail').replace(/\b1 times\b/, 'once');
 // how far along one is: the count, and how many medals so far
 export const count = (f, a) => (a.c === 'stars' ? starCount(f) : a.c === 'threes' ? HOMES.filter(id => starsOn(f, id) === 3).length : a.c === 'places' ? (f.t || []).length : (f.c && f.c[a.c]) || 0);
 export const medals = (f, a) => Math.min(a.n.length, (f && f.a && f.a[a.id]) || 0), medalCount = f => FEATS.reduce((n, a) => n + medals(f, a), 0);
 
 // ---- what is known about a pilot. c: counts, s: stars, o: tracks open from before there were locks, t: tracks raced, a: medals paid, d: the last daily done
 export const blank = () => ({ v: 1, c: {}, s: {}, o: [], t: [], a: {}, d: { day: 0, n: 0 } });
-const COUNTS = new Set(FEATS.map(f => f.c).filter(c => !['stars', 'threes', 'places'].includes(c))), MOST = new Set(['haul', 'streak']), whole = (v, hi = 1e7) => Math.max(0, Math.min(hi, Math.floor(+v) || 0)), homes = l => (Array.isArray(l) ? HOMES.filter(id => l.includes(id)) : []);
+const COUNTS = new Set(FEATS.map(f => f.c).filter(c => !['stars', 'threes', 'places'].includes(c))), MOST = new Set(['haul', 'streak', ...KIT]), whole = (v, hi = 1e7) => Math.max(0, Math.min(hi, Math.floor(+v) || 0)), homes = l => (Array.isArray(l) ? HOMES.filter(id => l.includes(id)) : []);
 export function clean(o) {
   if (typeof o === 'string') try { o = JSON.parse(o); } catch (e) { o = null; } const f = blank(); if (!o || typeof o !== 'object') return f; for (const [k, v] of Object.entries(o.c || {})) if (COUNTS.has(k) && whole(v)) f.c[k] = whole(v); for (const id of HOMES) { const m = whole(o.s && o.s[id], 7); if (m) f.s[id] = m; }
   f.o = homes(o.o); f.t = homes(o.t); for (const a of FEATS) { const n = whole(o.a && o.a[a.id], a.n.length); if (n) f.a[a.id] = n; } if (o.d) f.d = { day: whole(o.d.day), n: whole(o.d.n, 9999) }; return f;
@@ -80,6 +86,11 @@ function settle(f) { const l = []; for (const a of FEATS) { const n = count(f, a
 // somebody who was playing before any of this: their tracks stay open, and what they have already done counts
 export function start(o = {}) { const f = blank(); f.o = homes(o.open).filter(id => !STARTERS.includes(id)); f.t = homes(o.raced || o.open); for (const id of homes(o.podiums)) f.s[id] = 1; for (const k of ['races', 'wins', 'pods', 'Takedown', 'online']) if (whole(o[k])) f.c[k] = whole(o[k]); const won = settle(f); return { state: f, won, pay: won.reduce((a, w) => a + w.pay, 0) }; }
 export function join(a, b) { const f = merge(a, b), won = settle(f); return { state: f, won, pay: won.reduce((n, w) => n + w.pay, 0) }; }
+// after a visit to the garage: ups is the six digits, own the list of what has been bought. Each medal pays once, even if the upgrades are taken off again
+export function tuned(state, ups, own) {
+  const f = clean(state), u = /^[0-5]{6}$/.test(ups || '') ? [...ups].map(Number) : [0, 0, 0, 0, 0, 0], l = keys(own).filter(Boolean), n = re => l.filter(k => re.test(k)).length, now = { uall: u.reduce((a, b) => a + b, 0), umax: u.filter(v => v > 4).length, ships: n(/^s\d/), kit: n(/^[gdl]\d/), look: n(/^[fpt]\d/) }; u.forEach((v, i) => { now['u' + i] = v; });
+  for (const [k, v] of Object.entries(now)) if (v > (f.c[k] || 0)) f.c[k] = v; const won = settle(f); return { state: f, won, pay: won.reduce((a, w) => a + w.pay, 0) };
+}
 // one more race. r: { track, mode, cls, pos, n, ms, pts, tds, wrecks, got, at, tv, photo, back }
 export function apply(state, r) {
   const f = clean(state), add = (k, n = 1) => { if (n > 0) f.c[k] = (f.c[k] || 0) + n; }, most = (k, n) => { f.c[k] = Math.max(f.c[k] || 0, n); }, win = done(r) && r.pos === 1 && r.n > 1, out = { stars: 0, won: [], day: null, pay: 0 };
@@ -96,6 +107,6 @@ export function watch(o, e, s, race) {
 }
 // the parts of a race's score worth sending: how many of each thing
 export const gotOf = tally => Object.fromEntries(Object.entries((tally && tally.got) || {}).filter(([k]) => COUNTS.has(k) || ['Belt', 'Current', 'Wisp', 'Ghost'].includes(k)).map(([k, v]) => [k, v[0]]));
-export const cleanGot = o => { const g = {}; if (o && typeof o === 'object') for (const [k, v] of Object.entries(o).slice(0, 60)) if ((COUNTS.has(k) || ['Belt', 'Current', 'Wisp', 'Ghost'].includes(k)) && !['races', 'wins', 'pods', 'safe', 'apex', 'photo', 'back', 'online', 'netwins', 'tv', 'aces', 'trials', 'days', 'streak', 'haul', 'ride', 'spirit'].includes(k)) { const n = whole(v, 300); if (n) g[k] = n; } return g; };
+export const cleanGot = o => { const g = {}; if (o && typeof o === 'object') for (const [k, v] of Object.entries(o).slice(0, 60)) if ((COUNTS.has(k) || ['Belt', 'Current', 'Wisp', 'Ghost'].includes(k)) && !['races', 'wins', 'pods', 'safe', 'apex', 'photo', 'back', 'online', 'netwins', 'tv', 'aces', 'trials', 'days', 'streak', 'haul', 'ride', 'spirit', ...KIT].includes(k)) { const n = whole(v, 300); if (n) g[k] = n; } return g; };
 // what to go for next: the cheapest locked track, and what it still needs
 export function nextUp(own, f) { const l = LADDER.find(q => !isOpen(q.id, own, f)); return l ? { ...l, stars: starCount(f), short: Math.max(0, l.need - starCount(f)) } : null; }

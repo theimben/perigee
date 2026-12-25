@@ -108,7 +108,9 @@ export class Store extends DurableObject {
   }
   bests(id) { return this.all('SELECT track,cls,ms,at,(SELECT COUNT(*)+1 FROM bests c JOIN users x ON x.id=c.uid WHERE c.track=b.track AND c.cls=b.cls AND c.ms<b.ms AND x.status=0) rank FROM bests b WHERE uid=? ORDER BY track,cls LIMIT 120', id).map(b => ({ ...b, name: this.trackName(b.track) })); }
   recent(id, n = 12) { return this.all('SELECT at,tname,cls,mode,pos,n,ms,best,tds,xp FROM results WHERE uid=? ORDER BY at DESC LIMIT ?', id, n); }
-  me(id) { const f = this.feats(id), u = this.one(`SELECT ${U},email,emailok,pts,ups,own,gear FROM users WHERE id=?`, id); return u && { feats: f.state, ...(f.hello ? { hello: f.hello } : {}), pts: u.pts || 0, ups: upCode(u.ups), own: readOwn(u.own).join(','), gear: cleanGear(u.gear, u.own), username: u.uname, name: u.name, role: u.role, ship: u.ship, pilot: u.pilot, created: u.created, tmp: u.tmp, email: u.email, emailok: u.emailok, stats: this.stats(u), bests: this.bests(id), recent: this.recent(id) }; }
+  // medals for what is fitted and owned
+  tuned(id, state) { const u = this.one('SELECT ups,own FROM users WHERE id=?', id), t = F.tuned(state, upCode(u && u.ups), readOwn(u && u.own)); if (u && JSON.stringify(t.state) !== JSON.stringify(state)) this.sql.exec('UPDATE users SET feats=?,pts=pts+? WHERE id=?', JSON.stringify(t.state), t.pay, id); return t; }
+  me(id) { const f = this.feats(id), k = f.state && this.one('SELECT id FROM users WHERE id=?', id) ? this.tuned(id, f.state) : null; if (k) { f.state = k.state; if (k.won.length) f.hello = { n: k.won.length + (f.hello ? f.hello.n : 0), pay: k.pay + (f.hello ? f.hello.pay : 0) }; } const u = this.one(`SELECT ${U},email,emailok,pts,ups,own,gear FROM users WHERE id=?`, id); return u && { feats: f.state, ...(f.hello ? { hello: f.hello } : {}), pts: u.pts || 0, ups: upCode(u.ups), own: readOwn(u.own).join(','), gear: cleanGear(u.gear, u.own), username: u.uname, name: u.name, role: u.role, ship: u.ship, pilot: u.pilot, created: u.created, tmp: u.tmp, email: u.email, emailok: u.emailok, stats: this.stats(u), bests: this.bests(id), recent: this.recent(id) }; }
   // points only ever go up; what is left to spend is worked out from what the upgrades cost, so taking them all back is free
   upgrades(id, o) {
     const f = this.feats(id), u = this.one('SELECT pts,ups,own,gear,gift FROM users WHERE id=?', id); if (!u) return no('Not found.', 404);
@@ -117,7 +119,7 @@ export class Store extends DurableObject {
     // things from the garage are kept for good: buying only ever adds to the list
     if (o.own !== undefined) { const l = readOwn(`${u.own || ''},${String(o.own).slice(0, 600)}`).join(','); if (l !== (u.own || '')) { const had = readOwn(u.own), stars = F.starCount(f.state); if (F.LADDER.some(q => l.split(',').includes(q.key) && !had.includes(q.key) && stars < q.need)) return no('You need more stars to open that track.'); if (spent(u.ups, l) > u.pts) return no('Not enough points for that.'); this.sql.exec('UPDATE users SET own=? WHERE id=?', l, id); u.own = l; } }
     if (o.gear !== undefined) { const g = JSON.stringify(cleanGear(o.gear, u.own)); if (g.length < 2000) { this.sql.exec('UPDATE users SET gear=? WHERE id=?', g, id); u.gear = g; } }
-    return { pts: u.pts, ups: upCode(u.ups), own: readOwn(u.own).join(','), gear: cleanGear(u.gear, u.own), feats: f.state, claimed: add };
+    const k = this.tuned(id, f.state); return { pts: u.pts + k.pay, ups: upCode(u.ups), own: readOwn(u.own).join(','), gear: cleanGear(u.gear, u.own), feats: k.state, won: k.won, claimed: add };
   }
   edit(id, o) {
     const u = this.one('SELECT uname,name,own FROM users WHERE id=?', id);
