@@ -712,6 +712,147 @@ export const CIRCUITS = [
       {L:405,y:80,b:4.8,p:0},
       {L:442.7,b:0},
     ] },
+  // ---- version II: six of the first tracks, taken apart and put back together by somebody with no sense of danger. mk marks them; look is the hour they are raced at
+  { id: 'canyon2', mk: 2, of: 'canyon', theme: 'rust', look: 'rust2', name: 'Rust Canyon II', place: 'The red canyon after dark, with a loop bolted into it', laps: 2, lift: 2, pit: [-215, -100], rocks: 0.8, plunge: 1, sparse: 1.2,
+    tip: 'Flat out for the big leaps. The wrecking balls swing slower than they look.',
+    jumps: [{ seg: 2, at: 190, type: 'gap', big: 1, len: 120 }, { seg: 6, at: 130, type: 'hop' }, { seg: 13, at: 200, type: 'gap', big: 1, len: 150 }, { seg: 15, at: 330, type: 'drop', big: 1 }],
+    gates: [{ seg: 9, at: 140, type: 'swing', P: 3.6 }, { seg: 9, at: 200, type: 'swing', P: 3.6, p: 0.5 }, { seg: 11, at: 140, type: 'press', P: 3.4 }, { seg: 11, at: 270, type: 'press', P: 3.4, p: 0.6 }, { seg: 11, at: 470, type: 'press', P: 3, n: 4 }, { seg: 15, at: 60, type: 'swing', P: 3.2, n: 2 }, { seg: 17, at: 25, type: 'press', P: 4 }],
+    segs: [
+      {L:360.5,b:0,p:0,w:16},
+      {L:398,y:106,b:11,p:5,w:15},
+      {L:467.7,b:0,p:10.52},
+      {L:283,y:-66,b:-12,p:8},
+      {L:351.2,b:0,p:0,w:16},
+      {L:440,loop:13,b:0},
+      {L:204.1,b:0},
+      {L:469,y:118,b:12,p:-6,w:15},
+      {L:246.3,b:0,p:-27},
+      {L:245.6,b:0,p:0,w:16},
+      {L:416,y:100,b:14},
+      {L:632.8,b:0,tun:1,w:12.5},
+      {L:291,y:-79,b:-14,w:15},
+      {L:536.6,b:0,w:16},
+      {L:556,y:120,b:14},
+      {L:551.7,b:0},
+      {L:438,y:61,b:14},
+      {L:255.5,b:0},
+    ] },
+  { id: 'gp2', mk: 2, of: 'gp', theme: 'gp', look: 'gp2', name: 'Grand Prix II', place: 'The same circuit at sunset, rebuilt by stunt riders', laps: 2, lift: 6, pit: [-215, -100], earth: 1, rocks: 0, arches: false, plunge: 1, draft: 1, sparse: 1.2, traffic: { n: 8, v: 78, one: 1 },
+    tip: 'Two loops, a tunnel and one enormous leap. Clip the markers in between.',
+    notes: [{ seg: 1, at: 12, n: 20, gap: 15.5, x: 1.5, a: 9.5, turn: 0.3307, p: -1.571, k: 'apex' }, { seg: 5, at: 12, n: 15, gap: 16, x: -1.5, a: -9.5, turn: 0.4488, p: -1.571, k: 'apex' }, { seg: 7, at: 12, n: 41, gap: 16, x: 1.5, a: 9.5, turn: 0.1571, p: -1.571, k: 'apex' }, { seg: 9, at: 12, n: 13, gap: 16.5, x: -1.5, a: -9.5, turn: 0.5236, p: -1.571, k: 'apex' }, { seg: 11, at: 12, n: 21, gap: 16.5, x: 1.5, a: 9.5, turn: 0.3142, p: -1.571, k: 'apex' }, { seg: 15, at: 12, n: 35, gap: 16, x: 1.5, a: 9.5, turn: 0.1848, p: -1.571, k: 'apex' }],
+    jumps: [{ seg: 8, at: 190, type: 'gap', big: 1, len: 150 }, { seg: 2, at: 110, type: 'hop' }, { seg: 14, at: 140, type: 'gap' }, { seg: 4, at: 170, type: 'hop' }],
+    gates: [{ seg: 6, at: 130, type: 'door', P: 4.4 }, { seg: 6, at: 250, type: 'laser', P: 4.2, n: 3 }, { seg: 10, at: 120, type: 'slide', P: 4 }, { seg: 10, at: 250, type: 'door', P: 3.6 }, { seg: 10, at: 380, type: 'laser', P: 3.8, n: 4 }, { seg: 12, at: 110, type: 'cross', P: 6.8 }],
+    segs: [
+      {L:380.6,b:0,p:0,w:16},
+      {L:321,y:128,b:9},
+      {L:275.4,b:0},
+      {L:440,loop:13,b:0},
+      {L:302.4,b:0},
+      {L:256,y:-65,b:-9},
+      {L:397.3,b:0,p:12.771},
+      {L:676,y:188,b:12,p:0},
+      {L:571.1,b:0},
+      {L:228,y:-91,b:-9},
+      {L:498.2,b:0,tun:1,p:-16},
+      {L:361,y:140,b:11,p:0},
+      {L:253.3,b:0},
+      {L:440,loop:13,b:0},
+      {L:243.3,b:0},
+      {L:577,y:60,b:11},
+      {L:261.6,b:0},
+    ] },
+  { id: 'gorge2', mk: 2, of: 'gorge', theme: 'glass', look: 'glass2', name: 'Glass Gorge II', place: 'The same frozen moon at first light, and the ice has woken up', laps: 2, lift: 2, pit: [-250, -104], rocks: 0.7, plunge: 1, sparse: 1.2, arches: false, gusts: { P: 10, a: 13 },
+    tip: 'Pillars of ice burst out of the floor. Aim for the ones going down.',
+    jumps: [{ seg: 2, at: 250, type: 'gap', big: 1, len: 140 }, { seg: 2, at: 640, type: 'hop' }, { seg: 9, at: 200, type: 'gap' }, { seg: 13, at: 330, type: 'drop', big: 1 }],
+    gates: [{ seg: 0, at: 330, type: 'bar', P: 4.2 }, { seg: 0, at: 440, type: 'bar', P: 4.2, p: 0.4 }, { seg: 4, at: 80, type: 'swing', P: 3.4 }, { seg: 4, at: 150, type: 'swing', P: 3.4, p: 0.45 }, { seg: 11, at: 100, type: 'press', P: 3.2 }, { seg: 11, at: 190, type: 'press', P: 3.2, p: 0.5 }, { seg: 11, at: 280, type: 'press', P: 3.2, p: 0.9 }, { seg: 11, at: 370, type: 'press', P: 2.9, n: 4 }, { seg: 13, at: 70, type: 'bar', P: 4 }, { seg: 15, at: 270, type: 'bar', P: 4.4 }],
+    segs: [
+      {L:581.2,b:0,p:0,w:15.5},
+      {L:462,y:40,b:12,p:6},
+      {L:738.4,b:0,p:3.083},
+      {L:559,y:150,b:13,p:8},
+      {L:275.1,b:0,p:0},
+      {L:460,loop:-13,b:0},
+      {L:213.5,b:0},
+      {L:300,y:-78,b:-13,p:-7},
+      {L:252.8,b:0,p:-28},
+      {L:260.2,b:0,p:0},
+      {L:665,y:179,b:14},
+      {L:444.4,b:0,tun:1,w:12.5},
+      {L:327,y:-86,b:-13,w:15.5},
+      {L:561.7,b:0},
+      {L:758,y:155,b:14},
+      {L:304.2,b:0},
+    ] },
+  { id: 'alps2', mk: 2, of: 'alps', theme: 'alps', look: 'alps2', name: 'Alpine Pass II', place: 'Up to the glacier, round a loop, and off the edge', laps: 2, lift: 2, pit: [-190, -90], earth: 1, rocks: 0.8, arches: false, plunge: 1, sparse: 1.2,
+    tip: 'Three hundred metres up, then three hundred metres down. Do not brake.',
+    walls: [{ seg: 0, at: 190, n: 2, gap: 44, k: 'bale', hole: 5 }, { seg: 6, at: 40, n: 2, gap: 44, k: 'bale', hole: -5 }, { seg: 16, at: 40, n: 1, gap: 44, k: 'bale', hole: 5 }],
+    cells: [{ seg: 4, at: 40, n: 2, gap: 60, r: 2 }, { seg: 13, at: 40, n: 5, gap: 55, r: 2, fast: 1.3 }],
+    jumps: [{ seg: 2, at: 180, type: 'gap', big: 1, len: 120 }, { seg: 6, at: 210, type: 'gap' }, { seg: 14, at: 190, type: 'gap', big: 1, len: 160 }, { seg: 16, at: 260, type: 'drop' }],
+    gates: [{ seg: 4, at: 180, type: 'swing', P: 3.4 }, { seg: 6, at: 400, type: 'swing', P: 3.3 }, { seg: 8, at: 130, type: 'swing', P: 3.2, n: 2 }, { seg: 12, at: 90, type: 'press', P: 3.6 }, { seg: 12, at: 210, type: 'press', P: 3.6, p: 0.5 }, { seg: 18, at: 40, type: 'swing', P: 3.8 }],
+    segs: [
+      {L:326.7,b:0,p:0,w:15},
+      {L:257,y:70,b:9,p:5},
+      {L:441.2,b:0,p:15.525},
+      {L:502,y:-119,b:-11,p:10},
+      {L:267.6,b:0,p:10},
+      {L:457,y:171,b:11,p:7},
+      {L:509.3,b:0,p:0},
+      {L:440,loop:13,b:0},
+      {L:220.1,b:0},
+      {L:361,y:126,b:11,p:-8},
+      {L:298.8,b:0,p:-30},
+      {L:256.9,b:0,p:-6},
+      {L:313.3,b:0,tun:1,p:-5},
+      {L:325,y:-104,b:-10,p:-5},
+      {L:508.5,b:0,p:-5},
+      {L:474,y:145,b:11,p:-3},
+      {L:371,b:0,p:0},
+      {L:307,y:71,b:10},
+      {L:262.7,b:0},
+    ] },
+  { id: 'heights2', mk: 2, of: 'heights', theme: 'city', look: 'city2', name: 'Neon Heights II', place: 'Up the side of the tallest tower in the city, and straight back down', laps: 2, lift: 2, pit: [-250, -104], mag: 1, plunge: 1, rocks: 0, arches: false, draft: 1, traffic: { n: 26, v: 52 },
+    tip: 'Two loops, one after the other. Then the dive: hold your nerve.',
+    jumps: [{ seg: 0, at: 290, type: 'gap' }, { seg: 14, at: 190, type: 'gap', big: 1, len: 160 }, { seg: 19, at: 210, type: 'drop' }],
+    gates: [{ seg: 2, at: 120, type: 'laser', P: 4.6, n: 3 }, { seg: 2, at: 240, type: 'laser', P: 3.8, n: 3 }, { seg: 12, at: 110, type: 'door', P: 4 }, { seg: 12, at: 240, type: 'slide', P: 4.4 }, { seg: 12, at: 370, type: 'laser', P: 4, n: 4 }, { seg: 12, at: 500, type: 'door', P: 3.4 }, { seg: 12, at: 640, type: 'laser', P: 3.6, n: 4 }, { seg: 17, at: 60, type: 'cross', P: 6.4 }, { seg: 21, at: 30, type: 'slide', P: 5 }],
+    segs: [
+      {L:392.9,b:0,p:0,w:17},
+      {L:376,y:90,b:14},
+      {L:411.6,b:0,p:15.466},
+      {L:224,y:-90,b:-14,p:13},
+      {L:278.6,b:0,p:0},
+      {L:440,loop:13,b:0},
+      {L:440,loop:13,b:0},
+      {L:182.9,b:0},
+      {L:220,y:90,b:14,p:-5},
+      {L:189.7,b:0,p:-36},
+      {L:221.4,b:0,p:0},
+      {L:326,y:90,b:14},
+      {L:760.1,b:0,tun:1},
+      {L:442,y:90,b:14},
+      {L:560.6,b:0},
+      {L:242,y:-90,b:-14},
+      {L:420,b:0,cork:360},
+      {L:100.1,b:0},
+      {L:242,y:90,b:14},
+      {L:349.6,b:0},
+      {L:224,y:90,b:14},
+      {L:246.9,b:0},
+    ] },
+  { id: 'bowl2', mk: 2, of: 'bowl', theme: 'bowl', look: 'bowl2', name: 'Thunder Bowl II', place: 'Under the floodlights, with the straights bent into loops', laps: 4, lift: 2, pit: [-230, -104], pitSide: -1, rocks: 0, arches: false, plunge: 1, sparse: 1.6, draft: 1, pack: 1, wear: 1,
+    tip: 'Tow a rival into the loop, then slingshot out of it.',
+    jumps: [{ seg: 4, at: 290, type: 'gap', big: 1, len: 140 }, { seg: 0, at: 300, type: 'hop' }],
+    gates: [{ seg: 2, at: 120, type: 'bar', P: 4.4 }, { seg: 4, at: 90, type: 'bar', P: 4 }, { seg: 6, at: 110, type: 'swing', P: 3.4, n: 2 }, { seg: 8, at: 180, type: 'bar', P: 4.6 }],
+    segs: [
+      {L:400.8,b:0,p:0,w:19},
+      {L:641,y:180,b:26},
+      {L:250.2,b:0,p:0},
+      {L:440,loop:13,b:0},
+      {L:630.2,b:0},
+      {L:641,y:180,b:26},
+      {L:229.8,b:0},
+      {L:440,loop:13,b:0},
+      {L:249.8,b:0},
+    ] },
 ];
 // the first layouts, before 3.7. Laps set on them are kept, and their names still work in links and settings
 export const RETIRED = { rust: { now: 'canyon', name: 'Rust Canyon (first layout)', len: 4420 }, cinder: { now: 'rift', name: 'Cinder Rift (first layout)', len: 4577 }, glass: { now: 'gorge', name: 'Glass Gorge (first layout)', len: 5244 } };
@@ -909,7 +1050,7 @@ export class Track {
     }
     this.segs = segs;
     const { out, end, len } = integrate(segs);
-    this.sample(out, end, len, end);
+    this.sample(out, end, len, end); if (def.mk) this.standing();
     this.buildSplits(def); this.buildJumps(def); this.buildGates(def); this.buildSlalom(def); this.buildMore(def);
   }
   // distance round the lap of a place on the builder's points, and the other way about
@@ -948,6 +1089,22 @@ export class Track {
     this.round = this.cv.some(v => v > 0); this.now = 0; this.sea = this.def.sea ? new Sea(this.def.sea) : null;
     this._f = { p: [0, 0, 0], t: [0, 0, 0], u: [0, 0, 0], r: [0, 0, 0] };
   }
+  // where the road leaves the ground for a loop or a twist. The land under it runs straight from one foot to the other, and is wide enough
+  // there for both: each side gets an apron, extra flat ground beside the road, for looks only
+  standing() {
+    const N = this.n, on = i => this.loop[(i + N) % N] > 0 || this.cork[(i + N) % N] > 0, V = (A, i) => { i = ((i % N) + N) % N * 3; return [A[i], A[i + 1], A[i + 2]]; }; this.airs = []; this.apron = [new Float32Array(N), new Float32Array(N)]; this.gone = new Float32Array(N + 1); const slack = new Float32Array(N);
+    for (let i = 0; i < N; i++) if (on(i) && !on(i - 1)) {
+      let e = i; while (on(e)) e++; const a = i - 1, b = e, d = V(this.P, b).map((v, k) => v - V(this.P, a)[k]), r = V(this.R, a), t = V(this.T, a), side = dot(d, r), loop = this.loop[i] > 0, w = Math.abs(side), go = Math.hypot(d[0], d[2]); this.airs.push({ a: a * this.ds, b: b * this.ds, ia: a, ib: b, side, go, loop, p: V(this.P, a), d, r, t });
+      for (let k = a + 1; k < b; k++) slack[k % N] = this.ds * (1 - Math.min(1, go / ((b - a) * this.ds))); if (w < 6) continue; const m = Math.ceil(110 / this.ds), A = side > 0 ? 1 : 0;
+      for (let k = 0; k <= m; k++) { const f = w * (1 - ss(0.35, 1, k / m)); this.apron[A][(a - k + N) % N] = f; this.apron[1 - A][(b + k) % N] = f; } for (let k = a + 1; k < b; k++) { const f = (k - a) / (b - a); this.apron[A][k % N] = w * (1 - f); this.apron[1 - A][k % N] = w * f; }
+    }
+    for (let i = 0, g = 0; i <= N; i++) { this.gone[i] = g; g += slack[i % N]; }
+  }
+  // the lie of the land at s: the road's own frame or, under a loop, the straight line between its feet
+  base(s, o = this._f) { const q = this.airs && this.airs.find(q => (s = this.wrap(s)) > q.a && s < q.b); if (!q) return this.frame(s, o); const f = (s - q.a) / (q.b - q.a); for (let c = 0; c < 3; c++) { o.p[c] = q.p[c] + q.d[c] * f; o.r[c] = q.r[c]; o.t[c] = q.t[c]; o.u[c] = c === 1 ? 1 : 0; } return o; }
+  turf(s, x, out) { if (!this.airs || !this.aloft(s)) return this.point(s, x, 0, out); const f = this.base(s); return out.set(f.p[0] + f.r[0] * x, f.p[1], f.p[2] + f.r[2] * x); }
+  // is this part of the lap off the ground, or within some metres of it?
+  aloft(s, pad = 0) { s = this.wrap(s); return this.airs.some(q => s > q.a - pad && s < q.b + pad); }
   buildSplits(def) {
     const N = this.n, G = () => new Float32Array(N);
     // side extensions, indexed [left, right]: gap = rock island width, cw = lane width, el = lane height
@@ -976,7 +1133,10 @@ export class Track {
       if (j.type === 'glide') { this.jumps.push({ s: snap(this.wrap(j.s)), L: 60, h: 9, gap: Math.round((j.len || 170) / this.ds) * this.ds, depth: 90, T: 0, glide: 1, H: 12, bit: j.bit }); continue; }
       // a bridge: a hump you drive over, until the middle of it goes. from is when that is, in laps
       if (j.type === 'bridge') { this.jumps.push({ s: snap(this.wrap(j.s)), L: 60, h: 6, gap: 24 * this.ds, depth: 40, T: 1.5, back: 64, from: j.from || 1, bit: j.bit }); continue; }
-      const drop = j.type === 'drop'; this.jumps.push({ s: snap(this.wrap(j.s)), L: drop ? 150 : 50, h: drop ? 14 : 6.5, gap: drop ? 0 : 24 * this.ds, depth: 20, T: drop ? 1.55 : 1.45, drop, bit: j.bit });
+      const drop = j.type === 'drop';
+      // the big ones, on the version II tracks: a ramp as tall as a house over a gap you could park a street in, or a cliff ten storeys high
+      if (j.big) { this.jumps.push({ s: snap(this.wrap(j.s)), L: drop ? 210 : 96, h: drop ? 34 : 15, gap: drop ? 0 : Math.round((j.len || 130) / this.ds) * this.ds, depth: j.depth || 52, T: drop ? 2.5 : 2.9, most: 4.4, drop, big: 1, bit: j.bit }); continue; }
+      this.jumps.push({ s: snap(this.wrap(j.s)), L: drop ? 150 : 50, h: drop ? 14 : 6.5, gap: drop ? 0 : 24 * this.ds, depth: 20, T: drop ? 1.55 : 1.45, drop, bit: j.bit });
     }
   }
   // things that open, shut or sweep across the track, worked out from the race clock alone

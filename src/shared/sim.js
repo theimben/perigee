@@ -52,7 +52,7 @@ function placeRocks(t, cuts, r) {
   for (const p of cuts) { const l = p.b - p.a; for (const f of l > 560 ? [0.42, 0.6] : [0.5]) { const s = p.a + l * f; o.push({ s, x: p.mid(s) + (r() < 0.5 ? -1 : 1) * 3.4, r: 1.7 + r() * 0.5 }); } }
   for (let s = 330; s < L - 300; s += (85 + r() * 105) / Math.max(0.25, many)) {
     if (!many) break;
-    if (Math.abs(t.scalar(t.k, s)) > 0.003 || cuts.some(p => s > p.a - 60 && s < p.b + 60) || t.nearJump(s, 40, 130)) continue;
+    if (Math.abs(t.scalar(t.k, s)) > 0.003 || (t.def.mk && (t.scalar(t.loop, s) || t.scalar(t.cork, s) || t.scalar(t.tun, s) || t.gates.some(g => Math.abs(t.gap(g.s, s)) < 40))) || cuts.some(p => s > p.a - 60 && s < p.b + 60) || t.nearJump(s, 40, 130)) continue;
     const w = t.scalar(t.w, s), g = r() < 0.5 ? -1 : 1, q = 1.6 + r() * 1.6; o.push({ s, x: g * (w - q - r() * w * 0.55), r: q });
   }
   // a row of boulders after each kicker: fly over them, find the way round, or smash through
@@ -127,7 +127,7 @@ export class Race {
     const busy = s => t.crumbs.some(c => { const d = t.gap(c.s, s); return d > -34 && d < c.L + 8; }) || t.flows.some(f => { const d = t.gap(f.s, s); return d > -30 && d < f.L; }) || t.gates.some(g => BLOCK[g.type] && Math.abs(t.gap(g.s, s)) < 34), calm = s => !busy(s) && Math.abs(t.scalar(t.k, s)) < 0.0022 && Math.abs(t.scalar(t.k, s + 50)) < 0.005;
     const own = t.def.own || [], auto = t.def.auto !== 0; for (const q of own) if (q.k === 'boost') this.boosts.push({ s: q.s, x: q.x || 0 }); else if (q.k === 'item' && !this.trial) this.pads.push({ s: q.s, x: q.x || 0, off: 0 });
     for (let s = 240, b = 0; s < L - 230 && auto; s += 20) {
-      if (!calm(s) || t.nearJump(s, 30, 100) || (t.def.points && t.scalar(t.loop, s)) || own.some(q => q.k !== 'rock' && Math.abs(t.gap(q.s, s)) < 45)) continue;
+      if (!calm(s) || t.nearJump(s, 30, 100) || ((t.def.points || t.def.mk) && t.scalar(t.loop, s)) || own.some(q => q.k !== 'rock' && Math.abs(t.gap(q.s, s)) < 45)) continue;
       const w = t.scalar(t.w, s);
       if (b % 2 === 0) {
         const x = (r() * 2 - 1) * (w - 6);
@@ -145,7 +145,10 @@ export class Race {
     this.cuts = t.splits.map(p => ({ ...p, mid: s => mid(p, s) }));
     for (const p of this.cuts) this.boosts.push({ s: p.b - 175, x: mid(p, p.b - 175) });
     // speed for every jump, and a ring to fly through at the top of it
-    this.rings = []; for (const j of t.jumps) { const w = t.scalar(t.w, j.s); for (const f of [-0.55, 0, 0.55]) this.boosts.push({ s: j.s - 30, x: f * w }); if (j.glide) { const x0 = (r() < 0.5 ? -1 : 1) * (w - 5); for (const f of [0.2, 0.5, 0.8]) this.rings.push({ s: j.s + f * (j.gap + 26), x: f === 0.5 ? -x0 : x0 * (f < 0.5 ? 0.1 : 0.55), h: j.h * (1 - f) + 4 * j.H * f * (1 - f) + HOVER }); continue; } this.rings.push({ from: j.from, s: j.s + (j.drop ? 50 : 36), x: (r() * 2 - 1) * (w - 7), h: j.drop ? 17.6 : 11.6 }); }
+    this.rings = []; for (const j of t.jumps) { const w = t.scalar(t.w, j.s); for (const f of [-0.55, 0, 0.55]) this.boosts.push({ s: j.s - 30, x: f * w }); if (j.glide) { const x0 = (r() < 0.5 ? -1 : 1) * (w - 5); for (const f of [0.2, 0.5, 0.8]) this.rings.push({ s: j.s + f * (j.gap + 26), x: f === 0.5 ? -x0 : x0 * (f < 0.5 ? 0.1 : 0.55), h: j.h * (1 - f) + 4 * j.H * f * (1 - f) + HOVER }); continue; }
+      // over a big one, a line of rings along the way a quick ship flies
+      if (j.big) { const v = this.cls.v * 1.02, T = clamp(Math.max(j.T, (j.gap + 14) / v), 0, j.most), up = (FALLG / 2 * T * T - j.h) / T, x0 = (r() < 0.5 ? -1 : 1) * (w - 6); [0.24, 0.5, 0.74].forEach((f, i) => { const q = f * T; this.rings.push({ s: j.s + v * q, x: x0 * [0.1, -0.7, 0.7][i], h: j.h + up * q - FALLG / 2 * q * q + HOVER }); }); continue; }
+      this.rings.push({ from: j.from, s: j.s + (j.drop ? 50 : 36), x: (r() * 2 - 1) * (w - 7), h: j.drop ? 17.6 : 11.6 }); }
     for (const h of t.hops) this.boosts.push({ s: h.s - 44, x: h.x });
     t.rocks = t.rocks || placeRocks(t, this.cuts, r); for (const q of t.rocks) q.hp = undefined; this.rocks = t.rocks.slice(); this.movers = placeMovers(t, r);
     this.tokens = this.trial ? [] : t.notes || []; this.jackpot = t.def.jackpot || 8;
@@ -419,6 +422,7 @@ export class Race {
     if (live && !s.finish && !s.out && Math.abs(s.x) > w + 0.4 && t.scalar(t.open, s.dist) > 0.5) {
       const sg = Math.sign(s.x); if (s.inv || s.shieldT) { s.x = sg * (w - 1.5); s.vx = -sg * 7; } else { const by = s.slamT && s.slamBy; s.offs = (s.offs || 0) + 1; this.emit('off', s); this.how = 'edge'; this.wreck(s, by || null, by ? 1 : 0); s.off = sg; s.wreckT = 1.7; s.vh = 3; return; }
     }
+    if (live && t.airs && !s.finish) for (const q of t.airs) if (q.loop && t.gap(d0, q.b) >= 0 && t.gap(q.b, s.dist) > 0) { s.boostT = Math.max(s.boostT, 0.6); this.emit('round', s); }
     if (live && t.slalom.length && !s.finish) for (const q of t.slalom) {
       if (!(t.gap(d0, q.s) >= 0 && t.gap(q.s, s.dist) > 0)) continue; if (Math.abs(s.x - q.x) < gateWide(this.cls)) { s.combo = (s.combo || 0) + 1; s.boostT = Math.max(s.boostT, Math.min(1, 0.24 + s.combo * 0.055)); s.energy = Math.min(100, s.energy + 3); this.emit('pole', s, { n: s.combo, q }); } else { if (s.combo) this.emit('miss', s, { n: s.combo }); s.combo = 0; s.vs *= 0.94; } break;
     }
@@ -581,7 +585,7 @@ export class Race {
     if (j) {
       const own = s.fly && s.fly.own, low = j.glide || own || s.h < 4.6 || (s.fly && s.h < 6) || j.hop; if (!j.hop) s.h += r0 - r1;
       if (low) { // enough lift to clear the gap at this speed, and never less than a good long hang
-        if (j.gap) s.vs = Math.max(s.vs, 32); if (j.glide) s.vs = Math.max(s.vs, this.cls.v * 0.5); const v = j.glide ? Math.max(sd, s.vs) : sd, T = j.glide ? (j.gap + 26) / Math.min(Math.max(30, v), this.cls.v * 0.92) : clamp(Math.max(j.T, ((j.gap || 0) + 14) / Math.max(30, sd)), 0, 2.2), G = s.flyG = j.glide ? this.glideG(j, v) : FALLG, up = (G / 2 * T * T - j.h) / T; s.vh = Math.max(s.vh, up) + (own && !j.glide ? Math.sqrt(2 * G * jumpHigh(s.up[6] || 0)) * 0.5 : 0); if (!s.fly) { s.trick = s.tk = 0; noRolls(s); s.flyT = 0; } this.emit('jump', s, { hop: j.hop });
+        if (j.gap) s.vs = Math.max(s.vs, 32); if (j.glide) s.vs = Math.max(s.vs, this.cls.v * 0.5); const v = j.glide ? Math.max(sd, s.vs) : sd, T = j.glide ? (j.gap + 26) / Math.min(Math.max(30, v), this.cls.v * 0.92) : clamp(Math.max(j.T, ((j.gap || 0) + 14) / Math.max(30, sd)), 0, j.most || 2.2), G = s.flyG = j.glide ? this.glideG(j, v) : FALLG, up = (G / 2 * T * T - j.h) / T; s.vh = Math.max(s.vh, up) + (own && !j.glide ? Math.sqrt(2 * G * jumpHigh(s.up[6] || 0)) * 0.5 : 0); if (!s.fly) { s.trick = s.tk = 0; noRolls(s); s.flyT = 0; } this.emit('jump', s, { hop: j.hop });
         if (s.bot && !s.finish && !s.trick && this.rnd() < 0.35) s.trick = [LOOP, 1, -1][Math.floor(this.rnd() * 3)];
       }
       s.fly = j; if (s.flyT === undefined) s.flyT = 0;
@@ -595,7 +599,7 @@ export class Race {
     rolling(s, i, dt, { steer: true, begin: () => this.emit('roll', s, { loop: s.trick === LOOP }) });
     if (s.h + r1 < -4 && r1 < 0) { this.fallen(s); return s.wreckT > 0; }
     if (s.vh < 0 && r1 > -1 && s.h < HOVER * 1.5) {
-      this.emit('land', s, { air: s.flyT }); s.vh *= 0.3; s.fly = null; s.ring = null; this.bank(s);
+      this.emit('land', s, { air: s.flyT, big: s.fly.big }); s.vh *= 0.3; s.fly = null; s.ring = null; this.bank(s);
     }
     return false;
   }
@@ -629,7 +633,7 @@ export class Race {
     if (this.rocks.filter(q => q.fall).length > 13) return; const l = this.ships.filter(s => !s.finish && !s.out && !s.wreckT).flatMap(s => (s.bot ? [s] : [s, s, s, s])); if (!l.length) return;
     for (let k = 0; k < 8; k++) {
       const s = l[Math.floor(this.rnd() * l.length)], d = t.wrap(s.dist + Math.max(45, s.vs) * (2.7 + this.rnd() * 1.1)), w = t.scalar(t.w, d);
-      if (d < 130 || d > L - 270 || Math.abs(t.scalar(t.k, d)) > 0.0055 || t.ext[0].cw[Math.floor(d / t.ds) % t.n] > 0.05 || t.ext[1].cw[Math.floor(d / t.ds) % t.n] > 0.05 || t.nearJump(d, 25, 120)) continue;
+      if (d < 130 || d > L - 270 || Math.abs(t.scalar(t.k, d)) > 0.0055 || t.ext[0].cw[Math.floor(d / t.ds) % t.n] > 0.05 || t.ext[1].cw[Math.floor(d / t.ds) % t.n] > 0.05 || t.nearJump(d, 25, 120) || t.scalar(t.loop, d) || t.scalar(t.cork, d)) continue;
       if ([-24, 0, 24].some(o => t.scalar(t.tun, d + o) > 0) || this.rocks.some(q => Math.abs(t.gap(q.s, d)) < 24)) continue;
       const v = this.pack({ id: 1000 + this.pid * 1000 + this.fallN++, s: d, x: (this.rnd() * 2 - 1) * (w - 4), r: 2 + this.rnd() * 1.3, side: this.rnd() < 0.5 ? -1 : 1, bomb: t.def.theme === 'comet' || t.def.theme === 'dino' || (t.def.theme === 'cinder' && this.rnd() < 0.6), n: this.time });
       const l2 = [v]; // on the mountain, every so often a whole run of snow lets go

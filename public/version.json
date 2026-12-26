@@ -1,11 +1,12 @@
 {
-  "code": 46,
-  "name": "9.4",
-  "min": 46,
+  "code": 47,
+  "name": "9.5",
+  "min": 47,
   "notes": [
-    "New jump button: hop over rivals, boulders, mines and missiles, or press it on a ramp to go much higher",
-    "It fills up again after each jump. The new Jump upgrade in the garage makes you jump higher and recharge faster",
-    "On a controller it’s A, on a keyboard it’s Space. RT is now the only thrust button on a controller",
-    "Two new achievements: Leapfrog and Spring loaded"
+    "Six of the first tracks are back as version II: Rust Canyon, Grand Prix, Glass Gorge, Alpine Pass, Neon Heights and Thunder Bowl",
+    "They have full loops, huge jumps, big drops, lit tunnels, wrecking balls, crushers and freight trains, each under a new sky",
+    "They cost much more to open: 3,000 to 6,000 points, and 22 to 52 stars",
+    "In the arena, going over the top now drops you back in on the edge instead of floating to the middle",
+    "Three new achievements, and Glass Gorge has its blue ice back"
   ]
 }
