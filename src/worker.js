@@ -5,6 +5,7 @@ import { readAny, readPilot } from './shared/kit.js';
 import { armCode } from './shared/garage.js';
 import { ARENAS } from './shared/arenas.js';
 import { upCode } from './shared/upgrades.js';
+import { titleOf } from './shared/moments.js';
 import { CIRCUITS, RETIRED } from './shared/track.js';
 export { Store, Hasher } from './store.js';
 export { Screen } from './screen.js';
@@ -30,12 +31,21 @@ async function film(req, env) {
   h.set('Content-Range', `bytes ${from}-${to}/${n}`); h.set('Content-Length', String(to - from + 1)); return new Response(b.slice(from, to + 1), { status: 206, headers: h });
 }
 
+// a moment somebody has shared: a small page with its picture, which chat apps can show too, and a way into the game to watch it
+const h = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), SAFE = { 'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'", 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin' };
+async function shown(env, url, id) {
+  const m = await env.STORE.getByName('main').mOne(id, null), gone = !!m.error, t = gone ? 'This moment isn’t here' : titleOf(m), sub = gone ? m.error : `${m.tname}, flown by ${m.by}`, pic = !gone && m.url ? url.origin + m.url : '';
+  return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${h(t)}, Perigee</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta property="og:title" content="${h(t)}"><meta property="og:description" content="${h(sub)}">${pic ? `<meta property="og:image" content="${h(pic)}"><meta name="twitter:card" content="summary_large_image">` : ''}<link rel="icon" href="/s/icon.png"><link rel="stylesheet" href="/s/site.css"></head><body><header><a class="logo" href="/">Perigee</a><nav aria-label="Main"><a href="/play">Play</a><a href="/moments">Moments</a></nav></header><main class="onem">${pic ? `<a href="/play?m=${id}"><img src="${h(m.url)}" alt="${h(t)}"></a>` : ''}<div><h1>${h(t)}</h1><p>${h(sub)}</p></div><p class="acts">${gone ? '<a class="btn go" href="/moments">See the gallery</a>' : `<a class="btn go" href="/play?m=${id}">Watch it</a><a class="btn alt" href="/">Get the game</a>`}</p></main></body></html>`, { status: gone ? 404 : 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SAFE } });
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === '/races') return Response.json(await env.LOBBY.getByName('main').list(), { headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' } });
     if (url.pathname.startsWith('/api/')) { try { return await api(req, env, url, ctx); } catch (e) { console.error(e); return Response.json({ error: 'Something went wrong. Try again.' }, { status: 500, headers: { 'Access-Control-Allow-Origin': '*' } }); } }
     if (url.pathname.startsWith('/v/')) return film(req, env);
+    const mo = /^\/(m|mp)\/([A-Za-z0-9]{16})(?:-([A-Za-z0-9]{12}))?$/.exec(url.pathname); if (mo && mo[1] === 'm') return shown(env, url, mo[2]);
+    if (mo && mo[3]) { const p = await env.STORE.getByName('main').mPic(mo[2], mo[3]), b = p && new Uint8Array(p); return b ? new Response(b, { headers: { 'Content-Type': b[0] === 82 ? 'image/webp' : 'image/jpeg', 'Cache-Control': 'private, max-age=3600', 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin', ...SAFE } }) : new Response('Not found', { status: 404 }); }
     if (url.pathname.startsWith('/tvws/')) return screenJoin(req, env, url);
     const t = /^\/t\/([a-z0-9]{5})$/i.exec(url.pathname); if (t) return Response.redirect(`${url.origin}/pad?c=${t[1].toUpperCase()}`, 302); // the short address in the TV's square
     const m = url.pathname.match(/^\/ws\/(new|\d{6})$/);

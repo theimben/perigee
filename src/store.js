@@ -31,6 +31,7 @@ export class Hasher extends DurableObject {
   }
 }
 
+const KEPT = 30, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', MC = 'm.id,m.key,m.at,m.track,m.cls,m.k,m.n,m.vis,m.promo,m.ok,length(m.pic) haspic';
 const U = 'id,uname,name,role,status,why,ship,pilot,created,seen,tmp,races,wins,podiums,tds,wrecks,dist,secs,online,xp';
 export class Store extends DurableObject {
   constructor(ctx, env) {
@@ -55,6 +56,9 @@ export class Store extends DurableObject {
       if (!cols.includes('career')) this.sql.exec("ALTER TABLE users ADD COLUMN career TEXT DEFAULT ''");
       this.sql.exec("UPDATE users SET rec='' WHERE rec<>''"); this.sql.exec('CREATE INDEX IF NOT EXISTS u_mail ON users(email)');
       this.sql.exec('CREATE TABLE IF NOT EXISTS mails(h TEXT PRIMARY KEY, uid INTEGER, kind TEXT, email TEXT, exp INTEGER)');
+      // moments people have kept. ok: 0 waiting to be looked at, 1 fit for the gallery, 2 not. promo: may be used in Perigee's own videos, unless its owner has said no to that altogether
+      this.sql.exec('CREATE TABLE IF NOT EXISTS moments(id TEXT PRIMARY KEY, key TEXT, uid INTEGER, at INTEGER, track TEXT, cls INTEGER, k TEXT, n INTEGER, data TEXT, pic BLOB, vis INTEGER DEFAULT 0, promo INTEGER DEFAULT 1, ok INTEGER DEFAULT 0, reports INTEGER DEFAULT 0); CREATE INDEX IF NOT EXISTS m_uid ON moments(uid, at); CREATE INDEX IF NOT EXISTS m_vis ON moments(vis, ok, at)');
+      if (!cols.includes('nopromo')) this.sql.exec('ALTER TABLE users ADD COLUMN nopromo INTEGER DEFAULT 0');
       if (!(await ctx.storage.getAlarm())) await ctx.storage.setAlarm(Date.now() + DAY);
     });
   }
@@ -130,9 +134,36 @@ export class Store extends DurableObject {
     return { user: this.me(id) };
   }
   remove(id) {
-    const u = this.one('SELECT uname FROM users WHERE id=?', id); if (!u) return; for (const t of ['sessions', 'links', 'mails', 'results', 'bests']) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, id);
+    const u = this.one('SELECT uname FROM users WHERE id=?', id); if (!u) return; for (const t of ['sessions', 'links', 'mails', 'results', 'bests', 'moments']) this.sql.exec(`DELETE FROM ${t} WHERE uid=?`, id);
     this.sql.exec('UPDATE tracks SET uid=0 WHERE uid=?', id); this.sql.exec("UPDATE audit SET who='Deleted account' WHERE uid=?", id); this.sql.exec("UPDATE audit SET what=replace(what,?,'a deleted account')", '“' + u.uname + '”'); this.sql.exec('DELETE FROM users WHERE id=?', id);
   }
+
+  // ---- moments
+  mLine(m) { return { id: m.id, at: m.at, track: m.track, tname: this.trackName(m.track), cls: m.cls, k: m.k, n: m.n, url: m.haspic ? `/mp/${m.id}-${m.key}` : '', vis: m.vis, promo: m.promo, ok: m.ok, ...(m.name === undefined ? {} : { by: m.name, username: m.uname }), ...(m.reports === undefined ? {} : { reports: m.reports }) }; }
+  mList(uid) { return { max: KEPT, promo: this.one('SELECT nopromo n FROM users WHERE id=?', uid).n ? 0 : 1, list: this.all(`SELECT ${MC} FROM moments m WHERE uid=? ORDER BY at DESC`, uid).map(m => this.mLine(m)) }; }
+  mSave(uid, o, pic) {
+    if (this.one('SELECT COUNT(*) n FROM moments WHERE uid=?', uid).n >= KEPT) return no(`You can keep ${KEPT} moments. Delete one to make room.`); if (this.one('SELECT COUNT(*) n FROM moments').n >= 20000) return no('The gallery is full at the moment. It stays on this device.', 503); if (this.trackName(o.track) === 'Retired track') return no('That track isn’t in the game any more.');
+    const id = rand(16, ABC), key = rand(12, ABC); this.sql.exec('INSERT INTO moments(id,key,uid,at,track,cls,k,n,data,pic,vis,promo) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', id, key, uid, Date.now(), o.track, o.cls, o.k, o.n, o.data, pic, o.vis, o.promo); return this.mLine(this.one(`SELECT ${MC} FROM moments m WHERE id=?`, id));
+  }
+  // who may open one: its owner always, anybody with the link if it is shared, and an admin if it is waiting for them or may be used in videos
+  mOne(id, me) {
+    const m = this.one(`SELECT ${MC},data,uid,reports,u.name,u.uname,u.status,u.nopromo FROM moments m JOIN users u ON u.id=m.uid WHERE m.id=?`, id), own = m && me && m.uid === me.id, staff = m && me && me.role > 1 && (m.vis === 2 || m.reports > 0 || (m.promo && !m.nopromo)); if (!m || !(own || staff || (m.vis > 0 && m.ok < 2 && !m.status))) return no('This moment is private, or it has been deleted.', 404);
+    return { ...this.mLine({ ...m, reports: undefined }), data: m.data, mine: own ? 1 : 0, ...(own || staff ? {} : { promo: undefined, ok: undefined }) };
+  }
+  mPic(id, key) { const m = this.one('SELECT pic FROM moments WHERE id=? AND key=?', id, key); return m && m.pic; }
+  mEdit(uid, o) {
+    const m = this.one('SELECT vis,ok FROM moments WHERE id=? AND uid=?', String(o.id), uid); if (!m) return no('That moment has already gone.', 404); const vis = int(o.vis, 0, 2, m.vis); this.sql.exec('UPDATE moments SET vis=?,promo=? WHERE id=?', vis, o.promo ? 1 : 0, o.id); if (!vis && m.vis) this.sql.exec('UPDATE moments SET key=? WHERE id=?', rand(12, ABC), o.id); return this.mLine(this.one(`SELECT ${MC} FROM moments m WHERE id=?`, o.id));
+  }
+  mDel(uid, id) { this.sql.exec('DELETE FROM moments WHERE id=? AND uid=?', String(id), uid); return { ok: 1 }; }
+  mPromo(uid, on) { this.sql.exec('UPDATE users SET nopromo=? WHERE id=?', on ? 0 : 1, uid); return { promo: on ? 1 : 0 }; }
+  mShared(p, n = 24, uid = 0) { const l = this.all(`SELECT ${MC},u.name,u.uname FROM moments m JOIN users u ON u.id=m.uid WHERE vis=2 AND ok=1 AND u.status=0 AND (?=0 OR uid=?) ORDER BY at DESC LIMIT ? OFFSET ?`, uid, uid, n + 1, int(p, 0, 1000, 0) * n); return { more: l.length > n ? 1 : 0, list: l.slice(0, n).map(m => this.mLine({ ...m, promo: undefined })) }; }
+  // three people saying something is wrong takes it out of the gallery until it has been looked at again
+  mReport(id) { this.sql.exec('UPDATE moments SET reports=reports+1 WHERE id=? AND vis>0', String(id)); this.sql.exec('UPDATE moments SET ok=0 WHERE id=? AND reports>=3 AND ok=1', String(id)); return { ok: 1 }; }
+  mAdmin(kind, p) {
+    const W = { waiting: 'vis=2 AND ok=0', reported: 'reports>0 AND ok<2', gallery: 'vis=2 AND ok=1', promo: 'promo=1 AND u.nopromo=0 AND u.status=0 AND ok<2' }, count = Object.fromEntries(Object.entries(W).map(([k, w]) => [k, this.one(`SELECT COUNT(*) n FROM moments m JOIN users u ON u.id=m.uid WHERE ${w}`).n]));
+    return { count, list: this.all(`SELECT ${MC},reports,u.name,u.uname FROM moments m JOIN users u ON u.id=m.uid WHERE ${W[kind] || W.waiting} ORDER BY at DESC LIMIT 40 OFFSET ?`, int(p, 0, 1000, 0) * 40).map(m => this.mLine(m)) };
+  }
+  mJudge(me, id, act) { const m = this.one('SELECT m.id,u.uname FROM moments m JOIN users u ON u.id=m.uid WHERE m.id=?', String(id)); if (!m) return no('That moment has gone.', 404); if (act !== 'show' && act !== 'hide') return no('Unknown action.'); this.sql.exec('UPDATE moments SET ok=?,reports=0 WHERE id=?', act === 'show' ? 1 : 2, m.id); this.log(me, `${act === 'show' ? 'Put a moment by' : 'Hid a moment by'} “${m.uname}”${act === 'show' ? ' in the gallery' : ''}`); return { ok: 1 }; }
 
   // ---- signing in on a second device with a short code
   async link(id) { const c = rand(8); this.sql.exec('DELETE FROM links WHERE uid=?', id); this.sql.exec('INSERT INTO links VALUES(?,?,?)', await sha('lnk:' + c), id, Date.now() + 180000); return { code: c }; }
@@ -173,7 +204,7 @@ export class Store extends DurableObject {
     if (id) for (const m of this.all('SELECT track,ms FROM bests WHERE cls=? AND uid=?', cls, id)) at(m.track).mine = { ms: m.ms, rank: this.rank(m.track, cls, m.ms) }; return { tracks: out };
   }
   top() { return { rows: this.all('SELECT uname username,name,pilot,xp,races,wins,tds FROM users WHERE status=0 AND xp>0 ORDER BY xp DESC LIMIT 50') }; }
-  pilot(l) { const u = this.one(`SELECT ${U} FROM users WHERE lname=? AND status=0`, l); return u ? { username: u.uname, name: u.name, ship: u.ship, pilot: u.pilot, created: u.created, feats: this.feats(u.id).state, stats: this.stats(u), bests: this.bests(u.id) } : no('No pilot with that name.', 404); }
+  pilot(l) { const u = this.one(`SELECT ${U} FROM users WHERE lname=? AND status=0`, l); return u ? { username: u.uname, name: u.name, ship: u.ship, pilot: u.pilot, created: u.created, feats: this.feats(u.id).state, stats: this.stats(u), bests: this.bests(u.id), moments: this.mShared(0, 12, u.id).list } : no('No pilot with that name.', 404); }
 
   // ---- tracks
   pub(t) { const d = JSON.parse(t.live), by = t.by || 'Perigee'; return { ...d, id: `t${t.id}-${t.ver}`, tid: t.id, name: t.lname, by, len: t.len, custom: 1 }; }

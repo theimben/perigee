@@ -1,5 +1,6 @@
 import { temp } from './store.js';
 import { rude } from './text.js';
+import { open, TITLES } from './shared/moments.js';
 import { canMail, mail } from './mail.js';
 // Everything the website and the game ask for. Browsers sign in with a cookie that page
 // scripts can't read; the Android app keeps a token and sends it in a header.
@@ -14,6 +15,7 @@ const mailOf = v => { const e = str(v, 260).trim().toLowerCase(); return e.lengt
 const userOk = u => /^[a-zA-Z0-9_-]{3,16}$/.test(u);
 const passOk = (p, u, role = 0) => (p.length < (role ? 12 : 8) ? `Use at least ${role ? 12 : 8} characters for your password.` : p.length > 100 ? 'That password is too long.' : p.toLowerCase().includes(u.toLowerCase()) || /^(.)\1+$/.test(p) || /^(password|12345678|qwerty|perigee|iloveyou|11111111|abc12345)/i.test(p) ? 'That password is too easy to guess.' : '');
 
+const MID = /^[A-Za-z0-9]{16}$/;
 export async function api(req, env, url, ctx) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   if (req.method !== 'GET' && req.method !== 'POST') return bad('Not allowed.', 405);
@@ -24,7 +26,7 @@ export async function api(req, env, url, ctx) {
     // a cookie only counts when the request comes from our own pages
     if (!bearer && req.headers.get('Origin') !== url.origin && (jar || !/^(null|file:\/\/)$/.test(req.headers.get('Origin') || 'null'))) return bad('Open this from the Perigee website.', 403);
     if (!/^application\/json/.test(req.headers.get('Content-Type') || '')) return bad('Expected JSON.', 415);
-    if (+req.headers.get('Content-Length') > 65536) return bad('Too much data.', 413); const t = await req.text(); if (t.length > 65536) return bad('Too much data.', 413); try { b = JSON.parse(t); } catch { return bad('Expected JSON.'); } if (!b || typeof b !== 'object' || Array.isArray(b)) return bad('Expected JSON.');
+    const most = path === 'moments/save' ? 200000 : 65536; if (+req.headers.get('Content-Length') > most) return bad('Too much data.', 413); const t = await req.text(); if (t.length > most) return bad('Too much data.', 413); try { b = JSON.parse(t); } catch { return bad('Expected JSON.'); } if (!b || typeof b !== 'object' || Array.isArray(b)) return bad('Expected JSON.');
   }
   // how the game is used, in totals. It carries no sign-in, and isn't tied to an account
   if (path === 'count') { if (post) ctx.waitUntil(env.USAGE.getByName('main').hit(ip, b, req.cf && req.cf.country)); return send({ ok: 1 }); }
@@ -71,11 +73,24 @@ export async function api(req, env, url, ctx) {
   if (!post && path === 'me') return send({ user: me ? await store.me(me.id) : null }, 200, jar && !me && !bearer ? { 'Set-Cookie': cookie('', 0) } : {});
   if (!post && path === 'boards') { const cls = +url.searchParams.get('cls'); return send(await store.boards([1, 2, 3].includes(cls) ? cls : 0, me ? me.id : 0)); }
   if (!post && path === 'board') { const cls = +url.searchParams.get('cls'); return send(await store.board(str(url.searchParams.get('track'), 24), [1, 2, 3].includes(cls) ? cls : 0, me ? me.id : 0)); }
+  if (!post && path === 'moments/shared') return send(await store.mShared(url.searchParams.get('p'), url.searchParams.get('n') === '4' ? 4 : 24));
+  if (!post && path.startsWith('moments/one/')) return MID.test(path.slice(12)) ? out(await store.mOne(path.slice(12), me)) : bad('This moment is private, or it has been deleted.', 404);
   if (path === 'logout') { if (me) await store.out(me.h); return send({ ok: 1 }, 200, { 'Set-Cookie': cookie('', 0) }); }
   if (!me) return bad('Sign in first.', 401);
 
   // ---- signed in
+  if (!post && path === 'moments') return send(await store.mList(me.id));
+  if (post && path === 'moments/save') {
+    if (!(await store.limit('mo:' + me.id, 40, 36e5))) return bad(WAIT, 429); if (typeof b.data !== 'string' || b.data.length > 60000 || !/^[zr][A-Za-z0-9+/=]+$/.test(b.data)) return bad('This moment is damaged.');
+    let h; try { h = (await open(b.data)).head; } catch (e) { return bad('This moment is damaged.'); } if (!Object.hasOwn(TITLES, h.k)) return bad('This moment is damaged.');
+    const m = /^data:image\/(webp|jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(str(b.pic, 130000)), p = m && Uint8Array.from(atob(m[2]), c => c.charCodeAt(0)), good = p && p.length < 95000 && (m[1] === 'webp' ? p[0] === 82 && p[1] === 73 && p[8] === 87 && p[9] === 69 && p[10] === 66 : p[0] === 255 && p[1] === 216 && p[2] === 255);
+    return out(await store.mSave(me.id, { track: String(h.tr).slice(0, 24), cls: Math.min(3, Math.max(0, h.cls | 0)), k: h.k, n: Math.min(9999, Math.max(0, h.n | 0)), data: b.data, vis: [1, 2].includes(b.vis) ? b.vis : 0, promo: b.promo === 0 || b.promo === false ? 0 : 1 }, good ? p : null));
+  }
   if (post) {
+    if (path === 'moments/edit') return out(await store.mEdit(me.id, b));
+    if (path === 'moments/del') return out(await store.mDel(me.id, b.id));
+    if (path === 'moments/promo') return send(await store.mPromo(me.id, !!b.on));
+    if (path === 'moments/report') return (await store.limit(`mr:${me.id}:${str(b.id, 20)}`, 1, 864e5)) && (await store.limit('mr:' + me.id, 30, 864e5)) ? send(await store.mReport(b.id)) : send({ ok: 1 });
     if (path === 'me') return out(await store.edit(me.id, b));
     if (path === 'upgrades') { if (!(await store.limit('up:' + me.id, 300, 36e5))) return bad(WAIT, 429); return out(await store.upgrades(me.id, b)); }
     if (path === 'logout-all') { await store.outAll(me.id, me.h); return send({ ok: 1 }); }
@@ -100,6 +115,7 @@ export async function api(req, env, url, ctx) {
   if (!post) switch (seg[1]) {
     case 'overview': { const [o, rooms, r] = await Promise.all([store.overview(), lobby.list(), lobby.reports()]); return send({ ...o, mail: canMail(env), rooms: rooms.length, racers: rooms.reduce((a, q) => a + q.n, 0), reports: r.reports.length }); }
     case 'usage': { const days = [7, 30, 90].includes(+url.searchParams.get('days')) ? +url.searchParams.get('days') : 30, u = env.USAGE.getByName('main'); if (url.searchParams.get('lines')) return send({ lines: await u.lines(days) }); const [a, s] = await Promise.all([u.read(days), store.joins(days)]); return send({ days, ...a, ...s }); }
+    case 'moments': return send(await store.mAdmin(url.searchParams.get('kind'), url.searchParams.get('p')));
     case 'users': return send(await store.users(url.searchParams.get('q'), url.searchParams.get('p')));
     case 'user': return out(await store.user(id, me.role === 3));
     case 'reports': return send(await lobby.reports());
@@ -107,6 +123,7 @@ export async function api(req, env, url, ctx) {
     case 'log': return send(await store.auditLog(url.searchParams.get('p')));
   }
   else switch (seg[1]) {
+    case 'moment': return out(await store.mJudge(me, b.id, b.act));
     case 'user': {
       if (b.act !== 'reset') return out(await store.actUser(me, id, b)); const u = await store.credId(id); if (!u) return bad('That user doesn’t exist.', 404); if (u.role >= me.role) return bad('You can’t change someone with the same or a higher role.', 403);
       const p = temp(), r = await store.tempPass(me, id, await hasher(u.lname).make(p)); return r.error ? bad(r.error, r.status) : send({ password: p });

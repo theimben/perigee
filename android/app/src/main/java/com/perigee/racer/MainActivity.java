@@ -393,9 +393,73 @@ public class MainActivity extends Activity implements SensorEventListener, Input
             runOnUiThread(new Runnable() {
                 @Override public void run() {
                     Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
-                    startActivity(Intent.createChooser(i, "Invite to race"));
+                    startActivity(Intent.createChooser(i, "Share"));
                 }
             });
+        }
+
+        // A video made from a moment, handed over in pieces and put with the phone's other films. Needs Android 10, where
+        // an app may add its own files there without asking for access to anybody else's
+        private java.io.OutputStream film;
+        private Uri filmAt;
+
+        @JavascriptInterface
+        public boolean canVideo() { return android.os.Build.VERSION.SDK_INT >= 29; }
+
+        @JavascriptInterface
+        public synchronized boolean videoStart(String name) {
+            if (!canVideo()) return false;
+            drop();
+            try {
+                android.content.ContentValues v = new android.content.ContentValues();
+                v.put("_display_name", (name == null ? "Perigee.mp4" : name.replaceAll("[^A-Za-z0-9 ._-]", "")));
+                v.put("mime_type", "video/mp4");
+                v.put("relative_path", "Movies/Perigee");
+                v.put("is_pending", 1);
+                filmAt = getContentResolver().insert(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v);
+                if (filmAt == null) return false;
+                film = getContentResolver().openOutputStream(filmAt);
+                return film != null;
+            } catch (Exception e) { drop(); return false; }
+        }
+
+        @JavascriptInterface
+        public synchronized boolean videoPart(String b64) {
+            if (film == null || b64 == null) return false;
+            try { film.write(android.util.Base64.decode(b64, android.util.Base64.DEFAULT)); return true; } catch (Exception e) { drop(); return false; }
+        }
+
+        @JavascriptInterface
+        public synchronized boolean videoEnd(boolean share) {
+            if (film == null) return false;
+            final Uri at = filmAt;
+            try {
+                film.close();
+                film = null;
+                android.content.ContentValues v = new android.content.ContentValues();
+                v.put("is_pending", 0);
+                getContentResolver().update(at, v, null, null);
+                filmAt = null;
+            } catch (Exception e) { drop(); return false; }
+            if (share) runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        Intent i = new Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM, at);
+                        i.setClipData(android.content.ClipData.newRawUri("", at));
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(i, "Share your video").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                    } catch (Exception ignored) { }
+                }
+            });
+            return true;
+        }
+
+        // an unfinished one is thrown away
+        private void drop() {
+            try { if (film != null) film.close(); } catch (Exception ignored) { }
+            film = null;
+            try { if (filmAt != null) getContentResolver().delete(filmAt, null, null); } catch (Exception ignored) { }
+            filmAt = null;
         }
 
         @JavascriptInterface

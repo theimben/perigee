@@ -1,11 +1,11 @@
 {
-  "code": 48,
-  "name": "9.6",
+  "code": 49,
+  "name": "9.7",
   "min": 47,
   "notes": [
-    "Loading screens: far better pictures of the ships, which keep turning as the colour sweeps across them",
-    "Before each track you now see what to look forward to, what to watch out for, and the stars and achievements to go for, with pictures",
-    "Arena: dropping back in is one smooth turn that keeps the line you were flying, unless you steer",
-    "Boulders you could hit but not see on Alpine Pass, Iceland, Highland Glen, Serengeti, The Trench, Extinction and Alpine Pass II are now visible"
+    "Moments: the game now spots the best bits of your races and arena fights, like takedowns, huge leaps and trips through black holes. Watch them back from new angles after the race or from the main menu",
+    "Keep up to 30 on your account, share a link, or put one in the new gallery on the website",
+    "Turn any moment into a video, wide, tall or square, with sound",
+    "Moments you keep may be used in videos that promote Perigee, never with your name. You can say no when you keep one, or for all of them in Settings"
   ]
 }
