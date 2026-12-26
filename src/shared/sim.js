@@ -1,7 +1,7 @@
 // Race simulation. Everything lives in track space: dist along the lap, x across
 // it, h above it. Curvature terms push ships wide in bends and lift them on crests.
 
-import { rolling, rolled, noRolls } from './roll.js';
+import { rolling, rolled, noRolls, holding, pullUp, mirror, LOOP } from './roll.js';
 import { shipTeam } from './kit.js';
 import { CRAFT, STOCK, readArms, levelled, guests, GUN_SHOP, SIDE_SHOP, LOAD_SHOP } from './garage.js';
 import { gateAt, BLOCK } from './track.js';
@@ -197,7 +197,7 @@ export class Race {
     { // in the air, heights are kept above the main line, so a chasm passing underneath changes nothing
       const r1 = t.rise(s.dist), y0 = s.h + r0; if (n.fl & 64) { const gj = t.gliding(n.dist), y = n.y + n.vh * a - (gj ? this.glideG(gj, n.vs) : FALLG) / 2 * a * a; s.h = Math.max(0.45, y0 + (y - y0) * Math.min(1, e * 1.6) - r1); if (!s.fly) { s.fly = true; s.flyT = 0; this.emit('jump', s, {}); } s.flyT += dt; }
       else if (r1 < -1 || r1 < r0 - 1) s.h = y0 - r1; else { if (s.fly) { s.fly = null; this.emit('land', s, { air: s.flyT }); } const up = t.sea && n.h > 2.5; s.h += ((up ? Math.max(1.2, n.h + n.sw - t.swell(s.dist, s.x) + n.vh * a - 11 * a * a) : n.h) - s.h) * (up ? Math.min(1, e * 1.7) : e); }
-      const tr = n.fl & 128 ? 1 : n.fl & 256 ? -1 : 0; if (tr && (!s.trick || (tr !== s.trick && s.tk > 0.5))) { s.trick = tr; s.tk = 0; } if (s.trick) { s.tk = Math.min(1, s.tk + dt / 0.62); if (s.tk >= 1 && !tr) s.trick = 0; }
+      mirror(s, n.fl, dt);
     }
     s.psi += (n.psi - s.psi) * e; s.steer += (n.steer - s.steer) * e; s.thrust = n.th; s.energy = n.en;
     s.roll += (clamp(s.steer * 0.62 + n.ab * 0.28, -0.95, 0.95) - s.roll) * e; s.pitch *= 1 - e;
@@ -326,7 +326,7 @@ export class Race {
   yawMax(s) { return (1.02 + 0.3 * s.team.handling) * (1 + 0.05 * s.up[1]) * (0.94 + 0.06 * this.cls.v / 100); }
 
   move(s, dt, live) {
-    const t = this.track, st = s.team, i = s.in;
+    const t = this.track, st = s.team; let i = s.in;
     s.inv = Math.max(0, s.inv - dt); s.shieldT = Math.max(0, s.shieldT - dt); s.slamT = Math.max(0, s.slamT - dt); s.slid = Math.max(0, s.slid - dt); s.shove = Math.max(0, s.shove - dt); s.stun = Math.max(0, s.stun - dt);
     s.boostT = Math.max(0, s.boostT - dt); s.scrape = Math.max(0, s.scrape - dt * 4);
     if (s.wreckT > 0) {
@@ -340,6 +340,7 @@ export class Race {
       return;
     }
     const lag = 1 - Math.exp(-dt * 9);
+    holding(s, i, dt); if (s.human && s.trick === LOOP) i = { ...i, abL: 0, abR: 0, thrust: 1 };
     s.steer += (i.steer - s.steer) * lag; s.abL += (i.abL - s.abL) * lag; s.abR += (i.abR - s.abR) * lag;
     s.thrust += ((live ? i.thrust : 0) - s.thrust) * (1 - Math.exp(-dt * 6));
     let k = t.scalar(t.k, s.dist), kn = t.scalar(t.kn, s.dist); const w = t.scalar(t.w, s.dist), kf = k, xf = t.flat(s.dist, s.x);
@@ -388,7 +389,7 @@ export class Race {
     let sw = 0; if (t.sea) { const v = t.swell(s.dist, s.x), a = t.swell(s.dist + 3, s.x) - v; sw = s.sw === undefined ? 0 : (v - s.sw) / dt; s.sw = v; s.slope = a / 3; if (s.h < 3.4) s.vs -= clamp(s.slope, -0.4, 0.4) * (s.slope < 0 ? 46 : 26) * dt; if (Math.abs(s.x) > w) s.vs *= Math.exp(-dt * 0.9 * Math.min(1, (Math.abs(s.x) - w) / 4)); }
     const gv = clamp((t.lane(s.dist, s.x) - g0) / dt + sw, -40, 40); s.vh -= clamp(gv - (s.gv || 0), -6, 6); s.gv = gv;
 
-    if (live && (s.fly || t.jumps.length || t.hops.length) && this.leap(s, i, d0, sd, dt)) return;
+    if (live && (s.fly || s.both || t.jumps.length || t.hops.length) && this.leap(s, i, d0, sd, dt)) return;
 
     // hover
     const near = s.h < HOVER * 1.7;
@@ -558,24 +559,25 @@ export class Race {
       const low = j.glide || s.h < 4.6 || (s.fly && s.h < 6) || j.hop; if (!j.hop) s.h += r0 - r1;
       if (low) { // enough lift to clear the gap at this speed, and never less than a good long hang
         if (j.gap) s.vs = Math.max(s.vs, 32); if (j.glide) s.vs = Math.max(s.vs, this.cls.v * 0.5); const v = j.glide ? Math.max(sd, s.vs) : sd, T = j.glide ? (j.gap + 26) / Math.min(Math.max(30, v), this.cls.v * 0.92) : clamp(Math.max(j.T, ((j.gap || 0) + 14) / Math.max(30, sd)), 0, 2.2), G = s.flyG = j.glide ? this.glideG(j, v) : FALLG, up = (G / 2 * T * T - j.h) / T; s.vh = Math.max(s.vh, up); if (!s.fly) { s.trick = s.tk = 0; noRolls(s); s.flyT = 0; } this.emit('jump', s, { hop: j.hop });
-        if (s.bot && !s.finish && !s.trick && this.rnd() < 0.35) s.trick = this.rnd() < 0.5 ? -1 : 1;
+        if (s.bot && !s.finish && !s.trick && this.rnd() < 0.35) s.trick = [LOOP, 1, -1][Math.floor(this.rnd() * 3)];
       }
       s.fly = j; if (s.flyT === undefined) s.flyT = 0;
     } else if (s.fly) s.h += r0 - r1;
     else if (r0 < -3 && r1 < -3) { this.fallen(s); return s.wreckT > 0; }
+    if (!s.fly && s.h < HOVER * 1.7 && r1 > -1 && s.vs > this.cls.v * 0.22 && pullUp(s, this.time)) { noRolls(s); s.fly = { h: 0, gap: 0, hop: 1, loop: 1 }; s.flyT = 0; s.flyG = FALLG; s.vh = 15.5; s.trick = s.side = LOOP; s.tk = 0; this.emit('jump', s, { up: 'loop' }); this.emit('roll', s, { loop: 1 }); }
     if (!s.fly) { noRolls(s); return false; }
     s.flyT += dt; s.air = 0; s.vh -= (s.flyG || FALLG) * dt; s.h += s.vh * dt;
     for (const q of this.rings) if (q.s !== s.ring && !(q.from * t.pace > this.time) && Math.abs(s.x - q.x) < 5.4 && Math.abs(s.h + r1 - q.h) < 5.6 && t.gap(d0, q.s) >= 0 && t.gap(q.s, s.dist) > 0) { s.ring = q.s; s.boostT = Math.max(s.boostT, 1); s.energy = Math.min(100, s.energy + 12); this.emit('ring', s, { q }); }
     // press an airbrake, or steer hard over, for a barrel roll. Finish it before landing and it pays
-    rolling(s, i, dt, { steer: true, begin: () => this.emit('roll', s) });
+    rolling(s, i, dt, { steer: true, begin: () => this.emit('roll', s, { loop: s.trick === LOOP }) });
     if (s.h + r1 < -4 && r1 < 0) { this.fallen(s); return s.wreckT > 0; }
     if (s.vh < 0 && r1 > -1 && s.h < HOVER * 1.5) {
-      this.emit('land', s, { air: s.flyT }); s.vh *= 0.3; s.fly = null; s.ring = null; this.bank(s);
+      const g = s.fly.loop; this.emit('land', s, { air: g ? 0 : s.flyT, soft: g }); s.vh *= 0.3; s.fly = null; s.ring = null; this.bank(s, g);
     }
     return false;
   }
   // pay for the rolls done in this flight
-  bank(s) { const n = rolled(s); if (n) { s.boostT = Math.max(s.boostT, 0.6 + 0.3 * n); s.tricks = (s.tricks || 0) + n; this.emit('trick', s, { n }); } }
+  bank(s, ground) { const { n, l } = rolled(s); if (!n) return; if (ground && l === 1 && n === 1) { this.emit('trick', s, { n, l, ground: 1 }); return; } { s.boostT = Math.max(s.boostT, 0.6 + 0.3 * n); s.tricks = (s.tricks || 0) + n; this.emit('trick', s, { n, l }); } }
   // down a chasm. Pushed in by a rival, it counts as their takedown
   fallen(s) { if (s.slamT && s.slamBy && this.takedown(s, 'edge')) return; if (s.inv || s.shieldT || s.finish || s.out) { this.clear(s); s.h = HOVER + 5; s.vh = 0; s.vs = Math.max(s.vs, this.cls.v * 0.4); return; } this.wreck(s, null, 0); }
   clear(s) { s.fly = null; s.trick = 0; noRolls(s); for (const j of this.track.jumps) { const g = this.track.gap(j.s, s.dist); if (j.gap && g > -12 && g < j.gap + 12) s.dist += j.gap + 14 - g; } }

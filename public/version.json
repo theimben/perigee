@@ -1,12 +1,12 @@
 {
-  "code": 41,
-  "name": "8.9",
-  "min": 41,
+  "code": 42,
+  "name": "9.0",
+  "min": 42,
   "notes": [
-    "Ten new tracks set in real places on Earth, with realistic skies, trees, water and buildings",
-    "Grand Prix, Alpine Pass, Red Mesa, Redwood, Riviera, Serengeti, Iceland, Sakura, Harbour and Highland Glen",
-    "Grand Prix and Alpine Pass are open straight away. The other eight are mixed in with the early tracks",
-    "Each one has its own trick for points: hay bales, market stalls, geysers, stampedes, a bullet train and more",
-    "Seven new achievements to go with them"
+    "New move: hold left and right together to loop the loop. It works from the ground and off jumps",
+    "On an Xbox controller press B, or LB and RB together. On a keyboard press F, or left and right together",
+    "A loop off a jump gives you a boost. In the arena it lets whoever is chasing you fly past",
+    "Grand Prix and Alpine Pass are now set on Earth a few hundred years from now, with glass cities, flying traffic and a ring around the planet",
+    "New achievement: Loop the loop"
   ]
 }

@@ -505,8 +505,8 @@ export const CIRCUITS = [
       {L:400.1,b:0},
     ] },
   // ---- ten real places on Earth: see lands.js
-  { id: 'gp', theme: 'gp', name: 'Grand Prix', place: 'A race circuit in the English countryside', laps: 3, lift: 2, pit: [-250, -104], earth: 1, rocks: 0, arches: false, draft: 1, sparse: 1.2, traffic: { n: 10, v: 76, one: 1 },
-    tip: 'Clip the markers from kerb to kerb. Tuck in behind the cars you lap.',
+  { id: 'gp', theme: 'gp', name: 'Grand Prix', place: 'A race circuit in England, a few hundred years from now', laps: 3, lift: 2, pit: [-250, -104], earth: 1, rocks: 0, arches: false, draft: 1, sparse: 1.2, traffic: { n: 10, v: 76, one: 1 },
+    tip: 'Clip the markers from kerb to kerb. Tuck in behind the racers you lap.',
     notes: [{ seg: 1, at: 12, n: 14, gap: 15.5, x: 1.5, a: 9.5, turn: 0.4833, p: -1.571, k: 'apex' }, { seg: 3, at: 12, n: 12, gap: 15.2, x: -1.5, a: -9.5, turn: 0.5712, p: -1.571, k: 'apex' }, { seg: 5, at: 12, n: 12, gap: 15.2, x: 1.5, a: 9.5, turn: 0.5712, p: -1.571, k: 'apex' }, { seg: 7, at: 12, n: 41, gap: 16.3, x: 1.5, a: 9.5, turn: 0.1571, p: -1.571, k: 'apex' }, { seg: 9, at: 12, n: 16, gap: 15.4, x: -1.5, a: -9.5, turn: 0.4189, p: -1.571, k: 'apex' }, { seg: 11, at: 12, n: 16, gap: 15.3, x: 1.5, a: 9.5, turn: 0.4189, p: -1.571, k: 'apex' }, { seg: 13, at: 12, n: 16, gap: 15.9, x: 1.5, a: 9.5, turn: 0.4189, p: -1.571, k: 'apex' }],
     jumps: [{ seg: 2, at: 170, type: 'drop' }],
     segs: [
@@ -526,8 +526,8 @@ export const CIRCUITS = [
       {L:279,y:108,b:4.8,p:0},
       {L:311.9,b:0},
     ] },
-  { id: 'alps', theme: 'alps', name: 'Alpine Pass', place: 'Over the top of the Swiss Alps in June', laps: 3, lift: 2, pit: [-250, -104], earth: 1, rocks: 0.45, arches: false, sparse: 1.2,
-    tip: 'Smash the hay for points. Mind the cows, and the rocks coming down.',
+  { id: 'alps', theme: 'alps', name: 'Alpine Pass', place: 'Over the Swiss Alps, in the same far future', laps: 3, lift: 2, pit: [-250, -104], earth: 1, rocks: 0.45, arches: false, sparse: 1.2,
+    tip: 'Smash the supply pods. Mind the cows, and the rocks coming down.',
     walls: [{ seg: 0, at: 200, n: 2, gap: 44, k: 'bale', hole: 5 }, { seg: 4, at: 90, n: 3, gap: 44, k: 'bale', hole: -5 }, { seg: 8, at: 70, n: 2, gap: 44, k: 'bale', hole: 0 }, { seg: 12, at: 60, n: 3, gap: 44, k: 'bale', hole: 5 }],
     cells: [{ seg: 2, at: 120, n: 3, gap: 50, r: 2 }, { seg: 6, at: 90, n: 4, gap: 60, r: 2 }, { seg: 10, at: 80, n: 3, gap: 60, r: 2 }],
     jumps: [{ seg: 8, at: 250, type: 'gap' }, { seg: 12, at: 290, type: 'drop' }, { seg: 4, at: 262, type: 'hop' }],
