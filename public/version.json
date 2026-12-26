@@ -1,9 +1,9 @@
 {
-  "code": 44,
-  "name": "9.2",
+  "code": 45,
+  "name": "9.3",
   "min": 43,
   "notes": [
-    "While a track loads you’ll see one of the ships you can unlock, turning slowly and going from black and white to colour as it gets ready",
-    "Each one shows its name and what it costs in the garage"
+    "On the loading screen only the ship goes from black and white to colour now. The background stays one colour",
+    "Each ship you see there is one you can unlock in the garage"
   ]
 }

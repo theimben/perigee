@@ -86,10 +86,11 @@ h1+.sub{margin-top:min(4.5vh,20px)}
 #item.has{background:var(--acc);border-color:var(--acc);color:var(--blk);text-shadow:none}#item.has span{color:var(--ink);text-shadow:0 1px 6px rgba(0,0,0,.5)}
 .pad .zone{display:none}.pad #item{bottom:22px}.pad #item.has kbd{display:block}
 .trial #pos{visibility:hidden}.trial #lap{left:max(24px,env(safe-area-inset-left))}.trial #map{left:max(20px,env(safe-area-inset-left))}
-#veil{position:fixed;inset:0;background:#a9a7a3;color:var(--blk);display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:min(5vh,28px) max(32px,env(safe-area-inset-right)) min(5.5vh,30px) max(32px,env(safe-area-inset-left));overflow:hidden;transition:opacity .35s}
+#veil{position:fixed;inset:0;background:var(--col,var(--acc));color:var(--blk);display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:min(5vh,28px) max(32px,env(safe-area-inset-right)) min(5.5vh,30px) max(32px,env(safe-area-inset-left));overflow:hidden;transition:opacity .35s}
 #veil span{position:relative;z-index:1;order:-1;margin-bottom:auto;font-size:min(6.4vh,30px);font-weight:800;font-stretch:112%;letter-spacing:-.02em}#veil b{position:relative;z-index:1;font-size:min(25vh,13.4vw);font-weight:900;font-stretch:125%;letter-spacing:-.055em;line-height:.84;margin-left:-.05em;white-space:nowrap}#veil p{position:relative;z-index:1;margin:min(2.4vh,12px) 0 0;font-size:min(4.7vh,20px);font-weight:700}
-.v0,.v1,.v1>div{position:absolute;inset:0}.v1{overflow:hidden;transform:translateX(-100%);will-change:transform}.v1>div{background:var(--col,var(--acc));transform:translateX(100%);will-change:transform}.v0 img,.v1 img{position:absolute;left:58%;top:41%;width:min(148vh,104vw);height:min(83.25vh,58.5vw);transform:translate(-50%,-50%);pointer-events:none}.v0 img{filter:grayscale(1)}
-@media (orientation:portrait){.v0 img,.v1 img{left:50%;top:42%;width:112vw;height:63vw}}
+.v0{position:absolute;left:58%;top:41%;width:min(148vh,104vw);height:min(83.25vh,58.5vw);transform:translate(-50%,-50%);pointer-events:none}.v0 img{position:absolute;left:0;top:0;width:100%;height:100%}.v0>img{filter:grayscale(1)}
+.v1,.v1>div{position:absolute;left:0;top:0;width:100%;height:100%;will-change:transform}.v1{overflow:hidden;transform:translateX(-100%)}.v1>div{transform:translateX(100%)}
+@media (orientation:portrait){.v0{left:50%;top:42%;width:112vw;height:63vw}}
 #veil.off{opacity:0;pointer-events:none}#veil.gone{display:none}
 #turn{display:none;position:fixed;inset:0;background:#0b0b0d;place-items:center;font-size:22px;font-weight:800;text-align:center}
 @media(orientation:portrait) and (max-width:600px){#turn{display:grid}}
@@ -244,16 +245,16 @@ label{display:block;margin-bottom:6px;font-weight:600}.field{width:min(50vw,440p
 <div id="rp"><div><b>Takedown</b><span id="rpn"></span></div><i>Tap or press A to skip</i></div>
 <div id="rm" hidden><button class="ra l"></button><button class="ra r"></button><div class="rk"><div class="rt"><b class="rp"></b><div><b class="rn"></b><span class="rl"></span></div></div><button class="ru">Item</button><div class="rs"><i></i></div><p class="rx" role="status"></p><div class="rb"><button class="rc">Set centre</button><button class="rm">Pause</button></div></div></div>
 <main id="ui"></main>
-<div id="veil"><div class="v0"><img alt="" draggable="false"></div><div class="v1"><div><img alt="" draggable="false"></div></div><span>Opening the track builder</span><b></b><p></p></div>
+<div id="veil"><div class="v0"><img alt="" draggable="false"><div class="v1"><div><img alt="" draggable="false"></div></div></div><span>Opening the track builder</span><b></b><p></p></div>
 <script>
-// the loading screen: a ship from the garage turning on the spot, going from grey to colour as things get done.
+// the loading screen: a ship from the garage turning on the spot. The ship alone goes from grey to colour as things get done.
 // It runs before the game does, and everything that moves is left to the browser, so it keeps going while a world is being built
 window.LOAD=(function(){
   var L=[["s4","Hornet","Two booms, four wings and a sting",4000,"#4cbcf0","spin-hornet-73fd2527.avif","spin-hornet-060b1ef4.webp"],["s5","Manta","One long wing that breathes",8000,"#ffa01e","spin-manta-ecc71ec5.avif","spin-manta-022e6ee9.webp"],["s6","Vulcan","An engine with a seat bolted to it",15000,"#f7c81e","spin-vulcan-cbaad0ee.avif","spin-vulcan-671b43ec.webp"],["s7","Reliquary","A flying cathedral, windows and all",24000,"#3dbba4","spin-reliquary-bb50c9e0.avif","spin-reliquary-c2df6caa.webp"],["s8","Ophidian","A folding hood and two fangs",36000,"#b48cff","spin-ophidian-15ad1ac9.avif","spin-ophidian-85484e52.webp"],["s9","Wraith","Floating plates round a caged star",52000,"#b4ec34","spin-wraith-b4589388.avif","spin-wraith-39d8f3e6.webp"],["s10","Seraph","Six feathered wings and a halo",76000,"#ff7aa2","spin-seraph-4a35bcee.avif","spin-seraph-a91e8459.webp"],["s11","Black Sun","Three gold rings round a dead star",100000,"#ff5426","spin-blacksun-5934167f.avif","spin-blacksun-2552fd0e.webp"]],lite=!!window.__tv||/^\/tv/.test(location.pathname),dir=location.protocol==='file:'?'e/':'/e/',v=document.querySelector('#veil'),I=v.querySelectorAll('img'),P=v.querySelector('.v1'),Q=P.firstChild,at=0,now=-1,own=false,keep=null,
   get=function(k){try{return JSON.parse(localStorage.getItem('perigee.'+k))}catch(e){return null}},put=function(k,x){try{localStorage.setItem('perigee.'+k,JSON.stringify(x))}catch(e){}},
   url=function(i,x){return dir+L[i][x==='webp'?6:5]},best=lite?'webp':'avif',nxt=get('tease');
   function dress(i,o){if(i===now&&o===own)return;now=i;own=o;var q=L[i];v.style.setProperty('--col',q[4]);v.querySelector('b').textContent=q[1];v.querySelector('p').textContent=q[2]+'. '+(o?'It’s in your garage':q[3].toLocaleString('en-GB')+' points in the garage');for(var k=0;k<2;k++){I[k].onerror=function(){if(best!=='webp'){best='webp';I[0].src=I[1].src=url(now,best)}else{this.style.visibility='hidden'}};I[k].style.visibility='';I[k].src=url(i,best)}}
-  function move(p,ms,c){var t=ms?'transform '+ms+'ms cubic-bezier('+(c||'.25,.6,.35,1')+')':'none';P.style.transition=Q.style.transition=t;P.style.transform='translateX('+(p-1)*100+'%)';Q.style.transform='translateX('+(1-p)*100+'%)'}
+  function move(p,ms,c){var t=ms?'transform '+ms+'ms cubic-bezier('+(c||'.25,.6,.35,1')+')':'none';p=p&&.08+.92*p;P.style.transition=Q.style.transition=t;P.style.transform='translateX('+(p-1)*100+'%)';Q.style.transform='translateX('+(1-p)*100+'%)'}
   var o={
     // how far along, 0 to 1, and how long it should take to get there. It never goes back
     to:function(p,ms,c){if(p<=at)return;at=Math.min(1,p);move(at,ms===undefined?250:ms,c)},
@@ -271,4 +272,4 @@ window.LOAD=(function(){
 </script>
 <div id="turn"><span>Turn your phone sideways<br><small style="font-size:16px;font-weight:600">or tap here</small></span></div>
 <script>addEventListener('error',function(e){if(!window.__ready)document.querySelector('#veil span').textContent='The track builder could not start in this browser. Try an up-to-date Chrome, Edge, Firefox or Safari. ('+e.message+')'})</script>
-<script>window.__build=1</script><script src="/s/build.js?44-my4oefs4"></script></body></html>
+<script>window.__build=1</script><script src="/s/build.js?45-my4olu18"></script></body></html>
