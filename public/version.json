@@ -1,12 +1,11 @@
 {
-  "code": 47,
-  "name": "9.5",
+  "code": 48,
+  "name": "9.6",
   "min": 47,
   "notes": [
-    "Six of the first tracks are back as version II: Rust Canyon, Grand Prix, Glass Gorge, Alpine Pass, Neon Heights and Thunder Bowl",
-    "They have full loops, huge jumps, big drops, lit tunnels, wrecking balls, crushers and freight trains, each under a new sky",
-    "They cost much more to open: 3,000 to 6,000 points, and 22 to 52 stars",
-    "In the arena, going over the top now drops you back in on the edge instead of floating to the middle",
-    "Three new achievements, and Glass Gorge has its blue ice back"
+    "Loading screens: far better pictures of the ships, which keep turning as the colour sweeps across them",
+    "Before each track you now see what to look forward to, what to watch out for, and the stars and achievements to go for, with pictures",
+    "Arena: dropping back in is one smooth turn that keeps the line you were flying, unless you steer",
+    "Boulders you could hit but not see on Alpine Pass, Iceland, Highland Glen, Serengeti, The Trench, Extinction and Alpine Pass II are now visible"
   ]
 }
