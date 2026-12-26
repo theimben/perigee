@@ -1,6 +1,6 @@
 """Copies the browser game into the Android app. The app opens it from a file
 address, where WebGL refuses image files, so textures are inlined in tex.js."""
-import base64, json, pathlib
+import base64, json, pathlib, shutil
 root = pathlib.Path(__file__).resolve().parent.parent
 out = root / 'android/app/src/main/assets'
 out.mkdir(parents=True, exist_ok=True)
@@ -11,4 +11,8 @@ assert page.count(mark) == 1, 'play.html has changed shape'
 tex = {p.stem: 'data:image/jpeg;base64,' + base64.b64encode(p.read_bytes()).decode() for p in sorted((root / 'public/tex').glob('*.jpg'))}
 assert len(tex) >= 15
 (out / 'tex.js').write_text('window.PERIGEE_TEX=' + json.dumps(tex))
+# the Earth tracks' pictures, one small script each
+shutil.rmtree(out / 'e', ignore_errors=True)
+shutil.copytree(root / 'public/e', out / 'e')
+assert len(list((out / 'e').glob('*.js'))) >= 70
 print('assets ready:', len(tex), 'textures')
