@@ -21,11 +21,21 @@ const cleanName = n => clean(n, 14, 'Pilot');
 const tag = async v => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('perigee:' + v)))].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
 const code = (v, read) => (read(v) ? String(v) : '');
 
+// the film on the front page. iPhones only play one that can be asked for in pieces
+async function film(req, env) {
+  const all = await env.ASSETS.fetch(new Request(req.url, { method: req.method === 'HEAD' ? 'HEAD' : 'GET' })), h = new Headers(all.headers); h.set('Accept-Ranges', 'bytes'); h.set('Cache-Control', 'public, max-age=86400');
+  const r = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('Range') || ''); if (all.status !== 200 || req.method !== 'GET' || !r || (!r[1] && !r[2])) return new Response(all.body, { status: all.status, headers: h });
+  const b = await all.arrayBuffer(), n = b.byteLength, from = r[1] ? +r[1] : Math.max(0, n - r[2]), to = r[1] && r[2] ? Math.min(+r[2], n - 1) : n - 1;
+  if (from >= n || from > to) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${n}` } });
+  h.set('Content-Range', `bytes ${from}-${to}/${n}`); h.set('Content-Length', String(to - from + 1)); return new Response(b.slice(from, to + 1), { status: 206, headers: h });
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === '/races') return Response.json(await env.LOBBY.getByName('main').list(), { headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' } });
     if (url.pathname.startsWith('/api/')) { try { return await api(req, env, url, ctx); } catch (e) { console.error(e); return Response.json({ error: 'Something went wrong. Try again.' }, { status: 500, headers: { 'Access-Control-Allow-Origin': '*' } }); } }
+    if (url.pathname.startsWith('/v/')) return film(req, env);
     if (url.pathname.startsWith('/tvws/')) return screenJoin(req, env, url);
     const t = /^\/t\/([a-z0-9]{5})$/i.exec(url.pathname); if (t) return Response.redirect(`${url.origin}/pad?c=${t[1].toUpperCase()}`, 302); // the short address in the TV's square
     const m = url.pathname.match(/^\/ws\/(new|\d{6})$/);
