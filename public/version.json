@@ -1,11 +1,9 @@
 {
-  "code": 43,
-  "name": "9.1",
+  "code": 44,
+  "name": "9.2",
   "min": 43,
   "notes": [
-    "All ten Earth tracks are now set a few hundred years from now, and each has its own look",
-    "Red Mesa has homes cut into the cliffs, Redwood has houses in the trees, Sakura has carp made of light, and Harbour sits at the foot of a space elevator",
-    "Loops now only work in the air. On the ground, holding both sides is just the brake again",
-    "The pause screen tells you which track you’re on"
+    "While a track loads you’ll see one of the ships you can unlock, turning slowly and going from black and white to colour as it gets ready",
+    "Each one shows its name and what it costs in the garage"
   ]
 }
