@@ -13,6 +13,6 @@ assert len(tex) >= 15
 (out / 'tex.js').write_text('window.PERIGEE_TEX=' + json.dumps(tex))
 # the Earth tracks' pictures, one small script each
 shutil.rmtree(out / 'e', ignore_errors=True)
-shutil.copytree(root / 'public/e', out / 'e')
+shutil.copytree(root / 'public/e', out / 'e', ignore=shutil.ignore_patterns('*.webp'))  # those are for TVs
 assert len(list((out / 'e').glob('*.js'))) >= 70
 print('assets ready:', len(tex), 'textures')
