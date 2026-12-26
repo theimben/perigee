@@ -1,7 +1,7 @@
 // Race simulation. Everything lives in track space: dist along the lap, x across
 // it, h above it. Curvature terms push ships wide in bends and lift them on crests.
 
-import { rolling, rolled, noRolls, holding, pullUp, mirror, LOOP } from './roll.js';
+import { rolling, rolled, noRolls, holding, mirror, LOOP } from './roll.js';
 import { shipTeam } from './kit.js';
 import { CRAFT, STOCK, readArms, levelled, guests, GUN_SHOP, SIDE_SHOP, LOAD_SHOP } from './garage.js';
 import { gateAt, BLOCK } from './track.js';
@@ -389,7 +389,7 @@ export class Race {
     let sw = 0; if (t.sea) { const v = t.swell(s.dist, s.x), a = t.swell(s.dist + 3, s.x) - v; sw = s.sw === undefined ? 0 : (v - s.sw) / dt; s.sw = v; s.slope = a / 3; if (s.h < 3.4) s.vs -= clamp(s.slope, -0.4, 0.4) * (s.slope < 0 ? 46 : 26) * dt; if (Math.abs(s.x) > w) s.vs *= Math.exp(-dt * 0.9 * Math.min(1, (Math.abs(s.x) - w) / 4)); }
     const gv = clamp((t.lane(s.dist, s.x) - g0) / dt + sw, -40, 40); s.vh -= clamp(gv - (s.gv || 0), -6, 6); s.gv = gv;
 
-    if (live && (s.fly || s.both || t.jumps.length || t.hops.length) && this.leap(s, i, d0, sd, dt)) return;
+    if (live && (s.fly || t.jumps.length || t.hops.length) && this.leap(s, i, d0, sd, dt)) return;
 
     // hover
     const near = s.h < HOVER * 1.7;
@@ -564,7 +564,6 @@ export class Race {
       s.fly = j; if (s.flyT === undefined) s.flyT = 0;
     } else if (s.fly) s.h += r0 - r1;
     else if (r0 < -3 && r1 < -3) { this.fallen(s); return s.wreckT > 0; }
-    if (!s.fly && s.h < HOVER * 1.7 && r1 > -1 && s.vs > this.cls.v * 0.22 && pullUp(s, this.time)) { noRolls(s); s.fly = { h: 0, gap: 0, hop: 1, loop: 1 }; s.flyT = 0; s.flyG = FALLG; s.vh = 15.5; s.trick = s.side = LOOP; s.tk = 0; this.emit('jump', s, { up: 'loop' }); this.emit('roll', s, { loop: 1 }); }
     if (!s.fly) { noRolls(s); return false; }
     s.flyT += dt; s.air = 0; s.vh -= (s.flyG || FALLG) * dt; s.h += s.vh * dt;
     for (const q of this.rings) if (q.s !== s.ring && !(q.from * t.pace > this.time) && Math.abs(s.x - q.x) < 5.4 && Math.abs(s.h + r1 - q.h) < 5.6 && t.gap(d0, q.s) >= 0 && t.gap(q.s, s.dist) > 0) { s.ring = q.s; s.boostT = Math.max(s.boostT, 1); s.energy = Math.min(100, s.energy + 12); this.emit('ring', s, { q }); }
@@ -572,7 +571,7 @@ export class Race {
     rolling(s, i, dt, { steer: true, begin: () => this.emit('roll', s, { loop: s.trick === LOOP }) });
     if (s.h + r1 < -4 && r1 < 0) { this.fallen(s); return s.wreckT > 0; }
     if (s.vh < 0 && r1 > -1 && s.h < HOVER * 1.5) {
-      const g = s.fly.loop; this.emit('land', s, { air: g ? 0 : s.flyT, soft: g }); s.vh *= 0.3; s.fly = null; s.ring = null; this.bank(s, g);
+      this.emit('land', s, { air: s.flyT }); s.vh *= 0.3; s.fly = null; s.ring = null; this.bank(s);
     }
     return false;
   }

@@ -32,7 +32,7 @@ export function worth(e, s) {
     case 'slam': return by && !mine && e.hit > 6 ? [10, 'Shove'] : null;
     case 'warp': return mine ? [60, 'Black hole'] : null;
     case 'smash': if (mine && e.q.kind === 'alien') return [20, 'Splat']; if (e.q.kind === 'wisp') return mine ? [50, 'Wisp'] : null; if (e.q.kind === 'shade') return mine ? [30, 'Ghost'] : null; if (mine && e.q.kind === 'brick') return e.q.what ? [14, STUFF[e.q.what]] : [Math.min(30, 4 + (e.n || 1) * 2), 'Brick']; if (mine && e.q.kind === 'bug') return [12, 'Doodle']; return mine && !e.gun ? [10, 'Smash'] : mine ? [5, 'Shot through'] : null;
-    case 'trick': return mine ? (e.ground ? [15, 'Loop'] : [[30, 80, 150, 240][Math.min(4, e.n || 1) - 1] + 15 * (e.l || 0), e.n > 1 ? 'Multi-roll' : e.l ? 'Loop' : 'Barrel roll']) : null;
+    case 'trick': return mine ? [[30, 80, 150, 240][Math.min(4, e.n || 1) - 1] + 15 * (e.l || 0), e.n > 1 ? 'Multi-roll' : e.l ? 'Loop' : 'Barrel roll'] : null;
     case 'row': return mine ? [80, 'Row cleared'] : null;
     case 'bumper': return mine ? [15, 'Bumper'] : null;
     case 'jackpot': return mine ? [200, 'Jackpot'] : null;
@@ -66,7 +66,6 @@ export class Tally {
     if (this.over) return null; const mine = e.ship === s;
     if (mine && (e.type === 'wreck' || (e.type === 'wall' && e.hit > 10) || (e.type === 'smash' && !e.gun && !['brick', 'bug', 'wisp', 'shade'].includes(e.q.kind)) || e.type === 'gate')) s.tidy = false;
     if ((mine && e.type === 'near' && !e.g) || (e.type === 'smash' && mine && e.q.kind === 'car')) (this.got.Traffic || (this.got.Traffic = [0, 0]))[0]++;
-    const n0 = (this.got.Loop || [0])[0]; if (mine && e.type === 'trick' && e.ground && n0 >= 6) { this.got.Loop[0]++; return null; } /* the first six from the ground pay, or you'd do nothing else */
     const w = worth(e, s); if (mine && (e.type === 'lap' || e.type === 'finish')) s.tidy = true; if (w && w[1] === 'Multi-roll') { (this.got['Barrel roll'] || (this.got['Barrel roll'] = [0, 0]))[0] += e.n - (e.l || 0); if (e.l) (this.got.Loop || (this.got.Loop = [0, 0]))[0] += e.l; } return w ? [this.add(w[0], w[1]), w[1]] : null;
   }
   end(pos, n, laps, done) { if (this.over) return this.n; if (done && n > 1) this.add((PLACE[pos] || 40) * Math.min(1, laps / 3 + 0.34) * Math.min(1, 0.55 + n * 0.057), ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'][pos] + ' place'); this.over = true; return this.n; }

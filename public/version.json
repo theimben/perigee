@@ -1,12 +1,11 @@
 {
-  "code": 42,
-  "name": "9.0",
-  "min": 42,
+  "code": 43,
+  "name": "9.1",
+  "min": 43,
   "notes": [
-    "New move: hold left and right together to loop the loop. It works from the ground and off jumps",
-    "On an Xbox controller press B, or LB and RB together. On a keyboard press F, or left and right together",
-    "A loop off a jump gives you a boost. In the arena it lets whoever is chasing you fly past",
-    "Grand Prix and Alpine Pass are now set on Earth a few hundred years from now, with glass cities, flying traffic and a ring around the planet",
-    "New achievement: Loop the loop"
+    "All ten Earth tracks are now set a few hundred years from now, and each has its own look",
+    "Red Mesa has homes cut into the cliffs, Redwood has houses in the trees, Sakura has carp made of light, and Harbour sits at the foot of a space elevator",
+    "Loops now only work in the air. On the ground, holding both sides is just the brake again",
+    "The pause screen tells you which track you’re on"
   ]
 }
