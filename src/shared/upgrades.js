@@ -1,6 +1,8 @@
 // Points and what they buy. Shared by the game, the phone controller, the website and the server.
-// A ship's upgrades are six digits, one for each line below, from 0 to 5: '301200'.
+// A ship's upgrades are seven digits, one for each line below, from 0 to 5: '3012004'. Older ones have six, from before there was a jump.
 export const MAX = 5, COST = [400, 900, 1800, 3200, 5000];
+// the jump: how high in metres, and how many seconds before the next. Everyone has one, and each level makes it bigger and quicker
+export const jumpHigh = n => 4.6 + 1.5 * n, jumpWait = n => 7 - 0.8 * n;
 export const UPS = [
   { k: 'engine', name: 'Engine', what: 'Faster', now: n => `+${(n * 1.6).toFixed(1).replace('.0', '')}% top speed, +${n * 5}% thrust` },
   { k: 'turn', name: 'Steering', what: 'Turns harder, slides less', now: n => `+${n * 5}% turning` },
@@ -8,17 +10,18 @@ export const UPS = [
   { k: 'ram', name: 'Ram', what: 'Smashes through obstacles, shoves harder', now: n => (n > 4 ? 'Smashing gives you a boost' : `Keep ${n * 18}% of the speed you’d lose`) },
   { k: 'guns', name: 'Guns', what: 'Fire by themselves at whatever is dead ahead', now: n => `${['', 'Light', 'Twin', 'Heavy', 'Rapid', 'Storm'][n]} guns, reach ${60 + n * 14} m` },
   { k: 'rack', name: 'Missiles', what: 'Loads a missile when your item slot is empty', now: n => `One every ${Math.round(34 - n * 4.5)} seconds${n > 3 ? ', two at a time' : ''}` },
+  { k: 'jump', name: 'Jump', what: 'Jump higher, recharge faster', base: 1, now: n => `${Math.round(jumpHigh(n))} m high, ready again in ${jumpWait(n).toFixed(1).replace('.0', '')} seconds` },
 ];
-export const readUps = s => (/^[0-5]{6}$/.test(String(s || '')) ? [...String(s)].map(Number) : [0, 0, 0, 0, 0, 0]);
+export const readUps = s => (/^[0-5]{6,7}$/.test(String(s || '')) ? [...String(s).padEnd(7, '0')].map(Number) : [0, 0, 0, 0, 0, 0, 0]);
 export const writeUps = a => a.join('');
-export const NONE = '000000';
+export const NONE = '0000000';
 export const upCode = s => writeUps(readUps(s));
 export const costOf = a => a.reduce((t, n) => { for (let i = 0; i < n; i++) t += COST[i]; return t; }, 0);
 export const total = a => a.reduce((t, n) => t + n, 0);
 // what computer ships carry, so the race stays a race however far you have got. The same on every phone
 export function rivalUps(humans, id) {
-  const t = humans.map(h => readUps(h)), n = t.length || 1, avg = i => t.reduce((a, u) => a + u[i], 0) / n, all = t.reduce((a, u) => a + total(u), 0) / n / 6;
-  return UPS.map((_, i) => { const own = avg(i) * 0.35 + all * 0.45, arms = i > 3; return Math.max(0, Math.min(arms ? 3 : 4, Math.floor(own * (arms ? 0.8 : 1) + ((id * 7 + i * 3) % 5) / 5 * 0.9))); });
+  const t = humans.map(h => readUps(h)), n = t.length || 1, avg = i => t.reduce((a, u) => a + u[i], 0) / n, all = t.reduce((a, u) => a + total(u), 0) / n / UPS.length;
+  return UPS.map((_, i) => { const own = avg(i) * 0.35 + all * 0.45, arms = i === 4 || i === 5; return Math.max(0, Math.min(arms ? 3 : 4, Math.floor(own * (arms ? 0.8 : 1) + ((id * 7 + i * 3) % 5) / 5 * 0.9))); });
 }
 
 // ---- points
@@ -33,6 +36,7 @@ export function worth(e, s) {
     case 'warp': return mine ? [60, 'Black hole'] : null;
     case 'smash': if (mine && e.q.kind === 'alien') return [20, 'Splat']; if (e.q.kind === 'wisp') return mine ? [50, 'Wisp'] : null; if (e.q.kind === 'shade') return mine ? [30, 'Ghost'] : null; if (mine && e.q.kind === 'brick') return e.q.what ? [14, STUFF[e.q.what]] : [Math.min(30, 4 + (e.n || 1) * 2), 'Brick']; if (mine && e.q.kind === 'bug') return [12, 'Doodle']; return mine && !e.gun ? [10, 'Smash'] : mine ? [5, 'Shot through'] : null;
     case 'trick': return mine ? [[30, 80, 150, 240][Math.min(4, e.n || 1) - 1] + 15 * (e.l || 0), e.n > 1 ? 'Multi-roll' : e.l ? 'Loop' : 'Barrel roll'] : null;
+    case 'over': return mine ? [25, 'Leapfrog'] : null;
     case 'row': return mine ? [80, 'Row cleared'] : null;
     case 'bumper': return mine ? [15, 'Bumper'] : null;
     case 'jackpot': return mine ? [200, 'Jackpot'] : null;
@@ -57,7 +61,7 @@ export function worth(e, s) {
   }
 }
 const STUFF = { bale: 'Supply pod', stall: 'Market stall', crate: 'Crate' }, TOKENS = { balloon: 'Balloon', apex: 'Apex', lantern: 'Lantern' };
-const MANY = { Loop: 'loops', Apex: 'apexes clipped', Lantern: 'lanterns', 'Supply pod': 'supply pods', 'Market stall': 'market stalls', Crate: 'crates', Geyser: 'geysers ridden', 'Ahead of the herd': 'stampedes beaten', Hit: 'hits', Knockout: 'knockouts', Takedown: 'takedowns', 'Wrecked a rival': 'rivals wrecked', Shove: 'shoves', Smash: 'smashes', Splat: 'aliens splatted', 'Black hole': 'black holes', 'Shot through': 'shot through', 'Barrel roll': 'barrel rolls', Ring: 'rings', 'Sky weapon': 'sky weapons', 'Close one': 'close ones', 'Through the jaws': 'times through the jaws', Belt: 'belts ridden', Current: 'currents ridden', Slingshot: 'slingshots', Surf: 'waves surfed', Gate: 'gates', 'Air time': 'big jumps', 'Clean lap': 'clean laps', Wisp: 'wisps caught', Ghost: 'ghosts scattered', Brick: 'bricks', Doodle: 'doodles', 'Multi-roll': 'multi-rolls', 'Row cleared': 'rows cleared', Bumper: 'bumpers', Jackpot: 'jackpots', 'Behind the swing': 'swings timed', Echo: 'moments in your echo’s wake', 'Beat your echo': 'laps faster than your echo', 'Under the worm': 'times under the worm', 'Between the feet': 'times between the feet', Balloon: 'balloons', Note: 'notes', 'Lift off': 'lift-offs', 'Hot running': 'moments in the heat', 'Beat the train': 'trains beaten' };
+const MANY = { Leapfrog: 'rivals jumped', Loop: 'loops', Apex: 'apexes clipped', Lantern: 'lanterns', 'Supply pod': 'supply pods', 'Market stall': 'market stalls', Crate: 'crates', Geyser: 'geysers ridden', 'Ahead of the herd': 'stampedes beaten', Hit: 'hits', Knockout: 'knockouts', Takedown: 'takedowns', 'Wrecked a rival': 'rivals wrecked', Shove: 'shoves', Smash: 'smashes', Splat: 'aliens splatted', 'Black hole': 'black holes', 'Shot through': 'shot through', 'Barrel roll': 'barrel rolls', Ring: 'rings', 'Sky weapon': 'sky weapons', 'Close one': 'close ones', 'Through the jaws': 'times through the jaws', Belt: 'belts ridden', Current: 'currents ridden', Slingshot: 'slingshots', Surf: 'waves surfed', Gate: 'gates', 'Air time': 'big jumps', 'Clean lap': 'clean laps', Wisp: 'wisps caught', Ghost: 'ghosts scattered', Brick: 'bricks', Doodle: 'doodles', 'Multi-roll': 'multi-rolls', 'Row cleared': 'rows cleared', Bumper: 'bumpers', Jackpot: 'jackpots', 'Behind the swing': 'swings timed', Echo: 'moments in your echo’s wake', 'Beat your echo': 'laps faster than your echo', 'Under the worm': 'times under the worm', 'Between the feet': 'times between the feet', Balloon: 'balloons', Note: 'notes', 'Lift off': 'lift-offs', 'Hot running': 'moments in the heat', 'Beat the train': 'trains beaten' };
 // keeps one ship's score through a race
 export class Tally {
   constructor(cls, online) { this.k = (CLS_K[cls] || 1) * (online ? 1.5 : 1); this.n = 0; this.got = {}; this.over = false; }

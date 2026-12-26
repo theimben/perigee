@@ -15,7 +15,7 @@ import { screenJoin } from './screen.js';
 // ship; the room keeps the player list, the shared clock and who runs the computer
 // rivals ("sim"), and passes messages between players. Public rooms also list
 // themselves in one Lobby object, which the game reads to show races to join.
-const VERSION = '17', MAX = 8, SILENT = 30000, START_IN = 9000, AUTO = 40000, KEEP = 600000; // KEEP: how long a place is held for someone who has put the app away
+const VERSION = '18', MAX = 8, SILENT = 30000, START_IN = 9000, AUTO = 40000, KEEP = 600000; // KEEP: how long a place is held for someone who has put the app away
 const int = (v, a, b, d) => (Number.isInteger(+v) && +v >= a && +v <= b ? +v : d);
 const cleanName = n => clean(n, 14, 'Pilot');
 const tag = async v => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('perigee:' + v)))].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');

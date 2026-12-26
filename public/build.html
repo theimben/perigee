@@ -72,7 +72,7 @@ h1+.sub{margin-top:min(4.5vh,20px)}
 #card.lost b{background:#f5f1e8}#card.lost span{border:0}
 @keyframes cardin{0%{opacity:0;transform:translateX(-50%) scale(1.7)}9%{opacity:1;transform:translateX(-50%) scale(.96)}14%{transform:translateX(-50%)}86%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translateX(-50%) translateY(-14px)}}
 #big.pop{animation:pop .9s ease-out both}@keyframes pop{0%{transform:scale(1.5);opacity:0}14%{transform:none;opacity:1}70%{opacity:1}100%{opacity:0;transform:scale(.94)}}
-#hint{left:0;right:0;bottom:31%;text-align:center;font-size:17px;font-weight:700}
+#hint{left:130px;right:130px;bottom:30%;text-align:center;font-size:17px;font-weight:700}
 #warn{left:50%;top:9%;transform:translateX(-50%);background:#ff2b2b;color:#fff;font-weight:900;font-stretch:115%;padding:4px 16px;font-size:17px;text-shadow:none;opacity:0}#warn.on{opacity:1}
 .zone{bottom:0;width:33%;height:62%;pointer-events:auto;touch-action:none}
 #zl{left:0}#zr{right:0}
@@ -216,6 +216,11 @@ label{display:block;margin-bottom:6px;font-weight:600}.field{width:min(50vw,440p
 @media(max-width:740px){.aw2>i{display:none}.aw2{padding:0 10px}.big3{gap:0 14px}.big3 b{font-size:23px}.big3 .s3,.big3 .md{font-size:20px}.res .menu{gap:2px 4px}.res .row{font-size:17px;padding:0 9px}}
 .scr .at{margin:6px 0 0;font-size:min(5.4vh,20px);font-weight:600}.scr .at b{font-weight:900}
 .scr .at b{margin-right:.5em}
+/* the jump button fills as it recharges */
+.hopb{position:absolute;--k:1}.hopb>i{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:50%;overflow:hidden}.hopb>i::before{content:"";position:absolute;left:0;right:0;bottom:0;height:100%;background:var(--ink);opacity:.45;transform-origin:50% 100%;transform:scaleY(var(--k))}.hopb.rdy>i::before{opacity:1}
+#hop{left:max(26px,env(safe-area-inset-left));bottom:118px;width:84px;height:84px;pointer-events:auto;touch-action:none;border:2px solid rgba(245,241,232,.35);display:grid;place-items:center;border-radius:50%;background:none;color:var(--ink);padding:0}#hop svg{position:relative;width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}#hop.rdy{color:var(--blk);border-color:var(--ink);text-shadow:none}
+#hop span{position:absolute;left:0;bottom:92px;font-weight:800;font-size:16px;color:var(--ink);text-shadow:0 1px 6px rgba(0,0,0,.5)}#hop kbd{display:none;position:absolute;left:-6px;top:-6px;min-width:28px;height:28px;padding:0 9px;box-sizing:border-box;border-radius:14px;background:#1f8a4c;color:#fff;font:900 15px/28px Archivo;text-shadow:none}.pad #hop{bottom:22px}.pad #hop kbd{display:block}
+.r2{display:flex;gap:min(4vw,22px);justify-content:center}#rm .rj{position:relative;width:min(40vh,150px);height:min(40vh,150px);border-radius:50%;box-shadow:inset 0 0 0 3px #4a453e;background:none;font-size:19px;font-weight:900}#rm .rj span{position:relative}#rm .rj.rdy{color:#0b0b0d}#rm .ru{flex:none}
 
 /* a track's pictures and map: used by the app, the phone controller, the TV and the website */
 .reel{position:relative;overflow:hidden;background:#1b1916}.reel>i{position:absolute;top:0;left:0;right:0;bottom:0;background:center/cover no-repeat}.reel>i+i{opacity:0;animation:reel 15s 0s infinite}.reel>i+i+i{animation-delay:5s}
@@ -240,10 +245,11 @@ label{display:block;margin-bottom:6px;font-weight:600}.field{width:min(50vw,440p
   <div id="dash"><div id="spd"><b>0</b><i>km/h</i></div><div id="en"><i></i></div></div>
   <div id="msg"></div><div id="card"></div><div id="big"></div><div id="hint"></div><div id="warn">Incoming</div>
   <div id="zl" class="zone"><span></span></div><div id="zr" class="zone"><span></span></div>
+  <button id="hop" class="hopb" aria-label="Jump"><i></i><svg viewBox="0 0 30 30"><path d="M15 3l10 11h-6v7h-8v-7H5zM8 26h14"/></svg><span>Jump</span><kbd>A</kbd></button>
   <button id="item" aria-label="Use item"><svg viewBox="0 0 30 30"><path/></svg><span></span><kbd>X</kbd></button>
 </div>
 <div id="rp"><div><b>Takedown</b><span id="rpn"></span></div><i>Tap or press A to skip</i></div>
-<div id="rm" hidden><button class="ra l"></button><button class="ra r"></button><div class="rk"><div class="rt"><b class="rp"></b><div><b class="rn"></b><span class="rl"></span></div></div><button class="ru">Item</button><div class="rs"><i></i></div><p class="rx" role="status"></p><div class="rb"><button class="rc">Set centre</button><button class="rm">Pause</button></div></div></div>
+<div id="rm" hidden><button class="ra l"></button><button class="ra r"></button><div class="rk"><div class="rt"><b class="rp"></b><div><b class="rn"></b><span class="rl"></span></div></div><div class="r2"><button class="rj hopb" aria-label="Jump"><i></i><span>Jump</span></button><button class="ru">Item</button></div><div class="rs"><i></i></div><p class="rx" role="status"></p><div class="rb"><button class="rc">Set centre</button><button class="rm">Pause</button></div></div></div>
 <main id="ui"></main>
 <div id="veil"><div class="v0"><img alt="" draggable="false"><div class="v1"><div><img alt="" draggable="false"></div></div></div><span>Opening the track builder</span><b></b><p></p></div>
 <script>
@@ -272,4 +278,4 @@ window.LOAD=(function(){
 </script>
 <div id="turn"><span>Turn your phone sideways<br><small style="font-size:16px;font-weight:600">or tap here</small></span></div>
 <script>addEventListener('error',function(e){if(!window.__ready)document.querySelector('#veil span').textContent='The track builder could not start in this browser. Try an up-to-date Chrome, Edge, Firefox or Safari. ('+e.message+')'})</script>
-<script>window.__build=1</script><script src="/s/build.js?45-my4olu18"></script></body></html>
+<script>window.__build=1</script><script src="/s/build.js?46-my4qa8ep"></script></body></html>

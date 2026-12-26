@@ -1,9 +1,11 @@
 {
-  "code": 45,
-  "name": "9.3",
-  "min": 43,
+  "code": 46,
+  "name": "9.4",
+  "min": 46,
   "notes": [
-    "On the loading screen only the ship goes from black and white to colour now. The background stays one colour",
-    "Each ship you see there is one you can unlock in the garage"
+    "New jump button: hop over rivals, boulders, mines and missiles, or press it on a ramp to go much higher",
+    "It fills up again after each jump. The new Jump upgrade in the garage makes you jump higher and recharge faster",
+    "On a controller it’s A, on a keyboard it’s Space. RT is now the only thrust button on a controller",
+    "Two new achievements: Leapfrog and Spring loaded"
   ]
 }
