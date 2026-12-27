@@ -150,6 +150,7 @@ export class Store extends DurableObject {
     const m = this.one(`SELECT ${MC},data,uid,reports,u.name,u.uname,u.status,u.nopromo FROM moments m JOIN users u ON u.id=m.uid WHERE m.id=?`, id), own = m && me && m.uid === me.id, staff = m && me && me.role > 1 && (m.vis === 2 || m.reports > 0 || (m.promo && !m.nopromo)); if (!m || !(own || staff || (m.vis > 0 && m.ok < 2 && !m.status))) return no('This moment is private, or it has been deleted.', 404);
     return { ...this.mLine({ ...m, reports: undefined }), data: m.data, mine: own ? 1 : 0, ...(own || staff ? {} : { promo: undefined, ok: undefined }) };
   }
+  filmLines(l) { return l.map(({ uid, ...f }) => { const u = uid && this.one('SELECT name,uname FROM users WHERE id=?', uid); return { ...f, tname: this.trackName(f.track), by: u ? u.name : 'A guest', username: u ? u.uname : '' }; }); }
   mPic(id, key) { const m = this.one('SELECT pic FROM moments WHERE id=? AND key=?', id, key); return m && m.pic; }
   mEdit(uid, o) {
     const m = this.one('SELECT vis,ok FROM moments WHERE id=? AND uid=?', String(o.id), uid); if (!m) return no('That moment has already gone.', 404); const vis = int(o.vis, 0, 2, m.vis); this.sql.exec('UPDATE moments SET vis=?,promo=? WHERE id=?', vis, o.promo ? 1 : 0, o.id); if (!vis && m.vis) this.sql.exec('UPDATE moments SET key=? WHERE id=?', rand(12, ABC), o.id); return this.mLine(this.one(`SELECT ${MC} FROM moments m WHERE id=?`, o.id));

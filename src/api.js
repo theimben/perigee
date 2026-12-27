@@ -1,5 +1,6 @@
 import { temp } from './store.js';
 import { rude } from './text.js';
+import { filmIn, filmOut } from './films.js';
 import { open, TITLES } from './shared/moments.js';
 import { canMail, mail } from './mail.js';
 // Everything the website and the game ask for. Browsers sign in with a cookie that page
@@ -21,6 +22,7 @@ export async function api(req, env, url, ctx) {
   if (req.method !== 'GET' && req.method !== 'POST') return bad('Not allowed.', 405);
   const store = env.STORE.getByName('main'), path = url.pathname.slice(5), post = req.method === 'POST', raw = req.headers.get('CF-Connecting-IP') || 'local', ip = raw.includes(':') ? raw.split(':').slice(0, 4).join(':') : raw;
   const bearer = (/^Bearer ([\w-]{20,80})$/.exec(req.headers.get('Authorization') || '') || [])[1], jar = (new RegExp('(?:^|; )' + COOKIE + '=([\\w-]{20,80})').exec(req.headers.get('Cookie') || '') || [])[1], token = bearer || jar;
+  if (path === 'films' || path === 'films/drop') return filmIn(req, env, url, token, ip);
   let b = {};
   if (post) {
     // a cookie only counts when the request comes from our own pages
@@ -89,7 +91,7 @@ export async function api(req, env, url, ctx) {
   if (post) {
     if (path === 'moments/edit') return out(await store.mEdit(me.id, b));
     if (path === 'moments/del') return out(await store.mDel(me.id, b.id));
-    if (path === 'moments/promo') return send(await store.mPromo(me.id, !!b.on));
+    if (path === 'moments/promo') { if (!b.on) await env.FILMS.getByName('main').dropAll(me.id); return send(await store.mPromo(me.id, !!b.on)); }
     if (path === 'moments/report') return (await store.limit(`mr:${me.id}:${str(b.id, 20)}`, 1, 864e5)) && (await store.limit('mr:' + me.id, 30, 864e5)) ? send(await store.mReport(b.id)) : send({ ok: 1 });
     if (path === 'me') return out(await store.edit(me.id, b));
     if (path === 'upgrades') { if (!(await store.limit('up:' + me.id, 300, 36e5))) return bad(WAIT, 429); return out(await store.upgrades(me.id, b)); }
@@ -101,7 +103,7 @@ export async function api(req, env, url, ctx) {
       const c = await store.credId(me.id), r = await hasher(c.lname).check(str(b.password, 200), c.hash, ip); if (r === 'wait') return bad(WAIT, 429); if (r !== 'ok') return bad('That isn’t your current password.', 403);
       if (path === 'email') { const em = mailOf(b.email); if (!em) return bad('Enter a working email address.'); if (!(await store.limit('em:' + me.id, 6, 36e5))) return bad(WAIT, 429); const on = canMail(env), n = await store.newEmail(me.id, em, on); if (n.error) return bad(n.error, n.status); if (on) { sendConfirm(em, n.uname, n.t); if (n.old) later(mail(env, n.old, 'Your Perigee email is changing', `Someone signed in as ${n.uname} asked to use a different email address for this account.`, [], 'If that wasn’t you, change your password now.')); } return send({ user: await store.me(me.id), sent: on }); }
       if (path === 'password') { const p = str(b.next, 200), w = passOk(p, c.lname, c.role); if (w) return bad(w); await store.setPass(me.id, await hasher(c.lname).make(p), me.h); return send({ user: await store.me(me.id) }); }
-      if (c.role === 3) return bad('The owner’s account runs the site, so it can’t be deleted here.', 403); await store.remove(me.id); return send({ ok: 1 }, 200, { 'Set-Cookie': cookie('', 0) });
+      if (c.role === 3) return bad('The owner’s account runs the site, so it can’t be deleted here.', 403); await store.remove(me.id); await env.FILMS.getByName('main').dropAll(me.id); return send({ ok: 1 }, 200, { 'Set-Cookie': cookie('', 0) });
     }
     if (path === 'claim') { if (!(await slow('own:', 6, 36e5))) return bad(WAIT, 429); return out(await store.claim(me.id, str(b.key, 60).trim(), OWNER)); }
   }
@@ -115,6 +117,8 @@ export async function api(req, env, url, ctx) {
   if (!post) switch (seg[1]) {
     case 'overview': { const [o, rooms, r] = await Promise.all([store.overview(), lobby.list(), lobby.reports()]); return send({ ...o, mail: canMail(env), rooms: rooms.length, racers: rooms.reduce((a, q) => a + q.n, 0), reports: r.reports.length }); }
     case 'usage': { const days = [7, 30, 90].includes(+url.searchParams.get('days')) ? +url.searchParams.get('days') : 30, u = env.USAGE.getByName('main'); if (url.searchParams.get('lines')) return send({ lines: await u.lines(days) }); const [a, s] = await Promise.all([u.read(days), store.joins(days)]); return send({ days, ...a, ...s }); }
+    case 'films': { const r = await env.FILMS.getByName('main').list(url.searchParams.get('p')); return send({ ...r, list: await store.filmLines(r.list) }); }
+    case 'film': return filmOut(req, env, String(seg[2]));
     case 'moments': return send(await store.mAdmin(url.searchParams.get('kind'), url.searchParams.get('p')));
     case 'users': return send(await store.users(url.searchParams.get('q'), url.searchParams.get('p')));
     case 'user': return out(await store.user(id, me.role === 3));
@@ -123,9 +127,10 @@ export async function api(req, env, url, ctx) {
     case 'log': return send(await store.auditLog(url.searchParams.get('p')));
   }
   else switch (seg[1]) {
+    case 'film': if (!/^[a-f0-9]{32}$/.test(String(b.id))) return bad('That video has gone.'); await store.note(me, 'Deleted a player’s video'); return send(await env.FILMS.getByName('main').drop([b.id]));
     case 'moment': return out(await store.mJudge(me, b.id, b.act));
     case 'user': {
-      if (b.act !== 'reset') return out(await store.actUser(me, id, b)); const u = await store.credId(id); if (!u) return bad('That user doesn’t exist.', 404); if (u.role >= me.role) return bad('You can’t change someone with the same or a higher role.', 403);
+      if (b.act !== 'reset') { const r = await store.actUser(me, id, b); if (r.gone) await env.FILMS.getByName('main').dropAll(id); return out(r); } const u = await store.credId(id); if (!u) return bad('That user doesn’t exist.', 404); if (u.role >= me.role) return bad('You can’t change someone with the same or a higher role.', 403);
       const p = temp(), r = await store.tempPass(me, id, await hasher(u.lname).make(p)); return r.error ? bad(r.error, r.status) : send({ password: p });
     }
     case 'ban': { const u = str(b.u, 16); if (!/^[0-9a-f]{16}$/.test(u)) return bad('Unknown player.'); await lobby.ban(u, !!b.on); await store.note(me, `${b.on ? 'Banned' : 'Unbanned'} “${str(b.name, 14)}” from online races`); return send({ ok: 1 }); }
