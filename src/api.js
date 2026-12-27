@@ -112,15 +112,16 @@ export async function api(req, env, url, ctx) {
   // ---- staff. Builders reach only the tracks; everything else needs an admin
   const seg = path.split('/'); if (seg[0] !== 'admin' || me.role < 1) return bad('Not found.', 404); if (me.tmp) return bad('Choose a new password on your account page first.', 403);
   const id = +seg[2] || 0;
-  if (seg[1] === 'tracks' && !post) { const r = await store.aTracks(me); if (me.role > 1) r.saved = { moments: await store.mByTrack(), videos: await env.FILMS.getByName('main').byTrack().catch(() => ({})) }; return send(r); }
+  if (seg[1] === 'tracks' && !post) { const r = await store.aTracks(me); if (me.role > 1) r.saved = { moments: await store.mByTrack(), fresh: await store.mNew(me), videos: await env.FILMS.getByName('main').byTrack().catch(() => ({})) }; return send(r); }
   if (seg[1] === 'track') { if (!post) return out(await store.aTrack(id)); if (!id) return out(await store.saveTrack(me, b)); return out(await store.actTrack(me, id, str(b.act, 20))); }
   if (me.role < 2) return bad('Not found.', 404); const lobby = env.LOBBY.getByName('main');
   if (!post) switch (seg[1]) {
     case 'overview': { const [o, rooms, r] = await Promise.all([store.overview(), lobby.list(), lobby.reports()]); return send({ ...o, mail: canMail(env), rooms: rooms.length, racers: rooms.reduce((a, q) => a + q.n, 0), reports: r.reports.length }); }
-    case 'info': { const key = String(seg[2] || ''), r = await store.trackPage(key, url.searchParams.get('p')); return r.error ? bad(r.error, r.status) : send({ ...r, videos: ((await env.FILMS.getByName('main').byTrack().catch(() => null)) || {})[key] || 0, use: await env.USAGE.getByName('main').track(key, 30).catch(() => null) }); }
+    case 'info': { const key = String(seg[2] || ''), r = await store.trackPage(key, url.searchParams.get('p'), me); return r.error ? bad(r.error, r.status) : send({ ...r, videos: ((await env.FILMS.getByName('main').byTrack().catch(() => null)) || {})[key] || 0, use: await env.USAGE.getByName('main').track(key, 30).catch(() => null) }); }
     case 'usage': { const days = [7, 30, 90].includes(+url.searchParams.get('days')) ? +url.searchParams.get('days') : 30, u = env.USAGE.getByName('main'); if (url.searchParams.get('lines')) return send({ lines: await u.lines(days) }); const [a, s] = await Promise.all([u.read(days), store.joins(days)]); return send({ days, ...a, ...s }); }
     case 'films': { const r = await env.FILMS.getByName('main').list(url.searchParams.get('p')); return send({ ...r, list: await store.filmLines(r.list) }); }
     case 'film': return filmOut(req, env, String(seg[2]));
+    case 'clips': return send(await store.mAll(me, url.searchParams.get('kind'), url.searchParams.get('p')));
     case 'moments': return send(await store.mAdmin(url.searchParams.get('kind'), url.searchParams.get('p')));
     case 'users': return send(await store.users(url.searchParams.get('q'), url.searchParams.get('p')));
     case 'user': return out(await store.user(id, me.role === 3));
@@ -131,6 +132,7 @@ export async function api(req, env, url, ctx) {
   else switch (seg[1]) {
     case 'set': return out(await store.setTrack(me, b));
     case 'film': if (!/^[a-f0-9]{32}$/.test(String(b.id))) return bad('That video has gone.'); await store.note(me, 'Deleted a player’s video'); return send(await env.FILMS.getByName('main').drop([b.id]));
+    case 'seen': return send(await store.mSeen(me, b.id === '*' ? '*' : str(b.id, 20), !!b.on));
     case 'moment': return out(await store.mJudge(me, b.id, b.act));
     case 'user': {
       if (b.act !== 'reset') { const r = await store.actUser(me, id, b); if (r.gone) await env.FILMS.getByName('main').dropAll(id); return out(r); } const u = await store.credId(id); if (!u) return bad('That user doesn’t exist.', 404); if (u.role >= me.role) return bad('You can’t change someone with the same or a higher role.', 403);
