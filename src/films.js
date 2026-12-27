@@ -9,6 +9,8 @@ export class Films extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); this.sql = ctx.storage.sql; this.sql.exec('CREATE TABLE IF NOT EXISTS films(id TEXT PRIMARY KEY, uid INTEGER, at INTEGER, track TEXT, k TEXT, n INTEGER, shape INTEGER, size INTEGER, done INTEGER DEFAULT 0); CREATE TABLE IF NOT EXISTS pieces(id TEXT, i INTEGER, b BLOB, PRIMARY KEY(id, i))');
   }
+  // how many videos there are of each track
+  byTrack() { const o = {}; for (const q of this.sql.exec('SELECT track,COUNT(*) n FROM films WHERE done=1 GROUP BY track').toArray()) { const k = String(q.track).replace(/^(t\d+)-\d+$/, '$1'); o[k] = (o[k] || 0) + q.n; } return o; }
   bin(id) { this.sql.exec('DELETE FROM pieces WHERE id=?', id); this.sql.exec('DELETE FROM films WHERE id=?', id); }
   // a film coming in: written down as it arrives, and thrown away again if it is too long, cut short or not a film
   async fetch(req) {

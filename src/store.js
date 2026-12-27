@@ -164,6 +164,10 @@ export class Store extends DurableObject {
   mEdit(uid, o) {
     const m = this.one('SELECT vis,ok FROM moments WHERE id=? AND uid=?', String(o.id), uid); if (!m) return no('That moment has already gone.', 404); const vis = int(o.vis, 0, 2, m.vis); this.sql.exec('UPDATE moments SET vis=?,promo=? WHERE id=?', vis, o.promo ? 1 : 0, o.id); if (!vis && m.vis) this.sql.exec('UPDATE moments SET key=? WHERE id=?', rand(12, ABC), o.id); return this.mLine(this.one(`SELECT ${MC} FROM moments m WHERE id=?`, o.id));
   }
+  mData(uid, id) { const m = this.one('SELECT data FROM moments WHERE id=? AND uid=?', String(id), uid); return m || no('That moment has already gone.', 404); }
+  mTrim(uid, id, data) { this.sql.exec('UPDATE moments SET data=? WHERE id=? AND uid=?', data, String(id), uid); return { ok: 1 }; }
+  // how many moments are kept for each track, by the name it goes by in the track manager
+  mByTrack() { const o = {}; for (const q of this.all('SELECT track,COUNT(*) n FROM moments GROUP BY track')) { const k = q.track.replace(/^(t\d+)-\d+$/, '$1'); o[k] = (o[k] || 0) + q.n; } return o; }
   mDel(uid, id) { this.sql.exec('DELETE FROM moments WHERE id=? AND uid=?', String(id), uid); return { ok: 1 }; }
   mPromo(uid, on) { this.sql.exec('UPDATE users SET nopromo=? WHERE id=?', on ? 0 : 1, uid); return { promo: on ? 1 : 0 }; }
   mShared(p, n = 24, uid = 0) { const l = this.all(`SELECT ${MC},u.name,u.uname FROM moments m JOIN users u ON u.id=m.uid WHERE vis=2 AND ok=1 AND u.status=0 AND (?=0 OR uid=?) ORDER BY at DESC LIMIT ? OFFSET ?`, uid, uid, n + 1, int(p, 0, 1000, 0) * n); return { more: l.length > n ? 1 : 0, list: l.slice(0, n).map(m => this.mLine({ ...m, promo: undefined })) }; }

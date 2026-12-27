@@ -37,6 +37,8 @@ export function rolled(s, near = 0.9) { const last = s.trick && s.tk > near ? 1 
 // what landing part way round costs: speed, a little shield and a moment out of control. It never finishes anybody off
 export const FLOP = 0.7; // how long the ship takes to come the rest of the way round, scraping and slewing about
 export function botch(s, { bad: k, what, at }) { s.boostT = 0; s.flopT = FLOP; s.flop = [what, 6.28318 * (1 - at * at * (3 - 2 * at)), k]; s.vs *= 0.88 - 0.24 * k; if (s.shieldT > 0) return; s.stun = Math.max(s.stun, 0.35 + 0.4 * k); s.energy = Math.min(s.energy, Math.max(8, s.energy - 6 - 8 * k)); }
+// rolls and loops put together in one flight are worth more: twice as much, or three times with two of each
+export const mixed = (n, l) => { const r = n - l; return r > 1 && l > 1 ? 3 : r > 0 && l > 0 ? 2 : 1; };
 export const noRolls = s => { s.rolls = s.loops = s.side = s.next = s.fresh = s.soft = 0; };
 // what another player's computer says a ship is doing, played back here
 export function mirror(s, F, dt) { const tr = (F & 384) === 384 ? LOOP : F & 128 ? 1 : F & 256 ? -1 : 0; if (tr && (!s.trick || (tr !== s.trick && s.tk > 0.5))) { s.trick = tr; s.tk = 0; } if (s.trick) { s.tk = Math.min(1, s.tk + dt / (s.trick === LOOP ? LOOPT : 0.62)); if (s.tk >= 1 && !tr) s.trick = 0; } }

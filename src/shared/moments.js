@@ -1,6 +1,6 @@
 // Moments: the best few seconds of a race, kept as where everything was rather than as a film. A sample of every ship goes into
 // a fixed block of memory fifteen times a second, which costs next to nothing; the pictures are made afterwards by the game itself.
-const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), HZ = 15, KEEP = 11, MAXLEN = 8, MOST = 6;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), HZ = 15, KEEP = 14, MAXLEN = 8, MOST = 6, SPARE = 2.6, FULL = 12.6; // SPARE: seconds kept either side of what is shown, so that a moment can be made longer as well as shorter
 export const FORMAT = 1;
 const LIMIT = { td: 3, ko: 3, leap: 2, rim: 2, roll: 2, loop: 2 }; // no race wants four of the same
 // what is noted of a ship: name, how finely, and whether to glide between samples. The two kinds of race differ only in where a ship is
@@ -14,7 +14,7 @@ const num = v => Math.round(v * 1000) / 1000;
 export const TITLES = {
   td: n => ['', 'Takedown', 'Double takedown', 'Triple takedown', 'Rampage'][clamp(n, 1, 4)], ko: n => ['', 'Shot down', 'Double', 'Triple', 'Rampage', 'Unstoppable'][clamp(n, 1, 5)], air: n => `${(n / 10).toFixed(1)} seconds in the air`, leap: () => 'Huge leap',
   roll: n => ['', 'Barrel roll', 'Double roll', 'Triple roll', 'Quad roll'][clamp(n, 1, 4)], loop: n => ['', 'Loop the loop', 'Double trick', 'Triple trick', 'Quad trick'][clamp(n, 1, 4)], round: () => 'All the way round', warp: () => 'Through the black hole', jaws: () => 'Through the jaws', feet: () => 'Between giant feet', worm: () => 'Under the worm',
-  cross: () => 'Just in time', wreck: () => 'Wiped out', fall: () => 'Long way down', photo: () => 'Photo finish', win: () => 'First across the line', rim: () => 'Over the top', core: () => 'Spat back out', over: () => 'Leapfrog', stomp: () => 'Stomped', jackpot: () => 'Jackpot',
+  cross: () => 'Just in time', wreck: () => 'Wiped out', fall: () => 'Long way down', photo: () => 'Photo finish', win: () => 'First across the line', rim: () => 'Over the top', core: () => 'Spat back out', over: () => 'Leapfrog', combo: n => `Roll and loop, times ${clamp(n, 2, 3)}`, stomp: () => 'Stomped', jackpot: () => 'Jackpot',
 };
 export const titleOf = m => (TITLES[m.k] ? TITLES[m.k](m.n | 0) : 'A good one');
 function rate(e, me, st, now, duel) {
@@ -22,7 +22,7 @@ function rate(e, me, st, now, duel) {
     if (by && !mine) { st.run = now - st.at < (duel ? 7 : 9) ? st.run + 1 : 1; st.at = now; if (e.how === 'squash' && st.run === 1) return { k: 'stomp', n: 1, s: 70, o: e.ship.id }; return { k: duel ? 'ko' : 'td', n: st.run, s: 46 + 16 * Math.min(4, st.run) + (e.how ? 6 : 0) - (duel ? 14 : 0), o: e.ship.id }; } if (mine) return Math.abs(e.ship.off || 0) === 1 ? { k: 'fall', n: 1, s: 34 } : { k: 'wreck', n: 1, s: 30 }; return null; }
   if (!mine) return null; switch (e.type) {
     case 'land': if (e.rim) return e.air > 1.5 ? { k: 'rim', n: Math.round(e.air * 10), s: 30 + e.air * 4, back: e.air * 0.62 } : null; if (e.big) return { k: 'leap', n: 1, s: 44, back: (e.air || 2) * 0.55 }; return e.air > 1.7 ? { k: 'air', n: Math.round(e.air * 10), s: (duel ? 6 : 14) + e.air * 9, back: e.air * 0.55 } : null;
-    case 'trick': return e.ground ? null : { k: e.l ? 'loop' : 'roll', n: e.n, s: (e.l ? 24 : 14) + 13 * e.n, back: 0.6 }; case 'round': return { k: 'round', n: 1, s: 40, back: 0.9 }; case 'warp': return { k: 'warp', n: 1, s: 48 }; case 'throat': return { k: 'jaws', n: 1, s: 32 };
+    case 'trick': return e.ground ? null : e.x > 1 ? { k: 'combo', n: e.x, s: 44 + 10 * e.n, back: 0.8 } : { k: e.l ? 'loop' : 'roll', n: e.n, s: (e.l ? 24 : 14) + 13 * e.n, back: 0.6 }; case 'round': return { k: 'round', n: 1, s: 40, back: 0.9 }; case 'warp': return { k: 'warp', n: 1, s: 48 }; case 'throat': return { k: 'jaws', n: 1, s: 32 };
     case 'under': return { k: e.g && e.g.type === 'worm' ? 'worm' : 'feet', n: 1, s: 38 }; case 'near': return e.g && e.g.type === 'cross' ? { k: 'cross', n: 1, s: 38 } : null; case 'scald': return { k: 'core', n: 1, s: 36 }; case 'over': return { k: 'over', n: 1, s: 22 }; case 'jackpot': return { k: 'jackpot', n: 1, s: 42 };
     case 'finish': return !duel && e.ship.rank === 1 && st.many ? { k: 'win', n: 1, s: 40 } : null; default: return null;
   }
@@ -37,8 +37,9 @@ export class Recorder {
   // after every step of the race, with what has just happened in it
   see() {
     const R = this.race; if (R.state !== 'race' || R.ships.length !== this.S) return; const t = R.time, ev = R.events; for (let i = 0; i < ev.length; i++) { const e = ev[i]; if (!NOTED[e.type] && (e.type !== 'gun' || e.ship === R.me || e.to === R.me)) this.note(e, t); const m = rate(e, R.me, this.st, t, this.duel); if (m) this.mark(m, t); }
-    if (t >= this.next) { this.next = t + 1 / HZ - 0.002; this.sample(t); } while (this.ev.length && (this.ev[0].t < t - KEEP + 0.5 || this.ev.length > 420)) this.ev.shift(); if (this.wait && t > this.wait.t1) this.cut();
+    if (t >= this.next) { this.next = t + 1 / HZ - 0.002; this.sample(t); } while (this.ev.length && (this.ev[0].t < t - KEEP + 0.5 || this.ev.length > 520)) this.ev.shift(); if (this.wait && t > this.wait.t1 + this.spare(this.wait)) this.cut();
   }
+  spare(w) { return Math.max(0, Math.min(SPARE, (FULL - (w.t1 - w.t0)) / 2)); }
   sample(t) {
     if (this.n && t <= this.at[(this.n - 1) % this.N]) return;
     const i = this.n++ % this.N, R = this.race, F = this.F; this.at[i] = t; let o = i * this.S * F; for (const s of R.ships) { if (this.duel) { this.buf[o] = s.p[0]; this.buf[o + 1] = s.p[1]; this.buf[o + 2] = s.p[2]; this.buf[o + 3] = s.f[0]; this.buf[o + 4] = s.f[1]; this.buf[o + 5] = s.f[2]; } else { this.buf[o] = s.dist; this.buf[o + 1] = s.x; this.buf[o + 2] = s.psi; }
@@ -56,14 +57,14 @@ export class Recorder {
   }
   // something good has happened. Good things close together are one moment, named after the best of them
   mark(m, t) {
-    const hit = t - (m.back || 0), t1 = t + (m.k === 'win' ? 2.4 : 2.1), w = this.wait; if (!w) { this.wait = { ...m, hit, t0: hit - 2.4, t1, s: m.s }; return; }
+    const hit = t - (m.back || 0), t1 = t + (m.k === 'win' ? 2.4 : 2.1); if (this.wait && t > this.wait.t1) this.cut(); const w = this.wait; if (!w) { this.wait = { ...m, hit, t0: hit - 2.4, t1, s: m.s }; return; }
     const more = m.k === w.k ? 0.55 : 0.4; if (m.s > w.s || (m.k === w.k && m.n > w.n)) Object.assign(w, { ...m, s: Math.max(m.s, w.s) + more * Math.min(m.s, w.s), hit, back: 0 }); else w.s += more * m.s; w.t1 = Math.min(w.t0 + MAXLEN, Math.max(w.t1, t1));
   }
   cut() {
-    const w = this.wait; this.wait = null; if (!w || this.n < 20 || (this.best.length >= MOST && w.s <= this.best[this.best.length - 1].s)) return;
-    const n0 = Math.max(0, this.n - this.N), idx = []; for (let k = n0; k < this.n; k++) { const i = k % this.N; if (this.at[i] >= w.t0 - 0.05 && this.at[i] <= w.t1 + 0.1) idx.push(i); } if (idx.length < 15) return;
+    const w = this.wait, sp = w ? this.spare(w) : 0; this.wait = null; if (!w || this.n < 20 || (this.best.length >= MOST && w.s <= this.best[this.best.length - 1].s)) return;
+    const n0 = Math.max(0, this.n - this.N), idx = []; for (let k = n0; k < this.n; k++) { const i = k % this.N; if (this.at[i] >= w.t0 - sp - 0.05 && this.at[i] <= w.t1 + sp + 0.1) idx.push(i); } if (idx.length < 15) return;
     const step = this.S * this.F, d = new Float32Array(idx.length * step); idx.forEach((i, k) => d.set(this.buf.subarray(i * step, (i + 1) * step), k * step)); const a = this.at[idx[0]], b = this.at[idx[idx.length - 1]], R = this.race;
-    this.best.push({ k: w.k, n: w.n, s: Math.round(w.s), o: w.o === undefined ? -1 : w.o, hit: w.hit, t0: a, t1: b, at: idx.map(i => this.at[i]), w: idx.map(i => this.w[i]), d, ev: this.ev.filter(e => e.t >= a && e.t <= b), rocks: this.duel ? null : { b: [...R.broken].filter(id => !this.ev.some(e => e.y === 'smash' && e.q && e.q.id === id && e.t >= a)).slice(0, 200), g: R.movers.filter(q => q.gone > a && !this.ev.some(e => e.y === 'smash' && e.q && e.q.id === q.id && e.t >= a)).slice(0, 80).map(q => [q.id, num(q.gone)]), f: R.rocks.filter(q => q.fall).slice(0, 12).map(q => R.pack(q)) }, off: this.duel ? [R.pads, R.fix, R.high].map(l => l.map(q => [num(q.off || 0), q.kind || ''])) : null });
+    this.best.push({ k: w.k, n: w.n, s: Math.round(w.s), o: w.o === undefined ? -1 : w.o, hit: w.hit, cut: [w.t0, w.t1].map(num), t0: a, t1: b, at: idx.map(i => this.at[i]), w: idx.map(i => this.w[i]), d, ev: this.ev.filter(e => e.t >= a && e.t <= b), rocks: this.duel ? null : { b: [...R.broken].filter(id => !this.ev.some(e => e.y === 'smash' && e.q && e.q.id === id && e.t >= a)).slice(0, 200), g: R.movers.filter(q => q.gone > a && !this.ev.some(e => e.y === 'smash' && e.q && e.q.id === q.id && e.t >= a)).slice(0, 80).map(q => [q.id, num(q.gone)]), f: R.rocks.filter(q => q.fall).slice(0, 12).map(q => R.pack(q)) }, off: this.duel ? [R.pads, R.fix, R.high].map(l => l.map(q => [num(q.off || 0), q.kind || ''])) : null });
     this.best.sort((x, y) => y.s - x.s); const had = {}; this.best = this.best.filter(m => (had[m.k] = (had[m.k] || 0) + 1) <= (LIMIT[m.k] || 1)); if (this.best.length > MOST) this.best.length = MOST;
   }
   // the race is over: the best of what it left, fullest first, ready to be put away
@@ -73,7 +74,7 @@ export class Recorder {
 // ---- the file: a heading, then every column of numbers as the changes from one sample to the next
 const teamOf = s => { const t = s.team; return t.custom || t.craft ? t.code || '' : ''; };
 function pack(m, rec) {
-  const R = rec.race, head = { v: FORMAT, y: rec.duel ? 'duel' : 'race', tr: rec.id, len: Math.round(rec.track.length), cls: R.clsIndex, k: m.k, n: m.n, o: m.o, hit: num(m.hit), at: m.at.map(num), me: R.ships.indexOf(R.me), lm: R.limit || 0, ships: R.ships.map(s => ({ c: teamOf(s), t: s.teamIndex, u: (s.up || []).slice(0, 7).map(v => v | 0), g: s.gun || 0, h: s.hand || 0 })), ev: m.ev.map(e => ({ ...e, t: num(e.t) })), w: m.w, rk: m.rocks, off: m.off };
+  const R = rec.race, head = { v: FORMAT, y: rec.duel ? 'duel' : 'race', tr: rec.id, len: Math.round(rec.track.length), cls: R.clsIndex, k: m.k, n: m.n, o: m.o, hit: num(m.hit), cut: m.cut, at: m.at.map(num), me: R.ships.indexOf(R.me), lm: R.limit || 0, ships: R.ships.map(s => ({ c: teamOf(s), t: s.teamIndex, u: (s.up || []).slice(0, 7).map(v => v | 0), g: s.gun || 0, h: s.hand || 0 })), ev: m.ev.map(e => ({ ...e, t: num(e.t) })), w: m.w, rk: m.rocks, off: m.off };
   const N = m.at.length, S = rec.S, F = rec.F, out = [], put = v => { let z = v < 0 ? -v * 2 - 1 : v * 2; while (z > 127) { out.push((z % 128) | 128); z = Math.floor(z / 128); } out.push(z); };
   for (let s = 0; s < S; s++) for (let f = 0; f < F; f++) { let was = 0; const k = rec.cols[f][1]; for (let i = 0; i < N; i++) { const v = Math.round((m.d[(i * S + s) * F + f] || 0) * k); put(v - was); was = v; } }
   const h = new TextEncoder().encode(JSON.stringify(head)), b = new Uint8Array(4 + h.length + out.length); new DataView(b.buffer).setUint32(0, h.length, true); b.set(h, 4); b.set(out, 4 + h.length); return { k: m.k, n: m.n, s: m.s, tr: rec.id, cls: R.clsIndex, raw: b };
@@ -88,6 +89,12 @@ export async function open(t) {
   return new Reel(b);
 }
 
+// the same file with a new beginning and end written into its heading
+export async function retrim(t, cut) {
+  const r = await open(t); if (!Array.isArray(cut) || cut.length !== 2 || !cut.every(v => typeof v === 'number' && isFinite(v))) throw new Error('This moment is damaged.'); r.trim(...cut); let b = bytes(t.slice(1)); if (t[0] === 'z') b = await through(b, new DecompressionStream('deflate'));
+  const n = new DataView(b.buffer, b.byteOffset).getUint32(0, true), h = new TextEncoder().encode(JSON.stringify({ ...r.head, cut: [num(r.t0), num(r.t1)] })), o = new Uint8Array(4 + h.length + b.length - 4 - n); new DataView(o.buffer).setUint32(0, h.length, true); o.set(h, 4); o.set(b.subarray(4 + n), 4 + h.length); return squeeze(o);
+}
+
 // ---- playing one back
 const ok = v => typeof v === 'number' && isFinite(v);
 export class Reel {
@@ -96,8 +103,10 @@ export class Reel {
     const N = h.at && h.at.length, S = h.ships && h.ships.length; if (!COLS[h.y] || !(N > 4 && N < 200) || !(S > 0 && S <= 8) || !h.at.every(ok) || h.at.some((v, i) => i && !(v > h.at[i - 1])) || !ok(h.hit) || !(h.me >= 0 && h.me < S) || typeof h.tr !== 'string' || !Array.isArray(h.ev) || !Array.isArray(h.w)) bad();
     this.duel = h.y === 'duel'; this.cols = COLS[h.y]; const F = this.F = this.cols.length; this.S = S; this.N = N; this.d = new Float32Array(N * S * F); let p = 4 + n; const get = () => { let v = 0, m = 1, c; do { if (p >= b.length) bad(); c = b[p++]; v += (c & 127) * m; m *= 128; } while (c & 128); return v % 2 ? -(v + 1) / 2 : v / 2; };
     for (let s = 0; s < S; s++) for (let f = 0; f < F; f++) { let was = 0; for (let i = 0; i < N; i++) { was += get(); const v = was / this.cols[f][1]; if (!isFinite(v) || Math.abs(v) > 1e6) bad(); this.d[(i * S + s) * F + f] = v; } }
-    this.t0 = h.at[0]; this.t1 = h.at[N - 1]; this.hit = clamp(h.hit, this.t0, this.t1); this.ev = h.ev.filter(e => e && ok(e.t) && typeof e.y === 'string' && e.i >= 0 && e.i < S).sort((a, c) => a.t - c.t);
+    this.lo = this.t0 = h.at[0]; this.hi = this.t1 = h.at[N - 1]; this.hit = clamp(h.hit, this.t0, this.t1); if (Array.isArray(h.cut) && h.cut.length === 2 && h.cut.every(ok)) this.trim(...h.cut); this.ev = h.ev.filter(e => e && ok(e.t) && typeof e.y === 'string' && e.i >= 0 && e.i < S).sort((a, c) => a.t - c.t);
   }
+  // show only this much of it. What it is about always stays in
+  trim(a, b) { this.t0 = clamp(a, this.lo, Math.max(this.lo, this.hit - 0.3)); this.t1 = clamp(b, Math.min(this.hi, this.hit + 0.5), this.hi); return this; }
   // the race it came from, set up as it was, for the ships to be put into
   roster() { return this.head.ships.map((s, i) => ({ pid: i === this.head.me ? 1 : 0, name: i === this.head.me ? 'You' : '', team: clamp(s.t | 0, 0, 3), ship: String(s.c || ''), up: (s.u || []).map(v => clamp(v | 0, 0, 9)).join(''), arms: '' })); }
   fit(race, shipTeam) { this.head.ships.forEach((q, i) => { const s = race.ships[i], t = q.c && shipTeam(String(q.c)); if (t) s.team = t; if (Array.isArray(q.u) && q.u.length >= 6) s.up = q.u.map(v => clamp(v | 0, 0, 9)); s.gun = clamp(q.g | 0, 0, 4); s.hand = clamp(q.h | 0, 0, 6); s.human = i === this.head.me; s.own = true; s.stun = s.inv = 0; }); race.state = 'race'; race.count = 0; if (this.duel) race.limit = this.head.lm || 180; this.rewind(race); }
@@ -126,7 +135,7 @@ export class Reel {
     const u = p => { const l = Math.hypot(p[0], p[1], p[2]) || 1; return [p[0] / l, p[1] / l, p[2] / l]; }; race.shots = mix('s', 16).map(q => ({ k: String(q[0]), small: q[1] === 1, big: q[1] === 2, p: u(q.slice(2, 5)), f: u(q.slice(5, 8)), h: q[8], v: q[9] })); race.laid = mix('l', 10).map(q => ({ p: u(q), arm: q[3] })); const go = k => mix(k, 12).map(q => ({ p: u(q), t: q[3], T: q[4] || 1 })); race.fires = go('f'); race.wells = go('w').slice(0, 3); race.drops = go('d');
   }
   // how fast to run the clock: quick, slow through the best of it, then quick again
-  pace(t) { const d = t - this.hit, k = this.head.k, slow = ['td', 'stomp', 'ko', 'wreck', 'win', 'photo', 'cross', 'feet', 'jaws'].includes(k) ? 0.3 : 0.5, a = -0.32, b = ['air', 'leap', 'rim', 'loop', 'roll', 'round'].includes(k) ? 0.75 : 0.55, S = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }; return 1 - (1 - slow) * S((d - a + 0.25) / 0.25) * (1 - S((d - b) / 0.4)); }
+  pace(t) { const d = t - this.hit, k = this.head.k, slow = ['td', 'stomp', 'ko', 'wreck', 'win', 'photo', 'cross', 'feet', 'jaws'].includes(k) ? 0.3 : 0.5, a = -0.32, b = ['air', 'leap', 'rim', 'loop', 'roll', 'combo', 'round'].includes(k) ? 0.75 : 0.55, S = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }; return 1 - (1 - slow) * S((d - a + 0.25) / 0.25) * (1 - S((d - b) / 0.4)); }
 }
 
 // ---- where to watch from. Each gives a place, somewhere to look and how wide, in the ship's own terms: along the road, across it and up

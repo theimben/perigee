@@ -1,12 +1,11 @@
 {
-  "code": 55,
-  "name": "10.3",
+  "code": 56,
+  "name": "10.4",
   "min": 55,
   "notes": [
-    "The pit stop is now a road of its own. It climbs off the side of the track, runs along beside it and brings you back further on",
-    "There is a speed limit up there, so a stop costs you two to four seconds. In return your shield fills right up and nobody can hit you",
-    "Follow the green arrows and the PIT board to go in. You get a warning when your shield is low and the pit lane is coming up",
-    "Driving over the old green patch no longer recharges you, on any track",
-    "Everyone needs this update to race online together"
+    "Combos: a roll and a loop in the same jump pay double, and two of each pay three times as much, with a longer boost",
+    "A new achievement for combos",
+    "Moments can be made longer or shorter. Open one and choose Length. Clips recorded from now on keep a few spare seconds at each end",
+    "The camera stays higher and moves with the waves on Slow Water, Tempest and Wormsign"
   ]
 }

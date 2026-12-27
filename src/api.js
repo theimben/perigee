@@ -1,7 +1,7 @@
 import { temp } from './store.js';
 import { rude } from './text.js';
 import { filmIn, filmOut } from './films.js';
-import { open, TITLES } from './shared/moments.js';
+import { open, retrim, TITLES } from './shared/moments.js';
 import { canMail, mail } from './mail.js';
 // Everything the website and the game ask for. Browsers sign in with a cookie that page
 // scripts can't read; the Android app keeps a token and sends it in a header.
@@ -83,13 +83,14 @@ export async function api(req, env, url, ctx) {
   // ---- signed in
   if (!post && path === 'moments') return send(await store.mList(me.id));
   if (post && path === 'moments/save') {
-    if (!(await store.limit('mo:' + me.id, 40, 36e5))) return bad(WAIT, 429); if (typeof b.data !== 'string' || b.data.length > 60000 || !/^[zr][A-Za-z0-9+/=]+$/.test(b.data)) return bad('This moment is damaged.');
+    if (!(await store.limit('mo:' + me.id, 40, 36e5))) return bad(WAIT, 429); if (typeof b.data !== 'string' || b.data.length > 110000 || !/^[zr][A-Za-z0-9+/=]+$/.test(b.data)) return bad('This moment is damaged.');
     let h; try { h = (await open(b.data)).head; } catch (e) { return bad('This moment is damaged.'); } if (!Object.hasOwn(TITLES, h.k)) return bad('This moment is damaged.');
     const m = /^data:image\/(webp|jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(str(b.pic, 130000)), p = m && Uint8Array.from(atob(m[2]), c => c.charCodeAt(0)), good = p && p.length < 95000 && (m[1] === 'webp' ? p[0] === 82 && p[1] === 73 && p[8] === 87 && p[9] === 69 && p[10] === 66 : p[0] === 255 && p[1] === 216 && p[2] === 255);
     return out(await store.mSave(me.id, { track: String(h.tr).slice(0, 24), cls: Math.min(3, Math.max(0, h.cls | 0)), k: h.k, n: Math.min(9999, Math.max(0, h.n | 0)), data: b.data, vis: [1, 2].includes(b.vis) ? b.vis : 0, promo: b.promo === 0 || b.promo === false ? 0 : 1 }, good ? p : null));
   }
   if (post) {
     if (path === 'moments/edit') return out(await store.mEdit(me.id, b));
+    if (path === 'moments/trim') { if (!(await store.limit('mt:' + me.id, 120, 36e5))) return bad(WAIT, 429); const m = await store.mData(me.id, b.id); if (m.error) return bad(m.error, m.status); let d; try { d = await retrim(m.data, b.cut); } catch (e) { return bad('This moment is damaged.'); } return send(await store.mTrim(me.id, b.id, d)); }
     if (path === 'moments/del') return out(await store.mDel(me.id, b.id));
     if (path === 'moments/promo') { if (!b.on) await env.FILMS.getByName('main').dropAll(me.id); return send(await store.mPromo(me.id, !!b.on)); }
     if (path === 'moments/report') return (await store.limit(`mr:${me.id}:${str(b.id, 20)}`, 1, 864e5)) && (await store.limit('mr:' + me.id, 30, 864e5)) ? send(await store.mReport(b.id)) : send({ ok: 1 });
@@ -111,12 +112,12 @@ export async function api(req, env, url, ctx) {
   // ---- staff. Builders reach only the tracks; everything else needs an admin
   const seg = path.split('/'); if (seg[0] !== 'admin' || me.role < 1) return bad('Not found.', 404); if (me.tmp) return bad('Choose a new password on your account page first.', 403);
   const id = +seg[2] || 0;
-  if (seg[1] === 'tracks' && !post) return send(await store.aTracks(me));
+  if (seg[1] === 'tracks' && !post) { const r = await store.aTracks(me); if (me.role > 1) r.saved = { moments: await store.mByTrack(), videos: await env.FILMS.getByName('main').byTrack().catch(() => ({})) }; return send(r); }
   if (seg[1] === 'track') { if (!post) return out(await store.aTrack(id)); if (!id) return out(await store.saveTrack(me, b)); return out(await store.actTrack(me, id, str(b.act, 20))); }
   if (me.role < 2) return bad('Not found.', 404); const lobby = env.LOBBY.getByName('main');
   if (!post) switch (seg[1]) {
     case 'overview': { const [o, rooms, r] = await Promise.all([store.overview(), lobby.list(), lobby.reports()]); return send({ ...o, mail: canMail(env), rooms: rooms.length, racers: rooms.reduce((a, q) => a + q.n, 0), reports: r.reports.length }); }
-    case 'info': { const key = String(seg[2] || ''), r = await store.trackPage(key, url.searchParams.get('p')); return r.error ? bad(r.error, r.status) : send({ ...r, use: await env.USAGE.getByName('main').track(key, 30).catch(() => null) }); }
+    case 'info': { const key = String(seg[2] || ''), r = await store.trackPage(key, url.searchParams.get('p')); return r.error ? bad(r.error, r.status) : send({ ...r, videos: ((await env.FILMS.getByName('main').byTrack().catch(() => null)) || {})[key] || 0, use: await env.USAGE.getByName('main').track(key, 30).catch(() => null) }); }
     case 'usage': { const days = [7, 30, 90].includes(+url.searchParams.get('days')) ? +url.searchParams.get('days') : 30, u = env.USAGE.getByName('main'); if (url.searchParams.get('lines')) return send({ lines: await u.lines(days) }); const [a, s] = await Promise.all([u.read(days), store.joins(days)]); return send({ days, ...a, ...s }); }
     case 'films': { const r = await env.FILMS.getByName('main').list(url.searchParams.get('p')); return send({ ...r, list: await store.filmLines(r.list) }); }
     case 'film': return filmOut(req, env, String(seg[2]));

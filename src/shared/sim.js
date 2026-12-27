@@ -1,7 +1,7 @@
 // Race simulation. Everything lives in track space: dist along the lap, x across
 // it, h above it. Curvature terms push ships wide in bends and lift them on crests.
 
-import { rolling, rolled, noRolls, holding, mirror, jumping, leapfrog, onTop, drawn, botch, LOOP } from './roll.js';
+import { rolling, rolled, noRolls, holding, mirror, jumping, leapfrog, onTop, drawn, botch, mixed, LOOP } from './roll.js';
 import { shipTeam } from './kit.js';
 import { CRAFT, STOCK, readArms, levelled, guests, GUN_SHOP, SIDE_SHOP, LOAD_SHOP } from './garage.js';
 import { gateAt, BLOCK } from './track.js';
@@ -637,7 +637,7 @@ export class Race {
   }
   squash(s, o) { if (o.inv || o.shieldT || o.wreckT || o.finish || o.out) return; this.how = 'squash'; this.wreck(o, s, 1); o.vh = -9; o.vs *= 0.85; }
   // pay for the rolls done in this flight. down: this is a landing, so one caught part way round costs
-  bank(s, down) { const q = rolled(s), { n, l, bad, what } = q; if (n) { s.boostT = Math.max(s.boostT, 0.6 + 0.3 * n); s.tricks = (s.tricks || 0) + n; this.emit('trick', s, { n, l }); } if (down && bad && !s.finish) { botch(s, q); s.vx += (what === LOOP ? 0 : what) * 6 * bad; this.emit('botch', s, { k: bad, l: what === LOOP ? 1 : 0 }); } }
+  bank(s, down) { const q = rolled(s), { n, l, bad, what } = q; if (n) { const x = mixed(n, l); s.boostT = Math.max(s.boostT, 0.3 + 0.3 * n + 0.3 * x); s.tricks = (s.tricks || 0) + n; this.emit('trick', s, { n, l, x }); } if (down && bad && !s.finish) { botch(s, q); s.vx += (what === LOOP ? 0 : what) * 6 * bad; this.emit('botch', s, { k: bad, l: what === LOOP ? 1 : 0 }); } }
   // down a chasm. Pushed in by a rival, it counts as their takedown
   fallen(s) { if (s.slamT && s.slamBy && this.takedown(s, 'edge')) return; if (s.inv || s.shieldT || s.finish || s.out) { this.clear(s); s.h = HOVER + 5; s.vh = 0; s.vs = Math.max(s.vs, this.cls.v * 0.4); return; } this.wreck(s, null, 0); }
   clear(s) { s.fly = null; s.trick = 0; noRolls(s); for (const j of this.track.jumps) { const g = this.track.gap(j.s, s.dist); if (j.gap && g > -12 && g < j.gap + 12) s.dist += j.gap + 14 - g; } }
