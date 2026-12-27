@@ -1,12 +1,12 @@
 {
-  "code": 54,
-  "name": "10.2",
-  "min": 54,
+  "code": 55,
+  "name": "10.3",
+  "min": 55,
   "notes": [
-    "Stomp: jump on a rival, or land on one off a ramp, and they are out. You bounce back up with your jump ready again, so you can go for the next one. A shield throws you off",
-    "Land part way through a roll or a loop and you spin out, losing speed and some shield. The further over you are, the worse it is",
-    "A hard turn never starts a roll you have no time to finish",
-    "A new achievement for landing on people, in races and in the arena",
+    "The pit stop is now a road of its own. It climbs off the side of the track, runs along beside it and brings you back further on",
+    "There is a speed limit up there, so a stop costs you two to four seconds. In return your shield fills right up and nobody can hit you",
+    "Follow the green arrows and the PIT board to go in. You get a warning when your shield is low and the pit lane is coming up",
+    "Driving over the old green patch no longer recharges you, on any track",
     "Everyone needs this update to race online together"
   ]
 }

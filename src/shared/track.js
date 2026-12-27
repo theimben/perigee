@@ -1040,6 +1040,8 @@ export const CIRCUITS = [
 // the first layouts, before 3.7. Laps set on them are kept, and their names still work in links and settings
 export const RETIRED = { rust: { now: 'canyon', name: 'Rust Canyon (first layout)', len: 4420 }, cinder: { now: 'rift', name: 'Cinder Rift (first layout)', len: 4577 }, glass: { now: 'gorge', name: 'Glass Gorge (first layout)', len: 5244 } };
 
+// worlds with a wall of rock beside the road: there the pit lane stays closer in, half over the track
+const TIGHT = new Set(['rust', 'cinder', 'glass', 'deep']);
 export const JUMPS = ['gap', 'drop', 'hop', 'glide', 'bridge'];
 
 const ease = (t, r = 0.3) => {
@@ -1210,7 +1212,7 @@ export class Track {
       this.holes = holes.map(b => { const w = this.scalar(this.w, b.s) - 4.6; return { s: b.s, x: Math.max(-w, Math.min(w, b.x ?? 9)), far: b.far || 280, bit: b }; });
       this.buildSplits(d); this.buildJumps(d); this.gates = of('door', 'laser', 'slide', 'valve', 'press', 'snap', 'pour').sort((a, b) => a.s - b.s).map((b, i) => ({ P: b.P || 5, p: i * 0.37, type: b.k, n: b.n || (BLOCK[b.k] ? 3 : 2), hw: b.k === 'valve' ? 14 : undefined, id: i, s: b.s, bit: b }));
       d.flows = of('belt', 'current').map(b => ({ s: b.s, x: b.x || 0, L: b.L || 170, v: (b.d < 0 ? -1 : 1) * 26, a: b.k === 'current' ? 5 : 0, hw: b.k === 'current' ? 5 : 4.6, kind: b.k, bit: b })); d.crumbs = of('crumb').map(b => ({ s: b.s, L: 40, c: b.side < 0 ? [0, 3] : b.side > 0 ? [3, 6] : [2, 4], T: b.T || 1, bit: b })); d.vents = of('vent').map(b => ({ s: b.s, x: b.x || 0, P: b.P || 4, bit: b })); d.caps = of('cap').map(b => ({ s: b.s, x: b.x || 0, bit: b })); this.buildMore(d);
-      this.slalom = []; let id = 0; for (const b of of('poles')) { const e = this.sOf(b.e), L = this.wrap(e - b.s); for (let q = 0; q <= L; q += 92) { const s = this.wrap(b.s + q); if (this.nearJump(s, 10, 95) || this.scalar(this.loop, s)) continue; const w = this.scalar(this.w, s); this.slalom.push({ id, s, x: (id % 2 ? 1 : -1) * w * (0.36 + 0.16 * Math.sin(id * 1.7)) }); id++; } } this.slalom.sort((a, b) => a.s - b.s).forEach((q, i) => { q.id = i; });
+      this.slalom = []; let id = 0; for (const b of of('poles')) { const e = this.sOf(b.e), L = this.wrap(e - b.s); for (let q = 0; q <= L; q += 92) { const s = this.wrap(b.s + q); if (this.nearJump(s, 10, 95) || this.scalar(this.loop, s)) continue; const w = this.scalar(this.w, s); this.slalom.push({ id, s, x: (id % 2 ? 1 : -1) * w * (0.36 + 0.16 * Math.sin(id * 1.7)) }); id++; } } this.slalom.sort((a, b) => a.s - b.s).forEach((q, i) => { q.id = i; }); this.buildPit(d);
       return;
     }
     const segs = def.segs.map(s => ({ ...s }));
@@ -1234,7 +1236,7 @@ export class Track {
     this.segs = segs;
     const { out, end, len } = integrate(segs);
     this.sample(out, end, len, end); if (def.mk) this.standing();
-    this.buildSplits(def); this.buildJumps(def); this.buildGates(def); this.buildSlalom(def); this.buildMore(def);
+    this.buildSplits(def); this.buildJumps(def); this.buildGates(def); this.buildSlalom(def); this.buildMore(def); this.buildPit(def);
   }
   // distance round the lap of a place on the builder's points, and the other way about
   sOf(u) { const M = this.S.length, q = ((u * 48 % M) + M) % M, i = Math.floor(q), a = this.S[i], b = this.S[(i + 1) % M]; return b >= a && b - a < 40 ? a + (b - a) * (q - i) : a; }
@@ -1338,6 +1340,36 @@ export class Track {
     // trails of things to pick up. y is how high, from the road or, over a jump, from the ground either side
     this.notes = []; for (const c of this.place(def.notes)) for (let i = 0; i < c.n; i++) { const s = this.wrap(c.s + i * (c.gap || 14)), w = this.scalar(this.w, s) - 2.6; this.notes.push({ s, x: Math.max(-w, Math.min(w, (c.x || 0) + (c.a || 0) * Math.sin(i * (c.turn || 0.5) + (c.p || 0)))), y: c.y ? c.y[Math.min(c.y.length - 1, i)] : 0, i, line: c }); } this.notes.sort((a, b) => a.s - b.s).forEach((q, i) => { q.id = i; });
   }
+  // The pit lane: a road of its own that climbs off the outside of the track, runs beside it and comes back down further on. It takes the
+  // longest clear stretch nearest the line. a and b are where it leaves and rejoins; q below is metres into it, k metres from its nearer end
+  buildPit(def) {
+    const L = this.length, D = 6, n = Math.floor(L / D), bad = new Uint8Array(n + 1), no = (a, b) => { for (let s = a; s <= b; s += D / 2) bad[Math.floor(this.wrap(s) / D)] = 1; }; this.pits = null; no(-88, 70);
+    for (const j of this.jumps) no(j.s - j.L - 20, j.s + j.gap + (j.back || 0) + (j.big ? 260 : 130)); for (const h of this.hops) no(h.s - 34, h.s + 75); for (const g of this.gates) no(g.s - 26, g.s + 26); for (const c of this.splits) no(c.a - 24, c.b + 24); for (const c of this.crumbs) no(c.s - 24, c.s + c.L + 12); for (const f of this.flows) no(f.s - 10, f.s + f.L);
+    for (const h of this.holes || (def.holes ? this.place(def.holes) : [])) no(h.s - 70, h.s + 40); for (const h of this.airs || []) no(h.a - 40, h.b + 40); for (const l of [this.vents, this.caps, this.walls, this.bumps, this.bugs, this.slalom]) for (const q of l) no(q.s - 26, q.s + 26); for (const c of this.place(def.cells)) no(c.s - 24, c.s + (c.n || 1) * (c.gap || 0) + 24); for (const c of this.place(def.aliens)) no(c.s - 24, c.s + 24);
+    for (let s = 0; s < L; s += D) if (this.scalar(this.open, s) > 0.5) no(s, s + 120);
+    for (let i = 0; i < n; i++) { const s = (i + 0.5) * D; if (this.scalar(this.loop, s) || this.scalar(this.cork, s) || this.scalar(this.tun, s) || this.scalar(this.open, s) > 0.5 || Math.abs(this.scalar(this.k, s)) > 0.0112 || Math.abs(this.scalar(this.kn, s)) > (def.points ? 0.004 : 0.006)) bad[i] = 1; }
+    // on the outside of whatever bend it is on, so the quick way round never runs over it
+    const side = a => { let k = 0; for (let s = a - 190; s < a + 60; s += 5) k += this.scalar(this.k, s) * 5; return k > 0.1 ? -1 : 1; }; for (const len of [330, 300, 270, 240, 210]) { let run = 0; const m = Math.ceil(len / D); for (let i = n - 1; i >= 0; i--) { run = bad[i] ? 0 : run + 1; if (run < m) continue; const a = i * D, sg = side(a), R = 85 * len / 330, hw = 3.7, H = this.round ? 4.6 : 5.6; let kh = 0; while (H * ss(8, R, kh) < 3.5) kh++; this.pits = { a, b: a + len, L: len, sg, out: this.round ? 0 : def.points && !def.id ? 0 : TIGHT.has(def.theme) ? 4.4 : 9.3, H, R, hw, kh, in: this.round ? 14 : 0 }; break; } if (this.pits) break; }
+    if (this.pits && this.notes.length) { const keep = this.notes.filter(q => !this.pitBlocks(q.s, q.x)); if (keep.length !== this.notes.length) { keep.forEach((q, i) => { q.id = i; }); this.notes = keep; } }
+  }
+  // does something r metres wide standing here come up through the deck?
+  byPit(x, z, r = 0) {
+    const P = this.pits; if (!P) return false; if (!P.pts) { P.pts = []; for (let q = P.kh - 12; q <= P.L - P.kh + 12; q += 5) { const X = this.pitX(q), c = this.frame(P.a + q); P.pts.push([c.p[0] + c.r[0] * X, c.p[2] + c.r[2] * X]); } }
+    const d = (P.hw + 0.6 + r) ** 2; return P.pts.some(p => (p[0] - x) ** 2 + (p[1] - z) ** 2 < d);
+  }
+  // metres into the pit lane at s, or -1 where there is none
+  pitQ(s) { const P = this.pits; if (!P) return -1; const q = this.gap(P.a, s); return q >= 0 && q <= P.L ? q : -1; }
+  pitH(q) { const P = this.pits; return P.H * ss(8, P.R, Math.min(q, P.L - q)); }
+  // the middle of it, across the track
+  pitX(q) { const P = this.pits, k = Math.min(q, P.L - q); return P.in ? P.in * P.sg : P.sg * (this.scalar(this.w, P.a + q) - P.hw - 0.4 + P.out * ss(P.kh - 5, P.R * 1.4, k)); }
+  // how far out the track itself still goes beside the two ramps. soft is for computer pilots and traffic, who move over in good time
+  pitEdge(s, soft) {
+    const P = this.pits; if (!P) return 1e9; const q = this.gap(P.a, s), pad = soft ? 130 : 0; if (q < -pad || q > P.L + pad) return 1e9; const w = P.in ? P.in + P.hw : this.scalar(this.w, s), o = P.L - q, z = P.in ? P.in - P.hw - 1 : w - 2 * P.hw - 1.6, end = P.R * 1.4 + 20;
+    if (o < end) return w + (z - w) * (o < 0 ? 1 - ss(0, 90, -o) : ss(end, P.kh + 6, o)); if (soft) return w + (z - w) * (q < 0 ? ss(-130, -40, q) : 1 - ss(P.kh, P.kh + 60, q)); return 1e9;
+  }
+  pitClear(s, x) { const P = this.pits; if (!P) return x; const e = this.pitEdge(s, 1), X = x * P.sg; return X > e && (!P.in || X < P.in + P.hw + 3) ? e * P.sg : x; }
+  // is something lying at x in the way of the ramps?
+  pitBlocks(s, x) { const P = this.pits; if (!P) return false; const X = x * P.sg, q = this.gap(P.a, s); return q > -20 && q < P.L + 20 && X > this.pitEdge(s, 1) - 1.5 && (!P.in || X < P.in + P.hw + 3); }
   // the belt or current under x, d metres into it at time t
   flowX(f, d, t) { return f.x + (f.a ? f.a * Math.sin(d * 0.022 - t * 0.55 + f.p) : 0); }
   flow(s, x, t) { for (const f of this.flows) { const d = this.gap(f.s, s); if (d > 0 && d < f.L && Math.abs(x - this.flowX(f, d, t)) < f.hw) return f; } return null; }

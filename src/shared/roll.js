@@ -11,7 +11,7 @@ export function jumping(s, i, dt, ok) {
 // flying over the top of somebody
 export function leapfrog(s, o, gap, dx, up) { const m = s.past || (s.past = {}), was = m[o.id]; m[o.id] = s.fly && Math.abs(gap) < 40 ? gap : undefined; return s.fly && s.hopped && was > 0 && gap <= 0 && Math.abs(dx) < 4.6 && up > 2 && !o.wreckT; }
 // coming down on top of somebody. up: how far above them, down: how fast the space between is closing
-export const onTop = (s, o, gap, dx, up, down) => s.fly && s.flyT > 0.16 && down > 4 && up > 0.4 && up < 3 && Math.abs(gap) < 6 && Math.abs(dx) < 3.3 && !o.wreckT && !o.finish && !o.out && !(o.inv > 0);
+export const onTop = (s, o, gap, dx, up, down) => s.fly && s.flyT > 0.16 && down > 4 && up > 0.4 && up < 3 && Math.abs(gap) < 6 && Math.abs(dx) < 3.3 && !o.wreckT && !o.finish && !o.out && !o.lane && !(o.inv > 0);
 // how fast to be going to come down on somebody gap metres ahead: catch them up, or ease off if already past the middle
 export const drawn = (v, to, gap, dt) => { const w = to + gap * 2.8; return w > v || gap < 1.5 ? v + clip(w - v, 30) * Math.min(1, dt * 6) : v; }, clip = (v, m) => Math.max(-m, Math.min(m, v));
 export const LOOP = 2, LOOPT = 0.85;

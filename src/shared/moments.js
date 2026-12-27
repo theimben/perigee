@@ -7,7 +7,7 @@ const LIMIT = { td: 3, ko: 3, leap: 2, rim: 2, roll: 2, loop: 2 }; // no race wa
 const SAME = [['h', 100, 1], ['roll', 500, 1], ['pitch', 500, 1], ['steer', 100, 1], ['thrust', 50, 1], ['vs', 10, 1], ['wreckT', 50, 0], ['spin', 100, 1], ['tk', 500, 0], ['energy', 1, 0], ['trick', 1, 0], ['off', 1, 0], ['fl', 1, 0]];
 const COLS = { race: [['dist', 100, 1], ['x', 100, 1], ['psi', 1000, 1], ...SAME], duel: [['p0', 1e5, 1], ['p1', 1e5, 1], ['p2', 1e5, 1], ['f0', 3000, 1], ['f1', 3000, 1], ['f2', 3000, 1], ...SAME] };
 const flags = s => (s.boostT > 0 ? 1 : 0) | (s.shieldT > 0 ? 2 : 0) | (s.stun > 0 ? 4 : 0) | (s.cloakT > 0 ? 8 : 0) | (s.scrape > 0.6 ? 16 : 0) | (s.fly ? 32 : 0) | (s.sky ? 64 : 0) | (s.stormT > 0 ? 128 : 0) | (s.finish ? 256 : 0);
-const NOTED = { count: 1, go: 1, lap: 1, finish: 1, late: 1, seat: 1, scrape: 1, token: 1, echo: 1, hot: 1, respawn: 1, miss: 1, back: 0 }; // events that mean nothing without the race round them
+const NOTED = { pitnear: 1, pitin: 1, pitout: 1, count: 1, go: 1, lap: 1, finish: 1, late: 1, seat: 1, scrape: 1, token: 1, echo: 1, hot: 1, respawn: 1, miss: 1, back: 0 }; // events that mean nothing without the race round them
 const num = v => Math.round(v * 1000) / 1000;
 
 // ---- what makes a moment. k is the kind, n how many or how long, s how good
