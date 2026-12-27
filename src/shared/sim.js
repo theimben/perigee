@@ -1,7 +1,7 @@
 // Race simulation. Everything lives in track space: dist along the lap, x across
 // it, h above it. Curvature terms push ships wide in bends and lift them on crests.
 
-import { rolling, rolled, noRolls, holding, mirror, jumping, leapfrog, LOOP } from './roll.js';
+import { rolling, rolled, noRolls, holding, mirror, jumping, leapfrog, onTop, drawn, botch, LOOP } from './roll.js';
 import { shipTeam } from './kit.js';
 import { CRAFT, STOCK, readArms, levelled, guests, GUN_SHOP, SIDE_SHOP, LOAD_SHOP } from './garage.js';
 import { gateAt, BLOCK } from './track.js';
@@ -230,7 +230,8 @@ export class Race {
       const by = S[m.by] || null, age = clamp(this.time - m.n, 0, 1);
       if (m.k === 'fire' && ITEMS[m.item] && ok(m.d) && ok(m.x) && ok(m.v)) this.launch(s, m.item, { d: m.d, x: m.x, v: clamp(m.v, 0, 400), id: String(m.id), to: S[m.to] || null, age });
       if (m.k === 'hit') { this.emit('hit', s, { by, kind: m.kind, real: !!m.real }); this.spend(m.kind, m.id, s); }
-      if (m.k === 'wreck') { if (m.td && by) this.credit(by); s.spin = 0; this.emit('wreck', s, { by, td: m.td && by ? 1 : 0 }); }
+      if (m.k === 'wreck') { if (m.td && by) this.credit(by); s.spin = 0; this.emit('wreck', s, { by, td: m.td && by ? 1 : 0, how: m.sq ? 'squash' : '' }); }
+      if (m.k === 'stomp') { const o = S[m.to]; if (o && o !== s && Math.abs(o.dist - s.dist) < 70) { this.emit('stomp', s, { o, soft: o.shieldT > 0 ? 1 : 0 }); if (o.own) this.squash(s, o); } }
       if (m.k === 'rock' && ok(m.q)) { const q = this.rocks.find(o => o.id === m.q) || this.movers.find(o => o.id === m.q); if (q) this.smash(q, s, true, !!m.g); }
       if (m.k === 'gun' && ok(m.d) && (s.up[4] || s.gun || s.hand)) { const o = S[m.to]; if (o && o !== s && o.own && Math.abs(o.dist - s.dist) < 190) this.shot(o, clamp(m.d, 0, 6), s); this.emit('gun', s, { col: GUN_SHOP[s.gun].col, back: o && o.dist < s.dist ? 1 : 0, d: o ? Math.max(6, Math.abs(o.dist - s.dist)) : 60, x: o ? o.x : s.x, to: o && o !== s ? o : null, side: 1, far: 1 }); }
       if (m.k === 'fin' && ok(m.time) && (!s.finish || s.fake)) { s.fake = false; s.finish = m.time; s.item = null; s.laps = Array.isArray(m.laps) ? m.laps.filter(ok).slice(0, 9) : []; this.finished.push(s); this.emit('finish', s, { lap: 0 }); }
@@ -331,7 +332,8 @@ export class Race {
       if (!k) for (const q of this.rocks) { const g = t.gap(s.dist, q.s); if (g > 5 && g < v * 0.2 && !q.bolt && Math.abs(q.x - s.x) < q.r + 1.6) k = 'q' + q.id; }
       if (!k) for (const o of this.ships) { const g = o.dist - s.dist; if (o !== s && !o.fly && !o.wreckT && g > 7 && g < 17 && Math.abs(o.x - s.x) < 3 && s.vs - o.vs > 3) k = 's' + o.id + Math.floor(this.time / 3); }
     }
-    if (!k || a.hk === k) return; a.hk = k; if (this.rnd() < [0.4, 0.55, 0.7, 0.3][this.clsIndex]) i.jump = 1;
+    if (!k || a.hk === k) return; a.hk = k; if (this.rnd() < [0.4, 0.55, 0.7, 0.3][this.clsIndex]) { i.jump = 1; s.prey = -1; const o = k[0] === 's' && this.ships[+k.slice(1, 2)]; // and now and then it means to come down on them
+      if (o && !(o.human && this.clsIndex % 3 === 0) && Math.abs(o.dist - s.dist - (s.vs - o.vs) * 2 * Math.sqrt(2 * jumpHigh(s.up[6] || 0) / HOPG)) < 9 && this.rnd() < [0.3, 0.45, 0.6, 0.3][this.clsIndex]) s.prey = o.id; }
   }
   // the nearest clear way past any boulders just ahead
   dodge(s, want, lo, hi) {
@@ -593,18 +595,33 @@ export class Race {
     else if (r0 < -3 && r1 < -3) { this.fallen(s); return s.wreckT > 0; }
     if (!s.fly) { noRolls(s); return false; }
     s.flyT += dt; s.air = 0; s.vh -= (s.flyG || FALLG) * dt; s.h += s.vh * dt; if (s.hopped && r1 > -1) { const top = this.roof(s); if (s.h > top) { s.h = Math.max(top, s.h - 30 * dt); s.vh = Math.min(s.vh, 0); } }
+    if (s.own && !s.finish) { this.fallOn(s, dt); for (const o of this.ships) if (o !== s && (!s.bot || s.prey === o.id) && onTop(s, o, o.dist - s.dist, o.x - s.x, s.h + r1 - o.h - t.rise(o.dist), (o.vh || 0) - s.vh)) { this.stomp(s, o); break; } }
     if (s.own) for (const o of this.ships) if (o !== s && leapfrog(s, o, o.dist - s.dist, o.x - s.x, s.h - o.h)) { s.boostT = Math.max(s.boostT, 0.45); this.emit('over', s, { o }); }
     for (const q of this.rings) if (q.s !== s.ring && !(q.from * t.pace > this.time) && Math.abs(s.x - q.x) < 5.4 && Math.abs(s.h + r1 - q.h) < 5.6 && t.gap(d0, q.s) >= 0 && t.gap(q.s, s.dist) > 0) { s.ring = q.s; s.boostT = Math.max(s.boostT, 1); s.energy = Math.min(100, s.energy + 12); this.emit('ring', s, { q }); }
     // press an airbrake, or steer hard over, for a barrel roll. Finish it before landing and it pays
-    rolling(s, i, dt, { steer: true, begin: () => this.emit('roll', s, { loop: s.trick === LOOP }) });
+    rolling(s, i, dt, { steer: true, left: s.human ? this.downIn(s) : 9, begin: () => this.emit('roll', s, { loop: s.trick === LOOP }) });
     if (s.h + r1 < -4 && r1 < 0) { this.fallen(s); return s.wreckT > 0; }
     if (s.vh < 0 && r1 > -1 && s.h < HOVER * 1.5) {
-      this.emit('land', s, { air: s.flyT, big: s.fly.big }); s.vh *= 0.3; s.fly = null; s.ring = null; this.bank(s);
+      this.emit('land', s, { air: s.flyT, big: s.fly.big }); s.vh *= 0.3; s.fly = null; s.ring = null; this.bank(s, 1);
     }
     return false;
   }
-  // pay for the rolls done in this flight
-  bank(s, ground) { const { n, l } = rolled(s); if (!n) return; if (ground && l === 1 && n === 1) { this.emit('trick', s, { n, l, ground: 1 }); return; } { s.boostT = Math.max(s.boostT, 0.6 + 0.3 * n); s.tricks = (s.tricks || 0) + n; this.emit('trick', s, { n, l }); } }
+  // about how long until a flying ship is down
+  downIn(s) { const t = this.track, G = s.flyG || FALLG, y = s.h + t.rise(s.dist), down = to => { const q = s.vh * s.vh + 2 * G * (y - to - HOVER * 1.5); return q > 0 ? (s.vh + Math.sqrt(q)) / G : 0; }; return down(t.rise(s.dist + s.vs * down(0))); }
+  // on the way down with somebody just below, the ship is drawn towards them, unless the pilot is steering away
+  fallOn(s, dt) {
+    if (!s.human || s.vh > 0 || s.flyT < 0.16) return; const t = this.track, y = s.h + t.rise(s.dist); let to = null, bd = 13;
+    for (const o of this.ships) { const g = o.dist - s.dist, up = y - o.h - t.rise(o.dist); if (o !== s && !o.wreckT && !o.finish && !o.out && !o.inv && g > -5 && g < bd && Math.abs(o.x - s.x) < 5 && up > 0.4 && up < 10) { bd = g; to = o; } }
+    if (!to) return; const dx = to.x - s.x; if (s.steer * dx < 0 && Math.abs(s.steer) > 0.3) return; s.vx += clamp(dx, -3, 3) * 11 * dt; s.vs = drawn(s.vs, to.vs, bd, dt);
+  }
+  // landed on somebody: they are out, and you go back up with your jump ready again. A shield throws you off
+  stomp(s, o) {
+    const soft = o.shieldT > 0; s.vh = Math.sqrt(2 * (s.flyG || FALLG) * (soft ? 2 : 3.4)); s.prey = -1; if (!soft) { s.hopT = 0; s.hopped = 0; s.boostT = Math.max(s.boostT, 0.8); } this.emit('stomp', s, { o, soft: soft ? 1 : 0 });
+    if (o.own) this.squash(s, o); else this.tell({ k: 'stomp', i: s.id, to: o.id });
+  }
+  squash(s, o) { if (o.inv || o.shieldT || o.wreckT || o.finish || o.out) return; this.how = 'squash'; this.wreck(o, s, 1); o.vh = -9; o.vs *= 0.85; }
+  // pay for the rolls done in this flight. down: this is a landing, so one caught part way round costs
+  bank(s, down) { const q = rolled(s), { n, l, bad, what } = q; if (n) { s.boostT = Math.max(s.boostT, 0.6 + 0.3 * n); s.tricks = (s.tricks || 0) + n; this.emit('trick', s, { n, l }); } if (down && bad && !s.finish) { botch(s, q); s.vx += (what === LOOP ? 0 : what) * 6 * bad; this.emit('botch', s, { k: bad, l: what === LOOP ? 1 : 0 }); } }
   // down a chasm. Pushed in by a rival, it counts as their takedown
   fallen(s) { if (s.slamT && s.slamBy && this.takedown(s, 'edge')) return; if (s.inv || s.shieldT || s.finish || s.out) { this.clear(s); s.h = HOVER + 5; s.vh = 0; s.vs = Math.max(s.vs, this.cls.v * 0.4); return; } this.wreck(s, null, 0); }
   clear(s) { s.fly = null; s.trick = 0; noRolls(s); for (const j of this.track.jumps) { const g = this.track.gap(j.s, s.dist); if (j.gap && g > -12 && g < j.gap + 12) s.dist += j.gap + 14 - g; } }
@@ -685,7 +702,7 @@ export class Race {
   wreck(s, by, td) {
     s.energy = 0; s.wreckT = 2.4; s.item = null; s.boostT = 0; s.vs *= 0.7; s.vx *= 0.4; s.vh = 8; s.spin = 0; s.slamT = 0;
     if (td && by) this.credit(by);
-    if (by && by !== s) by.kos = (by.kos || 0) + 1; this.emit('wreck', s, { by, td, how: this.how || '' }); this.how = ''; this.tell({ k: 'wreck', i: s.id, by: by ? by.id : -1, td });
+    if (by && by !== s) by.kos = (by.kos || 0) + 1; const sq = this.how === 'squash'; this.emit('wreck', s, { by, td, how: this.how || '' }); this.how = ''; this.tell({ k: 'wreck', i: s.id, by: by ? by.id : -1, td, ...(sq ? { sq: 1 } : {}) });
   }
   // shoved into rock by a rival
   takedown(s, how) { if (s.inv || s.shieldT || s.wreckT || s.finish || !s.slamBy) return false; this.how = how; this.wreck(s, s.slamBy, 1); return true; }
@@ -722,7 +739,7 @@ export class Race {
   collide() {
     const S = this.ships;
     for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) {
-      const a = S[i], b = S[j]; if (a.wreckT || b.wreckT) continue;
+      const a = S[i], b = S[j]; if (a.wreckT || b.wreckT || (a.fly && a.hopped) || (b.fly && b.hopped)) continue; // a jump lifts you clear of a ship you are touching
       const g = b.dist - a.dist; if (Math.abs(g) > 7) continue;
       const dx = b.x - a.x; if (Math.abs(dx) > 3.4 || Math.abs(a.h - b.h + this.track.rise(a.dist) - this.track.rise(b.dist)) > 2.4) continue;
       const push = (3.4 - Math.abs(dx)) * 0.5, sg = dx >= 0 ? 1 : -1;

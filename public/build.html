@@ -40,7 +40,7 @@ h1+.sub{margin-top:min(4.5vh,20px)}
 .stats u{height:7px;background:rgba(245,241,232,.22);display:block}.stats u i{display:block;height:100%;background:var(--ink)}
 .outline{position:absolute;right:max(28px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));width:92px;height:92px}
 .keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 14px;font-size:15px;align-content:start}
-.keys b{font-weight:800}.keys h3{grid-column:1/-1;font-size:19px;font-weight:900;font-stretch:118%;margin-bottom:2px}
+.split:has(>.keys){overflow-y:auto;touch-action:pan-y;align-items:start;font-size:14px;gap:20px}.split:has(>.keys) .keys{font-size:14px;gap:5px 12px}.keys b{font-weight:800}.keys h3{grid-column:1/-1;font-size:19px;font-weight:900;font-stretch:118%;margin-bottom:2px}
 .tbl{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:min(4.5vh,16px)}
 .tbl td{padding:min(.8vh,4px) 8px;white-space:nowrap}.tbl td:nth-child(n+3){text-align:right}.tbl tr.me{background:var(--acc);color:var(--blk);font-weight:800}
 .tbl th{font-size:13px;font-weight:600;text-align:right;padding:0 8px;opacity:.8}.tbl th:nth-child(-n+2){text-align:left}
@@ -303,4 +303,4 @@ window.LOAD=(function(){
 </script>
 <div id="turn"><span>Turn your phone sideways<br><small style="font-size:16px;font-weight:600">or tap here</small></span></div>
 <script>addEventListener('error',function(e){if(!window.__ready)document.querySelector('#veil span').textContent='The track builder could not start in this browser. Try an up-to-date Chrome, Edge, Firefox or Safari. ('+e.message+')'})</script>
-<script>window.__build=1</script><script src="/s/build.js?53-my5u1jzi"></script></body></html>
+<script>window.__build=1</script><script src="/s/build.js?54-my60m3v4"></script></body></html>

@@ -1,10 +1,12 @@
 {
-  "code": 53,
-  "name": "10.1",
-  "min": 53,
+  "code": 54,
+  "name": "10.2",
+  "min": 54,
   "notes": [
-    "Tracks can now be managed from the website: what each one costs to open, how many laps it has, and whether it is in the game at all. Changes arrive without an app update",
-    "Tracks that open with stars alone open by themselves",
+    "Stomp: jump on a rival, or land on one off a ramp, and they are out. You bounce back up with your jump ready again, so you can go for the next one. A shield throws you off",
+    "Land part way through a roll or a loop and you spin out, losing speed and some shield. The further over you are, the worse it is",
+    "A hard turn never starts a roll you have no time to finish",
+    "A new achievement for landing on people, in races and in the arena",
     "Everyone needs this update to race online together"
   ]
 }
