@@ -41,7 +41,7 @@ export async function api(req, env, url, ctx) {
 
   // ---- open to everyone
   if (!post) {
-    if (path === 'tracks') { const l = await store.tracks(); return send({ tracks: url.searchParams.get('v') === '3' ? l : url.searchParams.get('v') === '2' ? l.filter(t => !['wild', 'comet', 'deep', 'cloud', 'forge'].includes(t.theme)) : l.filter(t => ['rust', 'cinder', 'glass'].includes(t.theme) && !(t.bits || []).length) }); } // older apps can't draw the newer pieces
+    if (path === 'tracks') { const l = await store.tracks(); if (url.searchParams.get('v') === '3') return send({ tracks: l, set: await store.rules() }); return send({ tracks: url.searchParams.get('v') === '2' ? l.filter(t => !['wild', 'comet', 'deep', 'cloud', 'forge'].includes(t.theme)) : l.filter(t => ['rust', 'cinder', 'glass'].includes(t.theme) && !(t.bits || []).length) }); } // older apps can't draw the newer pieces
     if (path === 'mail') return send({ on: canMail(env) });
     if (path === 'top') return send(await store.top());
     if (path.startsWith('pilot/')) { const u = decodeURIComponent(path.slice(6)).toLowerCase(); return userOk(u) ? out(await store.pilot(u)) : bad('No pilot with that name.', 404); }
@@ -72,7 +72,7 @@ export async function api(req, env, url, ctx) {
   }
 
   const me = token ? await store.who(token) : null;
-  if (!post && path === 'me') return send({ user: me ? await store.me(me.id) : null }, 200, jar && !me && !bearer ? { 'Set-Cookie': cookie('', 0) } : {});
+  if (!post && path === 'me') return send({ user: me ? await store.me(me.id) : null, set: await store.rules() }, 200, jar && !me && !bearer ? { 'Set-Cookie': cookie('', 0) } : {});
   if (!post && path === 'boards') { const cls = +url.searchParams.get('cls'); return send(await store.boards([1, 2, 3].includes(cls) ? cls : 0, me ? me.id : 0)); }
   if (!post && path === 'board') { const cls = +url.searchParams.get('cls'); return send(await store.board(str(url.searchParams.get('track'), 24), [1, 2, 3].includes(cls) ? cls : 0, me ? me.id : 0)); }
   if (!post && path === 'moments/shared') return send(await store.mShared(url.searchParams.get('p'), url.searchParams.get('n') === '4' ? 4 : 24));
@@ -127,6 +127,7 @@ export async function api(req, env, url, ctx) {
     case 'log': return send(await store.auditLog(url.searchParams.get('p')));
   }
   else switch (seg[1]) {
+    case 'set': return out(await store.setTrack(me, b));
     case 'film': if (!/^[a-f0-9]{32}$/.test(String(b.id))) return bad('That video has gone.'); await store.note(me, 'Deleted a player’s video'); return send(await env.FILMS.getByName('main').drop([b.id]));
     case 'moment': return out(await store.mJudge(me, b.id, b.act));
     case 'user': {

@@ -17,7 +17,7 @@ import { screenJoin } from './screen.js';
 // ship; the room keeps the player list, the shared clock and who runs the computer
 // rivals ("sim"), and passes messages between players. Public rooms also list
 // themselves in one Lobby object, which the game reads to show races to join.
-const VERSION = '21', MAX = 8, SILENT = 30000, START_IN = 9000, AUTO = 40000, KEEP = 600000; // KEEP: how long a place is held for someone who has put the app away
+const VERSION = '22', MAX = 8, SILENT = 30000, START_IN = 9000, AUTO = 40000, KEEP = 600000; // KEEP: how long a place is held for someone who has put the app away
 const int = (v, a, b, d) => (Number.isInteger(+v) && +v >= a && +v <= b ? +v : d);
 const cleanName = n => clean(n, 14, 'Pilot');
 const tag = async v => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('perigee:' + v)))].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
@@ -81,8 +81,8 @@ export class Room extends DurableObject {
   save() { return this.ctx.storage.put('s', this.s); }
 
   async claim(code, pub, title) {
-    if (this.s) return false;
-    this.s = { code, next: 1, host: 0, sim: 0, phase: 'lobby', track: CIRCUITS[0].id, tname: CIRCUITS[0].name, def: null, cls: 0, fill: 1, equal: 0, mins: 3, pub: !!pub, auto: 0, title: clean(title, 24, '') };
+    if (this.s) return false; const one = await this.env.STORE.getByName('main').first().catch(() => null) || CIRCUITS[0]; if (this.s) return false;
+    this.s = { code, next: 1, host: 0, sim: 0, phase: 'lobby', track: one.id, tname: one.name, def: null, cls: 0, fill: 1, equal: 0, mins: 3, pub: !!pub, auto: 0, title: clean(title, 24, '') };
     await this.save(); await this.ctx.storage.setAlarm(Date.now() + 60000);
     return true;
   }
@@ -171,8 +171,8 @@ export class Room extends DurableObject {
       }
       case 'set': Object.assign(p, this.looks(m, p)); w.serializeAttachment(p); this.lobby(); return;
       case 'room': if (!host || s.phase !== 'lobby') return; if (typeof m.track === 'string' && m.track !== s.track) {
-          const c = CIRCUITS.find(o => o.id === m.track) || ARENAS.find(o => o.id === m.track), d = c ? null : await this.env.STORE.getByName('main').track(m.track.slice(0, 24)).catch(() => null); if (!this.s || s.phase !== 'lobby') return;
-          if (c || d) { s.track = m.track; s.tname = (c || d).name; s.def = d; this.track(); }
+          const c = CIRCUITS.find(o => o.id === m.track) || ARENAS.find(o => o.id === m.track), d = c ? null : await this.env.STORE.getByName('main').track(m.track.slice(0, 24)).catch(() => null), q = c ? await this.env.STORE.getByName('main').rule(m.track).catch(() => null) : null; if (!this.s || s.phase !== 'lobby') return;
+          if (d || (c && !(q && q.hide))) { s.track = m.track; s.tname = (q && q.name) || (c || d).name; s.def = d; this.track(); }
         } s.cls = int(m.cls, 0, 2, s.cls); s.fill = m.fill ? 1 : 0; if (m.mins !== undefined) s.mins = [2, 3, 5].includes(+m.mins) ? +m.mins : 3; if (m.equal !== undefined) s.equal = m.equal ? 1 : 0; if (typeof m.title === 'string') s.title = clean(m.title, 24, ''); await this.save(); this.lobby(); return;
       case 'go': if (host && s.phase === 'lobby') await this.go(); return;
       case 'done': p.racing = false; w.serializeAttachment(p); await this.settle(); return;      // crossed the line, still watching
@@ -187,7 +187,7 @@ export class Room extends DurableObject {
     const bots = s.fill ? [...Array(MAX - humans.length)].map((_, i) => ({ pid: 0, team: i % 4, name: '' })) : [];
     for (const o of ps) { o.p.racing = o.p.open = true; o.w.serializeAttachment(o.p); }
     s.phase = 'race'; s.sim = s.host; s.auto = 0; await this.save();
-    this.lobby(); const go = JSON.stringify({ t: 'start', no: s.no, at: Date.now() + START_IN, track: s.track, tname: s.tname, cls: s.cls, equal: s.equal ? 1 : 0, mins: s.mins || 3, sim: s.sim, roster: [...bots, ...humans] }); for (const o of ps) this.send(o.w, go);
+    this.lobby(); const laps = s.def ? s.def.laps : await this.env.STORE.getByName('main').laps(s.track).catch(() => 0), go = JSON.stringify({ t: 'start', no: s.no, at: Date.now() + START_IN, laps: laps || undefined, track: s.track, tname: s.tname, cls: s.cls, equal: s.equal ? 1 : 0, mins: s.mins || 3, sim: s.sim, roster: [...bots, ...humans] }); for (const o of ps) this.send(o.w, go);
   }
 
   // STUN is free and only tells a phone its own address. If TURN_KEY_ID and TURN_KEY_TOKEN are

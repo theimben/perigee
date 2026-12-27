@@ -36,13 +36,15 @@ export const HEADS0 = ['Bare head', 'Goggled cap', 'Open helmet', 'Closed helmet
 // everything with a price, by a short key: 's6' is the seventh vehicle, 'g2' the third gun, 'c1' the first locked track
 const LISTS = { s: CRAFT, f: FINISHES, p: PATS, t: TRAILS, g: GUN_SHOP, d: SIDE_SHOP, l: LOAD_SHOP, h: HEADS, u: SUITS, e: EXTRAS, c: COURSES };
 export const item = key => { const m = /^([a-z])(\d{1,2})$/.exec(String(key || '')); return (m && LISTS[m[1]] && LISTS[m[1]][+m[2]]) || null; };
-export const priceOf = key => { const i = item(key); return i ? i.price || 0 : 0; };
+// a track opened at some other price than the usual one says what was paid: 'c5x900'. j is a track that is usually free, k one built on the website
+const PAID = /^([cjk](?:0|[1-9]\d{0,7}))x([1-9]\d{0,4})$/, root = k => k.split('x')[0]; export const isTrackKey = k => /^[cjk]\d/.test(k);
+export const priceOf = key => { const m = PAID.exec(String(key || '')); if (m) return +m[2]; const i = item(key); return i ? i.price || 0 : 0; };
 // what somebody owns is a list of keys: 's4,g1,h2'. Free things are never in it
-export const readOwn = s => [...new Set(String(s || '').split(','))].filter(k => priceOf(k) > 0 && String(+k.slice(1)) === k.slice(1)).sort();
+export const readOwn = s => [...new Set(String(s || '').split(','))].filter(k => PAID.test(k) || (priceOf(k) > 0 && String(+k.slice(1)) === k.slice(1))).sort().filter((k, i, l) => !i || root(l[i - 1]) !== root(k) || !isTrackKey(k));
 export const ownCode = l => readOwn(l.join(',')).join(',');
 export const ownCost = s => readOwn(s).reduce((a, k) => a + priceOf(k), 0);
 export const spent = (ups, own) => costOf(readUps(ups)) + ownCost(own);
-export const has = (own, key) => !priceOf(key) || (Array.isArray(own) ? own : readOwn(own)).includes(key);
+export const has = (own, key) => isTrackKey(key) ? (Array.isArray(own) ? own : readOwn(own)).some(k => root(k) === root(key)) : !priceOf(key) || (Array.isArray(own) ? own : readOwn(own)).includes(key);
 
 // ---- a painted vehicle: 2.model.finish.pattern.number.main.second.trim.glow.trail
 const SHIP2 = /^2\.(\d{1,2})\.(\d)\.(\d{1,2})\.(\d{1,2})\.([0-9a-f]{6})\.([0-9a-f]{6})\.([0-9a-f]{6})\.([0-9a-f]{6})\.(\d)$/;

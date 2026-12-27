@@ -1,12 +1,10 @@
 {
-  "code": 52,
-  "name": "10.0",
-  "min": 52,
+  "code": 53,
+  "name": "10.1",
+  "min": 53,
   "notes": [
-    "Four more science fiction tracks, which makes fifty. Zero Hour: a ruined city at night, with gunships overhead and machines on patrol",
-    "Slow Waltz: a ballroom floor laid through a hotel in orbit, with music in three",
-    "Broadside: between two fleets, down a canyon of hulls while everybody shoots",
-    "Amber Sands: an old road through the deep desert. Mind the worms, and the really big ones behind them",
-    "New stars for all four, and a bigger Film buff achievement. Everyone needs this update to race online together"
+    "Tracks can now be managed from the website: what each one costs to open, how many laps it has, and whether it is in the game at all. Changes arrive without an app update",
+    "Tracks that open with stars alone open by themselves",
+    "Everyone needs this update to race online together"
   ]
 }

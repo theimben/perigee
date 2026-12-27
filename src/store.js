@@ -3,7 +3,7 @@ import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { clean, sha } from './text.js';
 import { readShip, readPilot, xpFor } from './shared/kit.js';
 import { readUps, upCode, costOf, CAP } from './shared/upgrades.js';
-import { readOwn, spent, cleanGear, pilotKeys } from './shared/garage.js';
+import { readOwn, spent, cleanGear, pilotKeys, priceOf, isTrackKey, has } from './shared/garage.js';
 import { ARENAS } from './shared/arenas.js';
 import * as F from './shared/feats.js';
 import { cleanTrack, checkTrack, trialRun } from './shared/check.js';
@@ -59,6 +59,8 @@ export class Store extends DurableObject {
       // moments people have kept. ok: 0 waiting to be looked at, 1 fit for the gallery, 2 not. promo: may be used in Perigee's own videos, unless its owner has said no to that altogether
       this.sql.exec('CREATE TABLE IF NOT EXISTS moments(id TEXT PRIMARY KEY, key TEXT, uid INTEGER, at INTEGER, track TEXT, cls INTEGER, k TEXT, n INTEGER, data TEXT, pic BLOB, vis INTEGER DEFAULT 0, promo INTEGER DEFAULT 1, ok INTEGER DEFAULT 0, reports INTEGER DEFAULT 0); CREATE INDEX IF NOT EXISTS m_uid ON moments(uid, at); CREATE INDEX IF NOT EXISTS m_vis ON moments(vis, ok, at)');
       if (!cols.includes('nopromo')) this.sql.exec('ALTER TABLE users ADD COLUMN nopromo INTEGER DEFAULT 0');
+      // what the track manager has changed, a line for each track that isn't as it comes
+      this.sql.exec('CREATE TABLE IF NOT EXISTS tset(id TEXT PRIMARY KEY, o TEXT)'); F.useRules(this.rules());
       if (!(await ctx.storage.getAlarm())) await ctx.storage.setAlarm(Date.now() + DAY);
     });
   }
@@ -103,7 +105,7 @@ export class Store extends DurableObject {
   setPass(id, hash, keep) { this.sql.exec('UPDATE users SET hash=?,tmp=0 WHERE id=?', hash, id); this.outAll(id, keep); }
   stats(u) { return { races: u.races, wins: u.wins, podiums: u.podiums, tds: u.tds, wrecks: u.wrecks, dist: u.dist, secs: u.secs, online: u.online, xp: u.xp, built: this.one('SELECT COUNT(*) n FROM tracks WHERE uid=? AND live IS NOT NULL', u.id).n, records: this.records(u.id) }; }
   records(id) { return this.one('SELECT COUNT(*) n FROM bests b WHERE uid=? AND NOT EXISTS(SELECT 1 FROM bests c JOIN users x ON x.id=c.uid WHERE c.track=b.track AND c.cls=b.cls AND c.ms<b.ms AND x.status=0)', id).n; }
-  trackName(k) { const c = CIRCUITS.find(q => q.id === k) || ARENAS.find(q => q.id === k) || RETIRED[k]; if (c) return c.name; const m = /^t(\d+)-/.exec(k), t = m && this.one('SELECT lname FROM tracks WHERE id=?', +m[1]); return (t && t.lname) || 'Retired track'; }
+  trackName(k) { const c = CIRCUITS.find(q => q.id === k) || ARENAS.find(q => q.id === k) || RETIRED[k]; if (c) return this.nameOf(c); const m = /^t(\d+)-/.exec(k), t = m && this.one('SELECT lname FROM tracks WHERE id=?', +m[1]); return (t && t.lname) || 'Retired track'; }
   // stars, opened tracks and achievements. Somebody from before there were any gets theirs worked out from what they have already done, once
   feats(id) {
     const u = this.one('SELECT feats,races,wins,podiums,tds,online FROM users WHERE id=?', id); if (!u) return { state: F.blank() }; if (u.feats) return { state: F.clean(u.feats) };
@@ -121,7 +123,14 @@ export class Store extends DurableObject {
     const add = u.gift ? 0 : int(o.claim, 0, 200000, 0); if (add) { this.sql.exec('UPDATE users SET pts=pts+?,gift=1 WHERE id=?', add, id); u.pts += add; if (o.feats) { const j = F.join(f.state, JSON.stringify(o.feats).slice(0, 6000)); f.state = j.state; u.pts += j.pay; this.sql.exec('UPDATE users SET feats=?,pts=pts+? WHERE id=?', JSON.stringify(j.state), j.pay, id); } }
     if (o.ups !== undefined) { if (!/^[0-5]{6,7}$/.test(o.ups)) return no('Those upgrades aren’t valid.'); if (spent(o.ups, u.own) > u.pts) return no('Not enough points for that.'); this.sql.exec('UPDATE users SET ups=? WHERE id=?', o.ups, id); u.ups = o.ups; }
     // things from the garage are kept for good: buying only ever adds to the list
-    if (o.own !== undefined) { const l = readOwn(`${u.own || ''},${String(o.own).slice(0, 600)}`).join(','); if (l !== (u.own || '')) { const had = readOwn(u.own), stars = F.starCount(f.state); if (F.LADDER.some(q => l.split(',').includes(q.key) && !had.includes(q.key) && stars < q.need)) return no('You need more stars to open that track.'); if (spent(u.ups, l) > u.pts) return no('Not enough points for that.'); this.sql.exec('UPDATE users SET own=? WHERE id=?', l, id); u.own = l; } }
+    // a track costs whatever it costs today, whatever the phone thought, and what was paid is written down in case that changes
+    if (o.own !== undefined) {
+      const had = readOwn(u.own), stars = F.starCount(f.state), l = [...had]; for (const k of readOwn(String(o.own).slice(0, 1800))) {
+        if (had.includes(k)) continue; if (!isTrackKey(k)) { l.push(k); continue; } const key = k.split('x')[0], q = F.rungs().find(g => g.key === key); if (has(had, key) || !q || !q.price) continue;
+        if (stars < q.need) return no('You need more stars to open that track.'); l.push(priceOf(key) === q.price ? key : `${key}x${q.price}`);
+      }
+      const now = readOwn(l.join(',')).join(','); if (now !== had.join(',')) { if (spent(u.ups, now) > u.pts) return no('Not enough points for that.'); this.sql.exec('UPDATE users SET own=? WHERE id=?', now, id); u.own = now; }
+    }
     if (o.gear !== undefined) { const g = JSON.stringify(cleanGear(o.gear, u.own)); if (g.length < 2000) { this.sql.exec('UPDATE users SET gear=? WHERE id=?', g, id); u.gear = g; } }
     const k = this.tuned(id, f.state); return { pts: u.pts + k.pay, ups: upCode(u.ups), own: readOwn(u.own).join(','), gear: cleanGear(u.gear, u.own), feats: k.state, won: k.won, claimed: add };
   }
@@ -172,7 +181,7 @@ export class Store extends DurableObject {
 
   // ---- results
   trackInfo(key) {
-    const a = ARENAS.find(q => q.id === key); if (a) return { name: a.name, laps: 1, len: 0, arena: 1 }; const c = CIRCUITS.find(q => q.id === key); if (c) return { name: c.name, laps: c.laps, len: this.len[key] || (this.len[key] = Math.round(new Track(c).length)) };
+    const a = ARENAS.find(q => q.id === key); if (a) return { name: a.name, laps: 1, len: 0, arena: 1 }; const c = CIRCUITS.find(q => q.id === key); if (c) return { name: this.nameOf(c), laps: Math.min(c.laps, this.rule(key).laps || 9), len: this.len[key] || (this.len[key] = Math.round(new Track(c).length)) };
     if (RETIRED[key]) return { name: RETIRED[key].name, laps: 3, len: RETIRED[key].len }; // from a phone that hasn’t updated yet
     const m = /^t(\d{1,8})-(\d{1,6})$/.exec(key), t = m && this.one('SELECT live,lname,ver,len FROM tracks WHERE id=?', +m[1]); return t && t.live && t.ver === +m[2] ? { name: t.lname, laps: JSON.parse(t.live).laps, len: t.len } : null;
   }
@@ -208,10 +217,28 @@ export class Store extends DurableObject {
   pilot(l) { const u = this.one(`SELECT ${U} FROM users WHERE lname=? AND status=0`, l); return u ? { username: u.uname, name: u.name, ship: u.ship, pilot: u.pilot, created: u.created, feats: this.feats(u.id).state, stats: this.stats(u), bests: this.bests(u.id), moments: this.mShared(0, 12, u.id).list } : no('No pilot with that name.', 404); }
 
   // ---- tracks
+  // what has been changed about each: { hide, need, price, name, place, laps }. The ones that come with the game can't be deleted, only taken out
+  rules() { return (this.rs = this.rs || Object.fromEntries(this.all('SELECT id,o FROM tset').map(r => { const o = JSON.parse(r.o), c = CIRCUITS.find(q => q.id === r.id); return [r.id, c && o.laps ? { ...o, k: o.laps / c.laps } : o]; }))); }
+  rule(id) { return this.rules()[F.plainId(id)] || {}; }
+  nameOf(c) { return this.rule(c.id).name || c.name; }
+  laps(id) { const c = CIRCUITS.find(q => q.id === id); return c ? this.rule(id).laps || c.laps : 0; }
+  first() { const id = F.ORDER.find(q => !F.GONE.has(q)), c = CIRCUITS.find(q => q.id === id); return c ? { id, name: this.nameOf(c) } : null; }
+  setTrack(me, o) {
+    const id = String(o.id || ''), c = F.HOMES.includes(id) && CIRCUITS.find(q => q.id === id), t = !c && /^t\d{1,8}$/.test(id) && this.one('SELECT id,name,lname FROM tracks WHERE id=?', +id.slice(1)); if (!c && !t) return no('That track doesn’t exist.', 404);
+    const was = this.one('SELECT o FROM tset WHERE id=?', id), r = o.reset ? {} : was ? JSON.parse(was.o) : {}, b = F.baseRung(id), what = c ? this.nameOf(c) : t.lname || t.name, put = (k, v, usual) => { if (v === usual || v === '') delete r[k]; else r[k] = v; }, off = F.HOMES.filter(q => F.GONE.has(q)).length;
+    if (o.reset && was && JSON.parse(was.o).hide) r.hide = 1; if (o.hide !== undefined) { if (!c) return no('Take a built track down instead.'); if (o.hide) r.hide = 1; else delete r.hide; }
+    for (const [k, hi, say] of [['need', F.EVERY, 'stars'], ['price', 50000, 'points']]) if (o[k] !== undefined) { const v = Number(o[k]); if (!Number.isInteger(v) || v < 0 || v > hi) return no(`Use a whole number of ${say} from 0 to ${hi.toLocaleString('en-GB')}.`); put(k, v, b[k]); }
+    if (c) { if (o.laps !== undefined) { const v = Number(o.laps); if (!Number.isInteger(v) || v < 1 || v > 9) return no('A race can have from 1 to 9 laps.'); put('laps', v, c.laps); } for (const [k, n] of [['name', 22], ['place', 80]]) if (o[k] !== undefined) { const v = clean(o[k], n, ''); if (!v) return no(k === 'name' ? 'Give the track a different name.' : 'Use different words to describe it.'); put(k, v, c[k]); } if (r.name && CIRCUITS.some(q => q.id !== id && this.nameOf(q).toLowerCase() === r.name.toLowerCase())) return no('Another track already has that name.'); }
+    const next = { ...this.rules(), [id]: r }; F.useRules(next); const free = F.HOMES.filter(q => !F.GONE.has(q) && !F.rung(q)).length, most = F.MAXSTARS, now = F.rung(id); if (!free || (now && now.need > most)) { F.useRules(this.rules()); return no(free ? `There are only ${most} stars to win, so nobody could ever open that.` : 'At least one track has to be free from the start, or new players would have nothing to race on.'); }
+    if (Object.keys(r).length) this.sql.exec('INSERT OR REPLACE INTO tset VALUES(?,?)', id, JSON.stringify(r)); else this.sql.exec('DELETE FROM tset WHERE id=?', id); this.rs = null; F.useRules(this.rules()); void off;
+    const name = c ? this.nameOf(c) : what; this.log(me, o.hide !== undefined ? `${o.hide ? 'Took' : 'Put'} the track “${name}” ${o.hide ? 'out of' : 'back in'} the game` : o.reset ? `Put the settings of “${name}” back to normal` : `Changed the settings of “${name}”`); return { ok: 1 };
+  }
+  // the ones that came with the game, for the track manager
+  aHome() { const n = Object.fromEntries(this.all('SELECT track,COUNT(*) n,COUNT(DISTINCT uid) p FROM results GROUP BY track').map(q => [q.track, q])); return F.ORDER.map(id => { const c = CIRCUITS.find(q => q.id === id), r = this.rule(id), b = F.baseRung(id), g = F.rung(id) || { need: 0, price: 0 }, q = n[id] || { n: 0, p: 0 }; return { id, name: this.nameOf(c), place: r.place || c.place, laps: r.laps || c.laps, need: g.need, price: g.price, hide: r.hide ? 1 : 0, plays: q.n, people: q.p, usual: { name: c.name, place: c.place, laps: c.laps, need: b.need, price: b.price } }; }); }
   pub(t) { const d = JSON.parse(t.live), by = t.by || 'Perigee'; return { ...d, id: `t${t.id}-${t.ver}`, tid: t.id, name: t.lname, by, len: t.len, custom: 1 }; }
   tracks() { return this.all('SELECT t.id,t.live,t.lname,t.ver,t.len,x.name by FROM tracks t LEFT JOIN users x ON x.id=t.uid WHERE t.live IS NOT NULL ORDER BY t.published DESC LIMIT 60').map(t => this.pub(t)); }
   track(key) { const m = /^t(\d{1,8})-(\d{1,6})$/.exec(key), t = m && this.one('SELECT t.id,t.live,t.lname,t.ver,t.len,x.name by FROM tracks t LEFT JOIN users x ON x.id=t.uid WHERE t.id=? AND t.live IS NOT NULL', +m[1]); return t && t.ver === +m[2] ? this.pub(t) : null; }
-  aTracks(me) { return { tracks: this.all('SELECT t.id,t.name,t.def,t.ver,t.len,t.updated,t.published,t.live IS NOT NULL live,t.live=t.def same,t.uid=? mine,x.uname by,(SELECT COUNT(*) FROM results r WHERE r.track=\'t\'||t.id||\'-\'||t.ver) plays FROM tracks t LEFT JOIN users x ON x.id=t.uid ORDER BY t.updated DESC LIMIT 200', me.id).map(t => { const d = JSON.parse(t.def); return { ...t, def: undefined, theme: d.theme, laps: d.laps, shape: d.points.map(p => [p.x, p.z]) }; }) }; }
+  aTracks(me) { return { ...(me.role > 1 ? { home: this.aHome() } : {}), tracks: this.all('SELECT t.id,t.name,t.def,t.ver,t.len,t.updated,t.published,t.live IS NOT NULL live,t.live=t.def same,t.uid=? mine,x.uname by,(SELECT COUNT(*) FROM results r WHERE r.track=\'t\'||t.id||\'-\'||t.ver) plays FROM tracks t LEFT JOIN users x ON x.id=t.uid ORDER BY t.updated DESC LIMIT 200', me.id).map(t => { const d = JSON.parse(t.def); const g = F.rung('t' + t.id) || { need: 0, price: 0 }; return { ...t, def: undefined, need: g.need, price: g.price, theme: d.theme, laps: d.laps, shape: d.points.map(p => [p.x, p.z]) }; }) }; }
   aTrack(id) { const t = this.one('SELECT id,name,def,ver,rev,uid,live IS NOT NULL live,live=def same FROM tracks WHERE id=?', id); return t ? { ...t, def: JSON.parse(t.def) } : no('That track doesn’t exist.', 404); }
   mayEdit(me, t) { return me.role >= 2 || t.uid === me.id; }
   saveTrack(me, o) {
@@ -231,7 +258,7 @@ export class Store extends DurableObject {
       this.sql.exec('UPDATE tracks SET live=def,lname=name,ver=ver+?,len=?,published=? WHERE id=?', same ? 0 : 1, Math.round(c.length), Date.now(), id); this.log(me, `Published the track “${t.name}”`); return { ok: 1, lap: r.lap };
     }
     if (act === 'retire') { this.sql.exec('UPDATE tracks SET live=NULL WHERE id=?', id); this.log(me, `Took down the track “${t.lname}”`); return { ok: 1 }; }
-    if (act === 'delete') { this.sql.exec("DELETE FROM bests WHERE track LIKE ? ESCAPE '\\'", `t${id}-%`); this.sql.exec('DELETE FROM tracks WHERE id=?', id); this.log(me, `Deleted the track “${t.name}”`); return { ok: 1 }; }
+    if (act === 'delete') { this.sql.exec("DELETE FROM bests WHERE track LIKE ? ESCAPE '\\'", `t${id}-%`); this.sql.exec('DELETE FROM tracks WHERE id=?', id); this.sql.exec('DELETE FROM tset WHERE id=?', 't' + id); this.rs = null; F.useRules(this.rules()); this.log(me, `Deleted the track “${t.name}”`); return { ok: 1 }; }
     return no('Unknown action.');
   }
 

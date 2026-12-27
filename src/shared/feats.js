@@ -18,13 +18,20 @@ export const COURSES = [{ name: 'Free' }, ...LADDER.map(l => ({ name: l.id, pric
 const SEQ_AT = { dipper: 'canyon2', haunt: 'gp2', loud: 'gorge2', sketch: 'alps2', clockwork: 'heights2', corona: 'bowl2' };
 const FILM_AT = { dread: 'waltz', dipper: 'ambersands', haunt: 'slowwater', horizon: 'broadside', stormhead: 'beyond' };
 export const ORDER = ['canyon', 'gp', 'gorge', 'alps', 'heights', 'bowl', 'mesa', 'toybox', 'redwood', 'rift', 'heatray', 'riviera', 'tempest', 'savanna', 'dunes', 'iceland', 'zerohour', 'piste', 'sakura', 'mainframe', 'silverball', 'harbour', 'wilds', 'glen', 'timeslip', ...LADDER.slice(7, 21).flatMap(l => [l.id, ...(SEQ_AT[l.id] ? [SEQ_AT[l.id]] : []), ...(FILM_AT[l.id] ? [FILM_AT[l.id]] : [])])];
-const RUNG = Object.fromEntries(LADDER.map(l => [l.id, l]));
-export const rung = id => RUNG[id] || null;
+// BASE is how the game comes. RUNG is how it stands now, once whoever runs the website has had their say (useRules, below).
+// A track built on the website goes by t and its number, whatever version it is on: t12
+const BASE = Object.fromEntries(LADDER.map(l => [l.id, l])), RUNG = { ...BASE }; export const GONE = new Set(); // GONE: taken out of the game
+export const plainId = id => { const m = /^t(\d{1,8})(?:-\d{1,6})?$/.exec(id || ''); return m ? 't' + m[1] : id; };
+const keyOf = id => (BASE[id] ? BASE[id].key : HOMES.includes(id) ? 'j' + HOMES.indexOf(id) : 'k' + id.slice(1));
+export const rung = id => RUNG[plainId(id)] || null, rungs = () => Object.values(RUNG).filter(l => !GONE.has(l.id)), baseRung = id => BASE[id] || { need: 0, price: 0 };
 const keys = own => (Array.isArray(own) ? own : String(own || '').split(','));
-export const isOpen = (id, own, f) => { const l = RUNG[id]; return !l || keys(own).includes(l.key) || !!(f && f.o && f.o.includes(id)); };
+// open if nobody locked it, or it has been bought, or was open before there were locks. One with no price opens by itself at so many
+// stars. One that used to be free stays open for people who have already raced on it
+export const isOpen = (id, own, f) => { const l = rung(id); return !l || keys(own).some(k => k === l.key || k.startsWith(l.key + 'x')) || !!(f && f.o && f.o.includes(id)) || (!l.price && starCount(f) >= l.need) || !!(!BASE[id] && f && f.t && f.t.includes(id)); };
 // which tracks a phone can bring to a TV, as one short code: a letter for every five of them
-export const openCode = (own, f) => { let s = ''; for (let i = 0; i < HOMES.length; i += 5) { let n = 0; for (let j = 0; j < 5; j++) if (HOMES[i + j] && isOpen(HOMES[i + j], own, f)) n |= 1 << j; s += n.toString(32); } return s; };
-export const readOpen = code => { const s = /^[0-9a-v]{1,12}$/.test(code || '') ? code : ''; return HOMES.filter((id, i) => !RUNG[id] || (parseInt(s[Math.floor(i / 5)] || '0', 32) >> (i % 5)) & 1); };
+export const openCode = (own, f) => { let s = ''; for (let i = 0; i < HOMES.length; i += 5) { let n = 0; for (let j = 0; j < 5; j++) if (HOMES[i + j] && isOpen(HOMES[i + j], own, f)) n |= 1 << j; s += n.toString(32); } const more = Object.keys(RUNG).filter(id => !HOMES.includes(id) && isOpen(id, own, f)).slice(0, 30); return s + more.map(id => '.' + id.slice(1)).join(''); };
+export const allOpen = () => 'v'.repeat(Math.ceil(HOMES.length / 5)) + Object.keys(RUNG).filter(id => !HOMES.includes(id)).slice(0, 30).map(id => '.' + id.slice(1)).join('');
+export const OPENCODE = /^[0-9a-v]{1,14}(\.\d{1,8}){0,30}$/, readOpen = code => { const [s, ...more] = OPENCODE.test(code || '') ? code.split('.') : ['']; return [...HOMES.filter((id, i) => !RUNG[id] || (parseInt(s[Math.floor(i / 5)] || '0', 32) >> (i % 5)) & 1), ...more.map(n => 't' + n)]; };
 
 // ---- three stars a track: finish in the top three, score enough, and do the thing this track is about
 const G = (pts, k, n, what) => ({ pts, k, n, what });
@@ -46,7 +53,7 @@ const got = (r, k) => (r.got && +r.got[k]) || 0, done = r => r.ms > 0, podium = 
 const met = (r, g) => (g.k === 'nowreck' ? done(r) && !r.wrecks : g.k === 'win' ? done(r) && r.pos === 1 && r.n > 1 : g.k === 'podium' ? podium(r) : g.k === 'pts' ? r.pts >= g.n : got(r, g.k) >= g.n);
 export const starsFor = r => { const g = GOALS[r.track]; return !g || !raced(r) ? 0 : (podium(r) ? 1 : 0) | (r.pts >= g.pts ? 2 : 0) | (met(r, g) ? 4 : 0); };
 const bits = m => (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1);
-export const starCount = f => (f && f.s ? HOMES.reduce((a, id) => a + bits(f.s[id] || 0), 0) : 0), starsOn = (f, id) => bits((f && f.s && f.s[id]) || 0), MAXSTARS = HOMES.length * 3;
+export const starCount = f => (f && f.s ? HOMES.reduce((a, id) => a + bits(f.s[id] || 0), 0) : 0), starsOn = (f, id) => bits((f && f.s && f.s[id]) || 0), EVERY = HOMES.length * 3; export let MAXSTARS = EVERY;
 
 // ---- one challenge a day, the same for everyone, on any track at all. It can be one you haven't opened yet
 export const DAY = 864e5, dayOf = at => Math.floor(at / DAY);
@@ -54,7 +61,7 @@ export function daily(day) {
   let h = (day * 2654435761) >>> 0; const rnd = n => { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h % n; }; rnd(9); rnd(9);
   // goes round every track before it comes back to one: each block of days is its own shuffle
   const N = HOMES.length, block = Math.floor(day / N), l = [...HOMES]; let q = (block * 48271 + 11) >>> 0; for (let i = N - 1; i > 0; i--) { q = (q * 16807 + 7) % 2147483647; const j = q % (i + 1); [l[i], l[j]] = [l[j], l[i]]; }
-  const track = l[day % N], g = GOALS[track], more = Math.ceil(g.n * 1.15), pool = [{ k: 'win', n: 1, what: 'Win the race' }, { k: 'pts', n: Math.round(g.pts * 1.1 / 50) * 50, what: '' }, { k: 'Takedown', n: 3, what: 'Take down 3 rivals' }, { k: 'nowreck', n: 1, what: 'Finish without wrecking' }], own = { k: g.k, n: g.n > 4 ? more : g.n, what: g.n > 4 ? g.what.replace(String(g.n), String(more)) : g.what };
+  let track = l[day % N]; for (let i = 1; i < N && GONE.has(track); i++) track = l[(day + i) % N]; const g = GOALS[track], more = Math.ceil(g.n * 1.15), pool = [{ k: 'win', n: 1, what: 'Win the race' }, { k: 'pts', n: Math.round(g.pts * 1.1 / 50) * 50, what: '' }, { k: 'Takedown', n: 3, what: 'Take down 3 rivals' }, { k: 'nowreck', n: 1, what: 'Finish without wrecking' }], own = { k: g.k, n: g.n > 4 ? more : g.n, what: g.n > 4 ? g.what.replace(String(g.n), String(more)) : g.what };
   const goal = rnd(5) < 2 ? pool[rnd(track === 'dread' ? 3 : 4)] : own; if (goal.k === 'pts') goal.what = `Score ${num(goal.n)} points`; return { day, track, goal, reward: 400 };
 }
 export const streakPay = n => Math.min(n, 10) * 50; // on top of the reward, for days in a row
@@ -65,7 +72,7 @@ export const PAY = [150, 500, 1500], MEDALS = ['Bronze', 'Silver', 'Gold'];
 const A = (id, name, what, n, c, more = {}) => ({ id, name, what, n, c, ...more });
 export const FEATS = [
   A('miles', 'Regular', 'Finish # races', [5, 30, 120], 'races'), A('wins', 'Top step', 'Win # races', [1, 10, 50], 'wins'), A('pod', 'In the money', 'Finish in the top three # times', [3, 20, 80], 'pods'), A('map', 'Explorer', 'Race on # tracks', [5, 15, 35], 'places'),
-  A('stars', 'Star collector', 'Earn # stars', [6, 25, 60], 'stars'), A('three', 'Completist', 'Get all three stars on # tracks', [1, 8, 20], 'threes'), A('all', 'Every last one', 'Earn all # stars', [HOMES.length * 3], 'stars', { pay: [6000] }),
+  A('stars', 'Star collector', 'Earn # stars', [6, 25, 60], 'stars'), A('three', 'Completist', 'Get all three stars on # tracks', [1, 8, 20], 'threes'), A('all', 'Every last one', 'Earn all # stars', [EVERY], 'stars', { pay: [6000] }),
   A('td', 'Wrecking crew', 'Take down # rivals', [5, 40, 200], 'Takedown'), A('safe', 'Not a scratch', 'Win # races without wrecking', [1, 10, 40], 'safe'), A('tidy', 'Clean sheet', 'Fly # clean laps', [5, 40, 200], 'Clean lap'), A('photo', 'Photo finish', 'Win by less than half a second # times', [1, 5, 25], 'photo'), A('back', 'Comeback', 'Win from fifth or lower on the last lap # times', [1, 5, 25], 'back'),
   A('apex', 'Flat out', 'Win # races in Apex class', [1, 10, 30], 'apex'), A('haul', 'Big haul', 'Score # points in one race', [1500, 2500, 4000], 'haul'), A('ring', 'Hoop dreams', 'Fly through # rings', [10, 75, 300], 'Ring'), A('roll', 'Dizzy', 'Do # barrel rolls', [10, 100, 500], 'Barrel roll'), A('loops', 'Loop the loop', 'Do # loops', [5, 75, 300], 'Loop'), A('frog', 'Leapfrog', 'Jump over # rivals', [5, 60, 250], 'Leapfrog'), A('multi', 'Very dizzy', 'Land # multi-rolls', [1, 15, 75], 'Multi-roll'), A('air', 'Frequent flyer', 'Make # big jumps', [10, 80, 300], 'Air time'),
   A('near', 'Close shave', 'Have # close ones', [15, 120, 500], 'Close one'), A('sling', 'Slipstreamer', 'Slingshot past # times', [10, 60, 250], 'Slingshot'), A('surf', 'Surf’s up', 'Surf # waves', [10, 60, 250], 'Surf'), A('gate', 'Slalom king', 'Clear # gates', [50, 300, 1200], 'Gate'), A('hole', 'Spaghettified', 'Take # black holes', [3, 25, 100], 'Black hole'), A('jaws', 'Plant food', 'Go through # sets of jaws', [5, 40, 150], 'Through the jaws'), A('flow', 'Go with the flow', 'Ride # currents and belts', [20, 150, 600], 'ride'),
@@ -128,7 +135,19 @@ export function watch(o, e, s, race) {
 export const gotOf = tally => Object.fromEntries(Object.entries((tally && tally.got) || {}).filter(([k]) => COUNTS.has(k) || EXTRA.includes(k)).map(([k, v]) => [k, v[0]]));
 export const cleanGot = o => { const g = {}; if (o && typeof o === 'object') for (const [k, v] of Object.entries(o).slice(0, 60)) if ((COUNTS.has(k) || EXTRA.includes(k)) && !['races', 'wins', 'pods', 'safe', 'apex', 'photo', 'back', 'online', 'netwins', 'tv', 'aces', 'trials', 'days', 'streak', 'haul', 'ride', 'spirit', 'junk', ...KIT].includes(k)) { const n = whole(v, 300); if (n) g[k] = n; } return g; };
 // what to go for next: the cheapest locked track, and what it still needs
-export function nextUp(own, f) { const l = LADDER.filter(q => !isOpen(q.id, own, f)).sort((a, b) => a.need - b.need || a.price - b.price)[0]; return l ? { ...l, stars: starCount(f), short: Math.max(0, l.need - starCount(f)) } : null; }
+export function nextUp(own, f) { const l = rungs().filter(q => HOMES.includes(q.id) && !isOpen(q.id, own, f)).sort((a, b) => a.need - b.need || a.price - b.price)[0]; return l ? { ...l, stars: starCount(f), short: Math.max(0, l.need - starCount(f)) } : null; }
+// ---- settings from the website's track manager, one lot for everybody: { canyon: { hide, need, price, name, place, laps, k }, t12: { need, price } }
+// k: how many laps there are now, for each there was. Fewer laps ask for less. The phone, the site and the server all come through here
+const GOALS0 = { ...GOALS }, TIERS = FEATS.map(a => [...a.n]); export let RULES = {};
+export function useRules(o) {
+  RULES = o && typeof o === 'object' && !Array.isArray(o) ? o : {}; GONE.clear(); for (const k of Object.keys(RUNG)) delete RUNG[k]; Object.assign(RUNG, BASE); Object.assign(GOALS, GOALS0);
+  for (const [id, r] of Object.entries(RULES)) {
+    const home = HOMES.includes(id); if (!r || typeof r !== 'object' || (!home && !/^t\d{1,8}$/.test(id))) continue; if (home && r.hide) GONE.add(id);
+    if (r.need !== undefined || r.price !== undefined) { const b = baseRung(id), need = whole(r.need ?? b.need, 999), price = whole(r.price ?? b.price, 99999); if (need || price) RUNG[id] = { id, need, price, key: keyOf(id) }; else delete RUNG[id]; }
+    if (home && r.k > 0 && r.k < 1) { const g = GOALS0[id], n = g.n > 1 ? Math.max(1, Math.round(g.n * r.k)) : g.n; GOALS[id] = { ...g, pts: Math.max(100, Math.round(g.pts * r.k / 50) * 50), n, what: g.what.replace(String(g.n), String(n)) }; }
+  }
+  const left = l => Math.max(1, l.filter(id => !GONE.has(id)).length); MAXSTARS = left(HOMES) * 3; const most = { all: MAXSTARS, stars: MAXSTARS, map: left(HOMES), three: left(HOMES), two: left(SEQUELS), film: left(FILMS), globe: left(EARTHLY) }; FEATS.forEach((a, i) => { if (most[a.id]) a.n.splice(0, a.n.length, ...TIERS[i].map(v => Math.min(v, most[a.id]))); });
+}
 // what to call it when somebody comes to grief on a track with its own hazards
 const HOWT = { 'ruin*': { pour: 'Shot by a gunship', cross: 'Run over by a crawler' }, 'station*': { swing: 'Docked, badly', gate: 'Shut in the airlock' }, 'fleet*': { pour: 'Hit by a broadside' }, 'spice*': { worm: 'Swallowed', cross: 'Run over by a harvester' }, ruin: { pour: 'Into gunship fire', cross: 'Under a crawler' }, station: { swing: 'Into a docking arm', gate: 'Into the airlock' }, fleet: { pour: 'Into a broadside' }, spice: { worm: 'Into a worm', cross: 'Under a harvester' }, 'mars*': { pour: 'Caught in the heat-ray', stomp: 'Stepped on' }, 'chip*': { cross: 'Hit by a data packet', gate: 'Stopped by the firewall', hole: 'The road was deleted' }, 'beyond*': { swing: 'Hit a black crystal' }, mars: { pour: 'Into the heat-ray', stomp: 'Under a war machine' }, chip: { cross: 'Into the data bus', gate: 'Into the firewall', hole: 'Into deleted road' }, beyond: { swing: 'Into a black crystal' }, tide: { cell: 'Into a waterspout', rock: 'Into a container' }, sea: { rock: 'Into a container', cell: 'Into a waterspout' } };
 export const howOn = (theme, how, all) => (HOWT[theme] || {})[how] || all[how] || '';
