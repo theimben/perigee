@@ -1,11 +1,12 @@
 {
-  "code": 50,
-  "name": "9.8",
-  "min": 47,
+  "code": 51,
+  "name": "9.9",
+  "min": 51,
   "notes": [
-    "Make a video now also sends a copy to Perigee, which may be used to promote the game, never with your name. You can say no on that screen, or for good in Settings",
-    "Moments: the game now spots the best bits of your races and arena fights, like takedowns, huge leaps and trips through black holes. Watch them back from new angles after the race or from the main menu",
-    "Keep up to 30 on your account, share a link, or put one in the new gallery on the website",
-    "Turn any moment into a video, wide, tall or square, with sound"
+    "Five new tracks inspired by classic science fiction. Heat-Ray: walking war machines have landed in Surrey, and they are burning the road in front of you",
+    "Mainframe: race across a circuit board, through firewalls and over a road that deletes itself",
+    "Timeslip: one small town, and every lap is a different century",
+    "Slow Water: a planet where the waves are as big as hills. Beyond: a corridor of light to somewhere very strange",
+    "New stars and achievements for all five. Everyone needs this update to race online together"
   ]
 }
