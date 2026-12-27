@@ -116,6 +116,7 @@ export async function api(req, env, url, ctx) {
   if (me.role < 2) return bad('Not found.', 404); const lobby = env.LOBBY.getByName('main');
   if (!post) switch (seg[1]) {
     case 'overview': { const [o, rooms, r] = await Promise.all([store.overview(), lobby.list(), lobby.reports()]); return send({ ...o, mail: canMail(env), rooms: rooms.length, racers: rooms.reduce((a, q) => a + q.n, 0), reports: r.reports.length }); }
+    case 'info': { const key = String(seg[2] || ''), r = await store.trackPage(key, url.searchParams.get('p')); return r.error ? bad(r.error, r.status) : send({ ...r, use: await env.USAGE.getByName('main').track(key, 30).catch(() => null) }); }
     case 'usage': { const days = [7, 30, 90].includes(+url.searchParams.get('days')) ? +url.searchParams.get('days') : 30, u = env.USAGE.getByName('main'); if (url.searchParams.get('lines')) return send({ lines: await u.lines(days) }); const [a, s] = await Promise.all([u.read(days), store.joins(days)]); return send({ days, ...a, ...s }); }
     case 'films': { const r = await env.FILMS.getByName('main').list(url.searchParams.get('p')); return send({ ...r, list: await store.filmLines(r.list) }); }
     case 'film': return filmOut(req, env, String(seg[2]));

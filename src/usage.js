@@ -51,6 +51,11 @@ export class Usage extends DurableObject {
       ages: q("SELECT day,v,w,n FROM u WHERE day>=? AND k='age' AND v IN ('1','7','30')", from).map(r => [r.day - from, +r.v, r.w, r.n]), news: q("SELECT day,w,n FROM u WHERE day>=? AND k='gap' AND v='0'", from - 30).map(r => [r.day - from, r.w, r.n]),
     };
   }
+  // one track: races begun and finished, by who, and each of the last so many days. id is its own name, or t12 for every version of a built one
+  track(id, days) {
+    this.flush(); const from = Math.floor(Date.now() / DAY) - days + 1, w = /^t\d+$/.test(id) ? "v LIKE ?" : 'v=?', v = /^t\d+$/.test(id) ? id + '-%' : id, q = (s, ...a) => this.sql.exec(s, ...a).toArray(), out = { days: Array(days).fill(0), go: [0, 0, 0], end: [0, 0, 0], since: q('SELECT MIN(day) d FROM u')[0].d };
+    for (const r of q(`SELECT k,w,SUM(n) n FROM u WHERE k IN ('trk','trkf') AND ${w} GROUP BY k,w`, v)) out[r.k === 'trk' ? 'go' : 'end'][r.w] = r.n; for (const r of q(`SELECT day,SUM(n) n FROM u WHERE k='trk' AND day>=? AND ${w} GROUP BY day`, from, v)) out.days[r.day - from] = r.n; return out;
+  }
   // the same numbers, a line for each, to open in a spreadsheet
   lines(days) { this.flush(); return this.sql.exec('SELECT day,k,v,w,n FROM u WHERE day>? ORDER BY day,k,v,w LIMIT 60000', Math.floor(Date.now() / DAY) - days).toArray(); }
 }
