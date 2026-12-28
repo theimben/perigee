@@ -994,6 +994,31 @@ export const CIRCUITS = [
       {L:261,y:83,b:14},
       {L:222.7,b:0},
     ] },
+  { id: 'fourfold', theme: 'dim', name: 'Fourfold', place: 'Flatland, and up from there', laps: 3, lift: 8, pit: [-250, -104], rocks: 0, arches: false, sparse: 1.3, dims: [{ seg: 5, at: 10 }, { seg: 9, at: 250 }, { seg: 17, at: 10 }],
+    tip: 'Two dimensions, then three, then four. The same line works in all of them.',
+    notes: [{ seg: 1, at: 10, n: 18, gap: 14, a: 7, turn: 0.4, k: 'dot' }, { seg: 3, at: 5, n: 12, gap: 14, a: 7, turn: 0.45, k: 'dot' }, { seg: 6, at: 10, n: 21, gap: 14, a: 7, turn: 0.4, k: 'dot' }, { seg: 9, at: 30, n: 32, gap: 15, a: 8, turn: 0.4, k: 'dot' }, { seg: 12, at: 10, n: 16, gap: 14, a: 7, turn: 0.45, k: 'dot' }, { seg: 15, at: 20, n: 26, gap: 14, a: 8, turn: 0.4, k: 'dot' }],
+    gates: [{ seg: 2, at: 100, type: 'swing', P: 4.4 }, { seg: 4, at: 110, type: 'swing', n: 2, P: 6 }, { seg: 5, at: 165, type: 'bar', P: 5.4 }, { seg: 8, at: 90, type: 'bar', P: 5 }, { seg: 10, at: 80, type: 'press', P: 5 }, { seg: 13, at: 100, type: 'press', P: 4.6 }],
+    jumps: [{ seg: 8, at: 330, type: 'gap' }], traffic: { n: 15, v: 44, one: 1 },
+    segs: [
+      {L:396.8,b:0,p:0,w:17},
+      {L:279,y:90,b:0},
+      {L:213.4,b:0},
+      {L:194,y:-49,b:0},
+      {L:231.7,b:0},
+      {L:231.3,b:0,p:5},
+      {L:316,y:100,b:13},
+      {L:384,b:0,loop:13,p:4},
+      {L:600.8,b:0,p:-4.975},
+      {L:523,y:123,b:13,p:0},
+      {L:177.8,b:0},
+      {L:376,b:0,cork:360,p:-1.4},
+      {L:250,y:-46,b:-12},
+      {L:212.1,b:0},
+      {L:371,b:0,cork:-360,p:0},
+      {L:304,y:102,b:15},
+      {L:120,y:40,b:0},
+      {L:517.8,b:0,p:0},
+    ] },
   { id: 'broadside', theme: 'fleet', name: 'Broadside', place: 'Between two fleets that have stopped talking', laps: 3, lift: 4, pit: [-250, -104], film: 1, mag: 1, rocks: 0, arches: false, sparse: 1.1,
     tip: 'Down the canyon, round the loop, and keep out of the red rings. Everybody is shooting.',
     gates: [{ seg: 0, at: 300, type: 'pour', n: 3, P: 3.4 }, { seg: 2, at: 110, type: 'door', P: 4.6 }, { seg: 6, at: 90, type: 'pour', n: 3, P: 3.2 }, { seg: 8, at: 90, type: 'laser', n: 2, P: 4.8 }, { seg: 8, at: 220, type: 'pour', n: 3, P: 3.2 }, { seg: 8, at: 350, type: 'door', P: 4.2 }, { seg: 11, at: 90, type: 'pour', n: 3, P: 3 }, { seg: 13, at: 90, type: 'laser', n: 2, P: 4.2 }],
@@ -1236,6 +1261,8 @@ export class Track {
     this.segs = segs;
     const { out, end, len } = integrate(segs);
     this.sample(out, end, len, end); if (def.mk) this.standing();
+    // how many ways there are to go, 2 to 4, on the lap that changes. It comes up to 3, then 4, and folds flat again before the line
+    if (def.dims) { const [a, b, c] = this.dimAt = this.place(def.dims).map(d => d.s); this.dim = s => { s = this.wrap(s); return 2 + ss(a, a + 140, s) + ss(b, b + 220, s) - 2 * ss(c, c + 200, s); }; }
     this.buildSplits(def); this.buildJumps(def); this.buildGates(def); this.buildSlalom(def); this.buildMore(def); this.buildPit(def);
   }
   // distance round the lap of a place on the builder's points, and the other way about

@@ -1,10 +1,10 @@
 {
-  "code": 57,
-  "name": "10.5",
-  "min": 55,
+  "code": 58,
+  "name": "10.6",
+  "min": 58,
   "notes": [
-    "Pit lanes now belong to their worlds: rock shelves in the canyons, a timber trestle in the redwoods, pontoons at sea, a glass station roof in the old town, bone arches in Extinction and many more",
-    "Every pit lane is properly held up, and lies in its own world's light",
-    "Pit stops work exactly as before, and green still means recharge"
+    "New track: Fourfold. The first part of each lap is flat, seen from above, then the world stands up into three dimensions, then goes into the fourth",
+    "Watch for blocks that appear from nowhere: a small spinning cube marks the spot",
+    "New achievement for collecting dots"
   ]
 }
