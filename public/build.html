@@ -54,6 +54,7 @@ h1+.sub{margin-top:min(4.5vh,20px)}
 #pos b{font-size:min(18vh,72px);letter-spacing:-.06em}#pos i{font-style:normal;font-size:22px;margin-left:4px}
 #lap{left:calc(max(24px,env(safe-area-inset-left)) + 122px);top:14px;font-size:17px;font-weight:600}#lap b{font-weight:900}
 #map{left:calc(max(24px,env(safe-area-inset-left)) + 118px);top:36px;width:84px;height:84px;opacity:.95}
+#span{left:calc(max(24px,env(safe-area-inset-left)) + 212px);top:30px;width:92px;height:92px}.trial #span{left:calc(max(20px,env(safe-area-inset-left)) + 94px)}
 #time{right:calc(max(24px,env(safe-area-inset-right)) + 60px);top:12px;text-align:right}
 #time b{display:block;font-size:26px;font-weight:900;font-stretch:112%;line-height:1}#time span{font-size:15px;font-weight:600}
 #pauseB{right:max(16px,env(safe-area-inset-right));top:6px;width:48px;height:48px;pointer-events:auto;display:grid;place-items:center}
@@ -257,7 +258,7 @@ label{display:block;margin-bottom:6px;font-weight:600}.field{width:min(50vw,440p
 <div id="hud" hidden>
   <canvas id="sight" aria-hidden="true"></canvas><div id="tags"></div>
   <div id="pos"><b>8</b><i>/8</i></div><div id="lap">Lap <b>1</b>/3</div>
-  <canvas id="map" width="220" height="220"></canvas>
+  <canvas id="map" width="220" height="220"></canvas><canvas id="span" width="150" height="150" aria-hidden="true" hidden></canvas>
   <div id="time"><b>0:00.00</b><span></span></div><div id="pts"></div>
   <button id="mic" aria-label="Turn microphone on or off"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1A7 7 0 0 0 19 12z"/><path class="x" d="M3 4.5 4.5 3 21 19.5 19.5 21z"/></svg></button>
   <button id="pauseB" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
@@ -303,4 +304,4 @@ window.LOAD=(function(){
 </script>
 <div id="turn"><span>Turn your phone sideways<br><small style="font-size:16px;font-weight:600">or tap here</small></span></div>
 <script>addEventListener('error',function(e){if(!window.__ready)document.querySelector('#veil span').textContent='The track builder could not start in this browser. Try an up-to-date Chrome, Edge, Firefox or Safari. ('+e.message+')'})</script>
-<script>window.__build=1</script><script src="/s/build.js?58-my7mk5uf"></script></body></html>
+<script>window.__build=1</script><script src="/s/build.js?59-my7odh4p"></script></body></html>

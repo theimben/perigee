@@ -1,2 +1,2 @@
 // which file in the project's app folder is the newest. publish.sh writes this
-export const APP = 'Perigee-58.apk';
+export const APP = 'Perigee-59.apk';

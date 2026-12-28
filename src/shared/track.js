@@ -1005,10 +1005,10 @@ export const CIRCUITS = [
       {L:213.4,b:0},
       {L:194,y:-49,b:0},
       {L:231.7,b:0},
-      {L:231.3,b:0,p:5},
+      {L:231.3,b:0,p:10},
       {L:316,y:100,b:13},
-      {L:384,b:0,loop:13,p:4},
-      {L:600.8,b:0,p:-4.975},
+      {L:384,b:0,loop:13,p:2},
+      {L:600.8,b:0,p:-8},
       {L:523,y:123,b:13,p:0},
       {L:177.8,b:0},
       {L:376,b:0,cork:360,p:-1.4},
@@ -1262,7 +1262,9 @@ export class Track {
     const { out, end, len } = integrate(segs);
     this.sample(out, end, len, end); if (def.mk) this.standing();
     // how many ways there are to go, 2 to 4, on the lap that changes. It comes up to 3, then 4, and folds flat again before the line
-    if (def.dims) { const [a, b, c] = this.dimAt = this.place(def.dims).map(d => d.s); this.dim = s => { s = this.wrap(s); return 2 + ss(a, a + 140, s) + ss(b, b + 220, s) - 2 * ss(c, c + 200, s); }; }
+    if (def.dims) { const [a, b, c] = this.dimAt = this.place(def.dims).map(d => d.s); this.dim = s => { s = this.wrap(s); return 2 + ss(a, a + 140, s) + ss(b, b + 220, s) - 2 * ss(c, c + 200, s); };
+      // the same, but as it is shown and heard: on the way back everything shrinks to one line, 1, before it spreads out to 2 again
+      this.span = s => { s = this.wrap(s); return s < c ? this.dim(s) : 4 - 3 * ss(c, c + 170, s) + ss(c + 235, c + 375, s); }; }
     this.buildSplits(def); this.buildJumps(def); this.buildGates(def); this.buildSlalom(def); this.buildMore(def); this.buildPit(def);
   }
   // distance round the lap of a place on the builder's points, and the other way about

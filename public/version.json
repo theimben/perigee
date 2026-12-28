@@ -1,10 +1,10 @@
 {
-  "code": 58,
-  "name": "10.6",
-  "min": 58,
+  "code": 59,
+  "name": "10.7",
+  "min": 59,
   "notes": [
-    "New track: Fourfold. The first part of each lap is flat, seen from above, then the world stands up into three dimensions, then goes into the fourth",
-    "Watch for blocks that appear from nowhere: a small spinning cube marks the spot",
-    "New achievement for collecting dots"
+    "Fourfold, rebuilt: 2D is now completely flat, then depth opens up into a glass city with real hills, then the whole city twists away into the fourth dimension",
+    "Each lap now folds down to a single line before it spreads out again",
+    "A little figure on screen shows how many dimensions you are in, and the music fills out with them"
   ]
 }
