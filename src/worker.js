@@ -12,6 +12,7 @@ export { Screen } from './screen.js';
 export { Usage } from './usage.js';
 export { Films } from './films.js';
 import { screenJoin } from './screen.js';
+import { APP } from './app.js';
 
 // Perigee online. One Room object per six-digit code. Each phone simulates its own
 // ship; the room keeps the player list, the shared clock and who runs the computer
@@ -32,6 +33,17 @@ async function film(req, env) {
   h.set('Content-Range', `bytes ${from}-${to}/${n}`); h.set('Content-Length', String(to - from + 1)); return new Response(b.slice(from, to + 1), { status: 206, headers: h });
 }
 
+// the Android app. It lives in the project on GitHub, because it is too big to be one of the website's own files. It is passed
+// along as it arrives, in pieces if that is how it was asked for. If that can't be done, go and get it there
+const APK = 'https://raw.githubusercontent.com/theimben/perigee/main/app/' + APP;
+async function app(req) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Not allowed', { status: 405 });
+  const ask = { 'Accept-Encoding': 'identity', 'User-Agent': 'perigee' }; for (const k of ['Range', 'If-Range']) { const v = req.headers.get(k); if (v) ask[k] = v; }
+  let r = null; try { r = await fetch(APK, { method: req.method, headers: ask }); } catch (e) { console.error(e); } if (!r || ![200, 206, 416].includes(r.status)) return Response.redirect(APK, 302);
+  const out = new Headers({ 'Content-Type': 'application/vnd.android.package-archive', 'Content-Disposition': 'attachment; filename="Perigee.apk"', 'Cache-Control': 'no-cache', 'Accept-Ranges': 'bytes', 'X-Content-Type-Options': 'nosniff' }); for (const k of ['Content-Length', 'Content-Range', 'ETag']) { const v = r.headers.get(k); if (v) out.set(k, v); }
+  return new Response(r.body, { status: r.status, headers: out });
+}
+
 // a moment somebody has shared: a small page with its picture, which chat apps can show too, and a way into the game to watch it
 const h = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), SAFE = { 'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'", 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin' };
 async function shown(env, url, id) {
@@ -45,6 +57,7 @@ export default {
     if (url.pathname === '/races') return Response.json(await env.LOBBY.getByName('main').list(), { headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' } });
     if (url.pathname.startsWith('/api/')) { try { return await api(req, env, url, ctx); } catch (e) { console.error(e); return Response.json({ error: 'Something went wrong. Try again.' }, { status: 500, headers: { 'Access-Control-Allow-Origin': '*' } }); } }
     if (url.pathname.startsWith('/v/')) return film(req, env);
+    if (url.pathname === '/Perigee.apk') return app(req);
     const mo = /^\/(m|mp)\/([A-Za-z0-9]{16})(?:-([A-Za-z0-9]{12}))?$/.exec(url.pathname); if (mo && mo[1] === 'm') return shown(env, url, mo[2]);
     if (mo && mo[3]) { const p = await env.STORE.getByName('main').mPic(mo[2], mo[3]), b = p && new Uint8Array(p); return b ? new Response(b, { headers: { 'Content-Type': b[0] === 82 ? 'image/webp' : 'image/jpeg', 'Cache-Control': 'private, max-age=3600', 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin', ...SAFE } }) : new Response('Not found', { status: 404 }); }
     if (url.pathname.startsWith('/tvws/')) return screenJoin(req, env, url);
