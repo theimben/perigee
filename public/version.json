@@ -1,11 +1,10 @@
 {
-  "code": 56,
-  "name": "10.4",
+  "code": 57,
+  "name": "10.5",
   "min": 55,
   "notes": [
-    "Combos: a roll and a loop in the same jump pay double, and two of each pay three times as much, with a longer boost",
-    "A new achievement for combos",
-    "Moments can be made longer or shorter. Open one and choose Length. Clips recorded from now on keep a few spare seconds at each end",
-    "The camera stays higher and moves with the waves on Slow Water, Tempest and Wormsign"
+    "Pit lanes now belong to their worlds: rock shelves in the canyons, a timber trestle in the redwoods, pontoons at sea, a glass station roof in the old town, bone arches in Extinction and many more",
+    "Every pit lane is properly held up, and lies in its own world's light",
+    "Pit stops work exactly as before, and green still means recharge"
   ]
 }
