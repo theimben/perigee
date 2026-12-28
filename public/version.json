@@ -1,10 +1,9 @@
 {
-  "code": 60,
-  "name": "10.8",
-  "min": 59,
+  "code": 61,
+  "name": "10.9",
+  "min": 61,
   "notes": [
-    "New cockpit view: sit inside the ship, with a canopy, a yoke in your hands and screens showing your speed, shield, map and who is around you",
-    "Turn it on under Settings, Camera, or with Y on an Xbox controller or C on a keyboard",
-    "The glass cracks when your shield is nearly gone"
+    "Fourfold: the city now climbs hundreds of metres, then the road tips over the edge and dives into an endless fractal that keeps opening up below you",
+    "The road down is made of glass, so you can see how far there is to fall"
   ]
 }
