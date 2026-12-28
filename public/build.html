@@ -242,6 +242,9 @@ label{display:block;margin-bottom:6px;font-weight:600}.field{width:min(50vw,440p
 @media(max-width:640px){.wbar .opt{grid-template-columns:auto 150px}.wbar .row{font-size:16px}.mos .gtop{gap:8px;flex-wrap:wrap}.mos .gtop h2{width:100%}.fmd,.scr .split:has(.kn),.scr .split:has(#fn){grid-template-columns:minmax(0,1fr);grid-auto-rows:min-content}}
 @media(min-width:1100px) and (min-height:640px){.mgrid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}.mt b{font-size:23px}.mt small{font-size:15px}.wbar .row{min-height:56px;font-size:21px}.kn{font-size:18px}.wtt b{font-size:52px}.wtt span{font-size:19px}}
 
+/* in the cockpit the dash has these on its screens */
+.cabin #dash,.cabin:not(.duel) #map{visibility:hidden}.cabin #span{left:calc(max(24px,env(safe-area-inset-left)) + 118px)}
+
 /* a track's pictures and map: used by the app, the phone controller, the TV and the website */
 .reel{position:relative;overflow:hidden;background:#1b1916}.reel>i{position:absolute;top:0;left:0;right:0;bottom:0;background:center/cover no-repeat}.reel>i+i{opacity:0;animation:reel 15s 0s infinite}.reel>i+i+i{animation-delay:5s}
 @keyframes reel{0%,29%{opacity:0}35%,62%{opacity:1}68%,100%{opacity:0}}
@@ -304,4 +307,4 @@ window.LOAD=(function(){
 </script>
 <div id="turn"><span>Turn your phone sideways<br><small style="font-size:16px;font-weight:600">or tap here</small></span></div>
 <script>addEventListener('error',function(e){if(!window.__ready)document.querySelector('#veil span').textContent='The track builder could not start in this browser. Try an up-to-date Chrome, Edge, Firefox or Safari. ('+e.message+')'})</script>
-<script>window.__build=1</script><script src="/s/build.js?59-my7odh4p"></script></body></html>
+<script>window.__build=1</script><script src="/s/build.js?60-my7sskp7"></script></body></html>

@@ -1,10 +1,10 @@
 {
-  "code": 59,
-  "name": "10.7",
+  "code": 60,
+  "name": "10.8",
   "min": 59,
   "notes": [
-    "Fourfold, rebuilt: 2D is now completely flat, then depth opens up into a glass city with real hills, then the whole city twists away into the fourth dimension",
-    "Each lap now folds down to a single line before it spreads out again",
-    "A little figure on screen shows how many dimensions you are in, and the music fills out with them"
+    "New cockpit view: sit inside the ship, with a canopy, a yoke in your hands and screens showing your speed, shield, map and who is around you",
+    "Turn it on under Settings, Camera, or with Y on an Xbox controller or C on a keyboard",
+    "The glass cracks when your shield is nearly gone"
   ]
 }
