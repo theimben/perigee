@@ -994,30 +994,19 @@ export const CIRCUITS = [
       {L:261,y:83,b:14},
       {L:222.7,b:0},
     ] },
-  { id: 'fourfold', theme: 'dim', name: 'Fourfold', place: 'Flatland, and up from there', laps: 3, lift: 8, pit: [-250, -104], rocks: 0, arches: false, sparse: 1.3, dims: [{ seg: 5, at: 10 }, { seg: 9, at: 225 }, { seg: 16, at: 85 }],
-    tip: 'Two dimensions, then three, then a long way down through the fourth.',
-    notes: [{ seg: 1, at: 10, n: 18, gap: 14, a: 7, turn: 0.4, k: 'dot' }, { seg: 3, at: 5, n: 12, gap: 14, a: 7, turn: 0.45, k: 'dot' }, { seg: 6, at: 10, n: 21, gap: 14, a: 7, turn: 0.4, k: 'dot' }, { seg: 8, at: 560, n: 14, gap: 14, a: 7, turn: 0.4, k: 'dot' }, { seg: 9, at: 30, n: 30, gap: 15, a: 8, turn: 0.4, k: 'dot' }, { seg: 12, at: 10, n: 16, gap: 14, a: 7, turn: 0.45, k: 'dot' }, { seg: 15, at: 10, n: 19, gap: 14, a: 8, turn: 0.4, k: 'dot' }],
-    gates: [{ seg: 2, at: 100, type: 'swing', P: 4.4 }, { seg: 4, at: 110, type: 'swing', n: 2, P: 6 }, { seg: 5, at: 165, type: 'bar', P: 5.4 }, { seg: 8, at: 90, type: 'bar', P: 5 }, { seg: 8, at: 800, type: 'bar', P: 5.2 }, { seg: 10, at: 80, type: 'press', P: 5 }, { seg: 13, at: 100, type: 'press', P: 4.6 }],
-    jumps: [{ seg: 8, at: 330, type: 'gap' }], traffic: { n: 15, v: 44, one: 1 },
+  { id: 'fourfold', theme: 'dim', name: 'Fourfold', place: 'From nothing at all, and up', laps: 2, lift: 10, pit: [-250, -104], rocks: 0, arches: false, sparse: 1.3,
+    // where the lap changes: stood on edge, half way up, all the way up, the city folds, the fourth way, the fifth, and back to nothing
+    dims: [{ seg: 2, at: 20 }, { seg: 6, at: 0 }, { seg: 7, at: 170 }, { seg: 10, at: 0 }, { seg: 11, at: 120 }, { seg: 17, at: 60 }, { seg: 19, at: 60 }],
+    tip: 'On its side, jump: there is up and there is forwards. In five dimensions, every one of those ships is you.',
+    notes: [{ seg: 0, at: 60, n: 14, gap: 14, a: 7, turn: 0.4, k: 'dot' }, { seg: 1, at: 110, n: 9, gap: 14, a: 7, turn: 0.4, k: 'dot' },
+      { seg: 2, at: 190, n: 9, gap: 9, a: 0, y: [1.6, 3, 4.6, 5.8, 6.2, 5.8, 4.6, 3, 1.6], k: 'dot' }, { seg: 3, at: 30, n: 17, gap: 15, a: 0, k: 'dot' }, { seg: 4, at: 86, n: 9, gap: 9, a: 0, y: [5, 7.6, 9.4, 10.6, 11, 10.8, 9.8, 8, 5.6], k: 'dot' }, { seg: 5, at: 150, n: 7, gap: 12, a: 0, k: 'dot' },
+      { seg: 6, at: 90, n: 7, gap: 14, a: 8, turn: 0.5, k: 'dot' }, { seg: 7, at: 130, n: 10, gap: 14, a: 7, turn: 0.45, k: 'dot' }, { seg: 8, at: 60, n: 28, gap: 14, a: 7, turn: 0.4, k: 'dot' }, { seg: 10, at: 520, n: 14, gap: 14, a: 7, turn: 0.4, k: 'dot' }, { seg: 11, at: 20, n: 20, gap: 15, a: 8, turn: 0.4, k: 'dot' }, { seg: 14, at: 10, n: 16, gap: 14, a: 7, turn: 0.45, k: 'dot' }, { seg: 17, at: 90, n: 28, gap: 14, a: 8, turn: 0.35, k: 'dot' }],
+    gates: [{ seg: 1, at: 60, type: 'swing', P: 5 }, { seg: 2, at: 330, type: 'bar', P: 4.6 }, { seg: 5, at: 100, type: 'press', P: 4.2 }, { seg: 6, at: 215, type: 'swing', n: 2, P: 6 }, { seg: 7, at: 100, type: 'bar', P: 5.4 }, { seg: 10, at: 90, type: 'bar', P: 5 }, { seg: 10, at: 760, type: 'bar', P: 5.2 }, { seg: 12, at: 80, type: 'press', P: 5 }, { seg: 15, at: 90, type: 'press', P: 4.6 }],
+    jumps: [{ seg: 4, at: 60, type: 'gap' }, { seg: 10, at: 330, type: 'gap' }], traffic: { n: 15, v: 44, one: 1 },
     segs: [
-      {L:292.4,b:0,p:0,w:17},
-      {L:307,y:96,b:0},
-      {L:238.5,b:0},
-      {L:257,y:-45,b:0},
-      {L:234.3,b:0},
-      {L:242.8,b:0,p:22},
-      {L:338,y:119,b:13},
-      {L:384,b:0,loop:13,p:22},
-      {L:1025.1,b:0,p:28.947},
-      {L:493,y:125,b:13,p:0},
-      {L:147.7,b:0,p:-30},
-      {L:357,b:0,cork:360,p:-52},
-      {L:230,y:-63,b:-12},
-      {L:168.3,b:0},
-      {L:353,b:0,cork:-360,p:-10},
-      {L:296,y:92,b:15,p:0},
-      {L:124,y:36,b:0},
-      {L:455.4,b:0,p:0},
+      { L: 337.2, b: 0, p: 0, w: 17 }, { L: 269, y: 93, b: 0 }, { L: 520.2, b: 0 }, { L: 300, b: 0, loop: 13 }, { L: 280.2, b: 0 }, { L: 252, y: -27, b: 0 }, { L: 253.8, b: 0 }, { L: 263.3, b: 0, p: 22 },
+      { L: 528, y: 150, b: 13 }, { L: 390, b: 0, loop: 13, p: 22 }, { L: 931.2, b: 0, p: 30.409 }, { L: 342, y: 48, b: 13, p: 0 }, { L: 164, b: 0, p: -30 }, { L: 387, b: 0, cork: 360, p: -52 }, { L: 245, y: -53, b: -12 }, { L: 141.4, b: 0 },
+      { L: 343, b: 0, cork: -360, p: -10 }, { L: 336, y: 105, b: 15, p: 0 }, { L: 175, y: 44, b: 0 }, { L: 792.2, b: 0, p: 0 },
     ] },
   { id: 'broadside', theme: 'fleet', name: 'Broadside', place: 'Between two fleets that have stopped talking', laps: 3, lift: 4, pit: [-250, -104], film: 1, mag: 1, rocks: 0, arches: false, sparse: 1.1,
     tip: 'Down the canyon, round the loop, and keep out of the red rings. Everybody is shooting.',
@@ -1063,7 +1052,7 @@ export const CIRCUITS = [
     ] },
 ];
 // the first layouts, before 3.7. Laps set on them are kept, and their names still work in links and settings
-export const RETIRED = { rust: { now: 'canyon', name: 'Rust Canyon (first layout)', len: 4420 }, cinder: { now: 'rift', name: 'Cinder Rift (first layout)', len: 4577 }, glass: { now: 'gorge', name: 'Glass Gorge (first layout)', len: 5244 } };
+export const RETIRED = { rust: { now: 'canyon', name: 'Rust Canyon (first layout)', len: 4420 }, cinder: { now: 'rift', name: 'Cinder Rift (first layout)', len: 4577 }, glass: { now: 'gorge', name: 'Glass Gorge (first layout)', len: 5244 }, fold1: { now: 'fourfold', name: 'Fourfold (before the fifth dimension)', len: 5944 } };
 
 // worlds with a wall of rock beside the road: there the pit lane stays closer in, half over the track
 const TIGHT = new Set(['rust', 'cinder', 'glass', 'deep']);
@@ -1261,10 +1250,18 @@ export class Track {
     this.segs = segs;
     const { out, end, len } = integrate(segs);
     this.sample(out, end, len, end); if (def.mk) this.standing();
-    // how many ways there are to go, 2 to 4, on the lap that changes. It comes up to 3, then 4, and folds flat again before the line
-    if (def.dims) { const [a, b, c] = this.dimAt = this.place(def.dims).map(d => d.s); this.dim = s => { s = this.wrap(s); return 2 + ss(a, a + 140, s) + ss(b, b + 220, s) - 2 * ss(c, c + 200, s); };
-      // the same, but as it is shown and heard: on the way back everything shrinks to one line, 1, before it spreads out to 2 again
-      this.span = s => { s = this.wrap(s); return s < c ? this.dim(s) : 4 - 3 * ss(c, c + 170, s) + ss(c + 235, c + 375, s); }; }
+    // how many ways there are to go on the lap that changes, 2 to 4, with a stop half way up between 2 and 3. It folds flat again before the line
+    if (def.dims) { const S = this.place(def.dims).map(d => d.s), [side, iso, up, fold, four, five, none] = S; this.dimAt = { side, iso, up, fold, four, five, none };
+      this.dim = s => { s = this.wrap(s); return 2 + 0.5 * ss(iso, iso + 130, s) + 0.5 * ss(up, up + 140, s) + ss(four, four + 220, s) - 2 * ss(none, none + 200, s); };
+      // the same as it is shown and heard: five near the end, then everything shrinks to nothing, to a line, and spreads out to two again
+      this.span = s => { s = this.wrap(s); return s < none ? this.dim(s) + ss(five, five + 160, s) : 5 - 5 * ss(none, none + 180, s) + ss(none + 240, none + 330, s) + ss(none + 370, none + 470, s); };
+      // how it is looked at: 0 from above, 1 from the side, 2 from a corner. free: how far that has given way to the camera behind your ship
+      this.look = s => { s = this.wrap(s); return s > none ? 0 : ss(side, side + 170, s) + ss(iso, iso + 150, s); }; this.free = s => { s = this.wrap(s); return ss(up, up + 140, s) - ss(none, none + 200, s); };
+      // how far the camera hangs back, so that all six of you are in the picture
+      this.back = s => { s = this.wrap(s); return ss(five + 20, five + 200, s) * (1 - ss(none - 40, none + 130, s)); };
+      // which part of the lap this is, 0 to 8: nothing, a line, flat, on edge, half way, solid, folded, four, five
+      this.part = s => { s = this.wrap(s); return s < side + 60 ? 2 : s < iso + 50 ? 3 : s < up + 60 ? 4 : s < fold + 160 ? 5 : s < four + 100 ? 6 : s < five + 60 ? 7 : s < none + 130 ? 8 : s < none + 270 ? 0 : s < none + 410 ? 1 : 2; }; }
+    if (def.dims) { let at = 0; for (const g of this.segs) { if (g.loop) { const k = this.length / this.segs.reduce((a, q) => a + q.L, 0), a = at * k, L = g.L * k, p = this.frame(a).p.slice(), e = this.frame(a + L).p, m = this.frame(a + L / 2).p; this.hoop = { a, L, H: m[1] - p[1], p: [(p[0] + e[0]) / 2, p[1], (p[2] + e[2]) / 2] }; break; } at += g.L; } } // the loop you see from the side
     this.buildSplits(def); this.buildJumps(def); this.buildGates(def); this.buildSlalom(def); this.buildMore(def); this.buildPit(def);
   }
   // distance round the lap of a place on the builder's points, and the other way about

@@ -381,6 +381,8 @@ export class Race {
     holding(s, i, dt); if (s.human && s.trick === LOOP) i = { ...i, abL: 0, abR: 0, thrust: 1 };
     s.steer += (i.steer - s.steer) * lag; s.abL += (i.abL - s.abL) * lag; s.abR += (i.abR - s.abR) * lag;
     s.thrust += ((live ? i.thrust : 0) - s.thrust) * (1 - Math.exp(-dt * 6));
+    // while there is nothing but a point or a line to see, nobody is left to find the wall in the dark
+    if (t.span) { const n = t.gap(t.dimAt.none, s.dist); if (n > 110 && n < 400 && Math.abs(s.x) > 5) s.x += (Math.sign(s.x) * 5 - s.x) * (1 - Math.exp(-dt * 2.4)); }
     let k = t.scalar(t.k, s.dist), kn = t.scalar(t.kn, s.dist); const w = t.scalar(t.w, s.dist), kf = k, xf = t.flat(s.dist, s.x);
     if (t.round) { const a = s.x * t.scalar(t.cv, s.dist), ca = Math.cos(a), sa = Math.sin(a), k0 = k; k = k0 * ca + kn * sa; kn = kn * ca - k0 * sa; }
 
