@@ -1,11 +1,11 @@
 {
-  "code": 63,
-  "name": "11.1",
-  "min": 63,
+  "code": 64,
+  "name": "11.2",
+  "min": 64,
   "notes": [
-    "Rolls have their own buttons now, so you can steer while you are in the air. Jump again to flip",
-    "New tricks: knife edge, corkscrew, flat spin and cobra. Mix different ones in a jump and the points multiply. A roll can also bat a missile away",
-    "Holes in the road are broken to match the track: snapped rock, shattered ice, torn hull, splintered planks, and rubble that goes down with you",
-    "A new cockpit: gloved hands on a wheel, stitched dash, carbon, working screens and levers, and sunlight through the frames"
+    "New track: Magnitude. You shrink into the grass, then into a drop of water, then grow over a city and out among the planets, and back again",
+    "On Magnitude, orange pads make you huge so you can drive over people, and blue pads make you tiny and quick",
+    "Rolls have their own buttons, so you can steer in the air. New tricks to match: knife edge, corkscrew, flat spin and cobra",
+    "Holes in the road are broken to match each track, and the cockpit has been rebuilt"
   ]
 }

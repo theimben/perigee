@@ -1008,6 +1008,21 @@ export const CIRCUITS = [
       { L: 528, y: 150, b: 13 }, { L: 390, b: 0, loop: 13, p: 22 }, { L: 931.2, b: 0, p: 30.409 }, { L: 342, y: 48, b: 13, p: 0 }, { L: 164, b: 0, p: -30 }, { L: 387, b: 0, cork: 360, p: -52 }, { L: 245, y: -53, b: -12 }, { L: 141.4, b: 0 },
       { L: 343, b: 0, cork: -360, p: -10 }, { L: 336, y: 105, b: 15, p: 0 }, { L: 175, y: 44, b: 0 }, { L: 792.2, b: 0, p: 0 },
     ] },
+  { id: 'magnitude', theme: 'scale', name: 'Magnitude', place: 'From a drop of water to the planets', laps: 2, lift: 12, pit: [-250, -104], rocks: 0, arches: false, sparse: 1.3,
+    // where you change size, over how many metres, and to what: 0 a speck in a drop of water, 1 in the grass, 2 life size, 3 over a city, 4 among the planets
+    scale: [{ seg: 2, at: 20, L: 90, z: 1 }, { seg: 5, at: 30, L: 90, z: 0 }, { seg: 8, at: 20, L: 380, z: 3 }, { seg: 12, at: 20, L: 120, z: 4 }, { seg: 15, at: 130, L: 250, z: 2 }],
+    pulse: [{ seg: 5, at: 130, L: 440, a: 0.5, P: 4.2 }],
+    sizes: [{ seg: 0, at: 230, x: -9, k: 1 }, { seg: 0, at: 230, x: 9, k: -1 }, { seg: 4, at: 40, x: 11, k: 1 }, { seg: 4, at: 40, x: -11, k: -1 }, { seg: 9, at: 170, x: -6, k: 1 }, { seg: 9, at: 170, x: 6, k: -1 }, { seg: 16, at: 60, x: 8, k: 1 }, { seg: 16, at: 60, x: -8, k: -1 }],
+    tip: 'Orange pads make you huge: drive over people. Blue pads make you tiny and quick: stay out from under them.',
+    notes: [{ seg: 1, at: 40, n: 13, gap: 14, a: 7, turn: 0.4, k: 'zero' }, { seg: 2, at: 120, n: 6, gap: 13, a: 0, k: 'zero' }, { seg: 3, at: 60, n: 12, gap: 14, a: 9, turn: 0.4, k: 'zero' }, { seg: 4, at: 196, n: 7, gap: 10, a: 0, y: [2, 5, 7.6, 9, 8.6, 6.6, 3.6], k: 'zero' }, { seg: 5, at: 150, n: 32, gap: 13, a: 8, turn: 0.3, k: 'zero' }, { seg: 8, at: 60, n: 24, gap: 14, a: 7, turn: 0.5, k: 'zero' },
+      { seg: 10, at: 186, n: 7, gap: 10, a: 0, y: [2, 5, 7.6, 9, 8.6, 6.6, 3.6], k: 'zero' }, { seg: 11, at: 30, n: 14, gap: 14, a: 5, turn: 0.4, k: 'zero' }, { seg: 13, at: 20, n: 25, gap: 14, a: 4, turn: 0.4, k: 'zero' }, { seg: 15, at: 150, n: 18, gap: 15, a: 7, turn: 0.35, k: 'zero' }],
+    gates: [{ seg: 0, at: 360, type: 'swing', P: 4.6 }, { seg: 2, at: 200, type: 'stomp', P: 3.4 }, { seg: 2, at: 300, type: 'stomp', P: 3 }, { seg: 3, at: 150, type: 'cross', P: 5.4, hw: 6, sc: 1 }, { seg: 7, at: 110, type: 'swell', P: 4.4 }, { seg: 7, at: 290, type: 'swell', n: 2, P: 4.8 }, { seg: 10, at: 70, type: 'bar', P: 5 }, { seg: 10, at: 345, type: 'cross', P: 6, hw: 8, sc: 1 }, { seg: 14, at: 60, type: 'swing', P: 4.4 }, { seg: 14, at: 210, type: 'swell', P: 5 }, { seg: 17, at: 60, type: 'swell', P: 4.2, hw: 6 }],
+    jumps: [{ seg: 4, at: 200, type: 'gap' }, { seg: 10, at: 190, type: 'gap' }],
+    segs: [
+      { L: 337.5, b: 0, p: 0, w: 15 }, { L: 258, y: 85, b: 12 }, { L: 395.8, b: 0, w: 20 }, { L: 264, y: 38, b: 13 }, { L: 407.1, b: 0 }, { L: 281, y: -40, b: -13, w: 25, p: -9 },
+      { L: 354, b: 0, cork: 360, p: 3 }, { L: 426, y: 127, b: 12, p: 17 }, { L: 455.1, b: 0, p: 0, w: 11 }, { L: 283, y: 78, b: 14, p: 0 }, { L: 370.1, b: 0 }, { L: 248, y: -82, b: -14 },
+      { L: 228.9, b: 0, p: -1.221, w: 10 }, { L: 420, b: 0, loop: 13 }, { L: 309, y: 103, b: 15, p: 0 }, { L: 384.3, b: 0, p: -14, w: 15 }, { L: 367, y: 51, b: 12, p: 0 }, { L: 276.5, b: 0 },
+    ] },
   { id: 'broadside', theme: 'fleet', name: 'Broadside', place: 'Between two fleets that have stopped talking', laps: 3, lift: 4, pit: [-250, -104], film: 1, mag: 1, rocks: 0, arches: false, sparse: 1.1,
     tip: 'Down the canyon, round the loop, and keep out of the red rings. Everybody is shooting.',
     gates: [{ seg: 0, at: 300, type: 'pour', n: 3, P: 3.4 }, { seg: 2, at: 110, type: 'door', P: 4.6 }, { seg: 6, at: 90, type: 'pour', n: 3, P: 3.2 }, { seg: 8, at: 90, type: 'laser', n: 2, P: 4.8 }, { seg: 8, at: 220, type: 'pour', n: 3, P: 3.2 }, { seg: 8, at: 350, type: 'door', P: 4.2 }, { seg: 11, at: 90, type: 'pour', n: 3, P: 3 }, { seg: 13, at: 90, type: 'laser', n: 2, P: 4.2 }],
@@ -1193,7 +1208,7 @@ export function gateAt(g, t, w, o = {}) {
 // Every one has a middle c, a half width hw, and k, from 0 when it is clear to 1 when it is shut
 // Then the bigger things: a pendulum swinging across, giant feet coming down in turn, a worm that leaps the road, a train
 // crossing it, and bars that jump up from the floor
-export const BLOCK = { press: 1, snap: 1, pour: 1, swing: 1, stomp: 1, worm: 1, cross: 1, bar: 1 };
+export const BLOCK = { press: 1, snap: 1, pour: 1, swing: 1, stomp: 1, worm: 1, cross: 1, bar: 1, swell: 1 };
 export const dice = v => { const h = Math.sin(v * 127.1 + 11.7) * 43758.5453; return h - Math.floor(h); };
 const beat = (f, down, hold, up) => (f < down ? f / down : f < hold ? 1 : f < hold + up ? 1 - (f - hold) / up : 0);
 function slabs(g, t, w, o) {
@@ -1205,6 +1220,8 @@ function slabs(g, t, w, o) {
       else if (T === 'worm') { const d = dice(N + g.id * 5) < 0.5 ? -1 : 1, a = 0.40 + 0.22 * dice(N + 0.5 + g.id); q.d = d; q.f = F; q.hw = 3; q.c = (i ? -d : d) * w * (i ? 1.02 - a : a) * 1.05; { const a = i ? 0.47 : 0.34, z = i ? 0.80 : 0.66; q.k = F < a ? 0 : F < a + 0.03 ? (F - a) / 0.03 : F < z ? 1 : F < z + 0.03 ? 1 - (F - z) / 0.03 : 0; } }
       else { const d = N & 1 ? 1 : -1, u = (F - 0.30) / 0.44, W = w + 34; q.d = d; q.f = F; q.hw = g.hw || 13; q.k = u > 0 && u < 1 ? 1 : 0; q.c = d * (-W + 2 * W * Math.min(1, Math.max(0, u))); }
     } return; }
+  // something that breathes in and out. With two of them, one is always small while the other is big
+  if (T === 'swell') { const m = g.n || 1; l.length = m; for (let i = 0; i < m; i++) { const q = l[i] || (l[i] = {}), f = (t / g.P + g.p + i / m + 100) % 1; q.f = f; q.z = (0.5 - 0.5 * Math.cos(f * 6.28318)) ** 1.25; q.v = Math.sin(f * 6.28318); q.c = m > 1 ? (i ? 1 : -1) * w * 0.5 : (g.x || 0) * w; q.hw = 1.5 + ((g.hw || w * (m > 1 ? 0.44 : 0.62)) - 1.5) * q.z; q.k = 1; } return; }
   if (T === 'bar') l.length = g.n || 6;
   for (let i = 0; i < l.length; i++) {
     const q = l[i] || (l[i] = {}), f = (t / g.P + g.p + (i * (g.step || 0.38)) % 1 + 100) % 1; q.f = f;
@@ -1262,6 +1279,10 @@ export class Track {
       // which part of the lap this is, 0 to 8: nothing, a line, flat, on edge, half way, solid, folded, four, five
       this.part = s => { s = this.wrap(s); return s < side + 60 ? 2 : s < iso + 50 ? 3 : s < up + 60 ? 4 : s < fold + 160 ? 5 : s < four + 100 ? 6 : s < five + 60 ? 7 : s < none + 130 ? 8 : s < none + 270 ? 0 : s < none + 410 ? 1 : 2; }; }
     if (def.dims) { let at = 0; for (const g of this.segs) { if (g.loop) { const k = this.length / this.segs.reduce((a, q) => a + q.L, 0), a = at * k, L = g.L * k, p = this.frame(a).p.slice(), e = this.frame(a + L).p, m = this.frame(a + L / 2).p; this.hoop = { a, L, H: m[1] - p[1], p: [(p[0] + e[0]) / 2, p[1], (p[2] + e[2]) / 2] }; break; } at += g.L; } } // the loop you see from the side
+    // how big you are, as so many steps up or down: 0 is a speck in a drop of water, 1 is in the grass, 2 is life size, 3 is over a city, 4 is among the planets
+    if (def.scale) { const l = this.sizeAt = this.place(def.scale); this.size = s => { s = this.wrap(s); let z = 2; for (const q of l) z += (q.z - z) * ss(q.s, q.s + q.L, s); return z; }; this.nextSize = s => { s = this.wrap(s); let z = 2; for (const q of l) if (s > q.s + q.L * 0.55) z = q.z; return z; }; }
+    // stretches where the road itself breathes. The widths are put right before every step, from the race clock alone
+    if (def.pulse) { this.w0 = Float32Array.from(this.w); this.pulse = this.place(def.pulse); this.beat = t => { for (const q of this.pulse) { const a = Math.floor(q.s / this.ds), n = Math.ceil(q.L / this.ds), k = q.a * (0.5 - 0.5 * Math.cos(t / q.P * 6.28318)); for (let j = 0; j <= n; j++) { const i = (a + j) % this.n, d = j * this.ds; this.w[i] = this.w0[i] * (1 - k * ss(0, 70, d) * ss(0, 70, q.L - d)); } } }; }
     this.buildSplits(def); this.buildJumps(def); this.buildGates(def); this.buildSlalom(def); this.buildMore(def); this.buildPit(def);
   }
   // distance round the lap of a place on the builder's points, and the other way about
@@ -1362,7 +1383,7 @@ export class Track {
     this.pace = this.length / 120;
     this.flows = this.place(def.flows).map((f, i) => ({ L: 170, x: 0, hw: 4.6, v: 26, a: 0, p: i * 1.7, ...f, id: i }));
     this.crumbs = this.place(def.crumbs).map((c, i) => { const w = this.scalar(this.w, c.s), [a, b] = c.c || [0, 3]; return { ...c, id: i, L: c.L || 36, c: [a, b], x0: a ? (a / 3 - 1) * w : -99, x1: b < 6 ? (b / 3 - 1) * w : 99, w, T: c.T || 1 }; });
-    this.vents = this.place(def.vents); this.caps = this.place(def.caps); this.walls = this.place(def.walls); this.bumps = this.place(def.bumps); this.bugs = this.place(def.bugs); this.wisps = this.place(def.wisps);
+    this.vents = this.place(def.vents); this.caps = this.place(def.caps); this.walls = this.place(def.walls); this.bumps = this.place(def.bumps); this.bugs = this.place(def.bugs); this.wisps = this.place(def.wisps); this.sizes = this.place(def.sizes);
     // trails of things to pick up. y is how high, from the road or, over a jump, from the ground either side
     this.notes = []; for (const c of this.place(def.notes)) for (let i = 0; i < c.n; i++) { const s = this.wrap(c.s + i * (c.gap || 14)), w = this.scalar(this.w, s) - 2.6; this.notes.push({ s, x: Math.max(-w, Math.min(w, (c.x || 0) + (c.a || 0) * Math.sin(i * (c.turn || 0.5) + (c.p || 0)))), y: c.y ? c.y[Math.min(c.y.length - 1, i)] : 0, i, line: c }); } this.notes.sort((a, b) => a.s - b.s).forEach((q, i) => { q.id = i; });
   }
