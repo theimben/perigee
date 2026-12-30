@@ -64,7 +64,7 @@ export class Store extends DurableObject {
       // what the track manager has changed, a line for each track that isn't as it comes
       this.sql.exec('CREATE TABLE IF NOT EXISTS tset(id TEXT PRIMARY KEY, o TEXT)'); F.useRules(this.rules());
       // laps set before Fourfold grew are kept, but under the name of the lap they were set on
-      this.sql.exec("UPDATE OR REPLACE bests SET track='fold1' WHERE track='fourfold' AND at<?", Date.UTC(2026, 11, 30, 4, 35));
+      this.sql.exec("UPDATE OR REPLACE bests SET track='fold1' WHERE track='fourfold' AND at<?", Date.UTC(2026, 11, 30, 4, 1));
       if (!(await ctx.storage.getAlarm())) await ctx.storage.setAlarm(Date.now() + DAY);
     });
   }
