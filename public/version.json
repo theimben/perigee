@@ -1,10 +1,11 @@
 {
-  "code": 62,
-  "name": "11.0",
-  "min": 62,
+  "code": 63,
+  "name": "11.1",
+  "min": 63,
   "notes": [
-    "Fourfold has been rebuilt from nothing up: a point, a line, flat, on its side, two and a half, a city that folds up over your head, the long fall, and a fifth dimension with six of you in it",
-    "On its side it plays like an old platform game, loop and all: jump for the dots",
-    "TV split screen: each player now has a lens of their own, so names sit on the right ships with two players"
+    "Rolls have their own buttons now, so you can steer while you are in the air. Jump again to flip",
+    "New tricks: knife edge, corkscrew, flat spin and cobra. Mix different ones in a jump and the points multiply. A roll can also bat a missile away",
+    "Holes in the road are broken to match the track: snapped rock, shattered ice, torn hull, splintered planks, and rubble that goes down with you",
+    "A new cockpit: gloved hands on a wheel, stitched dash, carbon, working screens and levers, and sunlight through the frames"
   ]
 }

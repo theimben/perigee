@@ -39,7 +39,7 @@ public class MainActivity extends Activity implements SensorEventListener, Input
     private InputManager inputs;
 
     private final Object lock = new Object();
-    private float tilt, lx, ly, rx, lt, rt;
+    private float tilt, lx, ly, rx, ry, lt, rt;
     private boolean hasTilt, lowPass, l2, r2;
     private final float[] g = new float[3];
     private int keysHeld, hatHeld, latched, rotation, sensorCount;
@@ -274,6 +274,7 @@ public class MainActivity extends Activity implements SensorEventListener, Input
                 lx = e.getAxisValue(MotionEvent.AXIS_X);
                 ly = e.getAxisValue(MotionEvent.AXIS_Y);
                 rx = e.getAxisValue(MotionEvent.AXIS_Z);
+                ry = e.getAxisValue(MotionEvent.AXIS_RZ);
                 // Xbox pads report triggers as LTRIGGER/RTRIGGER over USB and BRAKE/GAS over Bluetooth.
                 lt = Math.max(e.getAxisValue(MotionEvent.AXIS_LTRIGGER), e.getAxisValue(MotionEvent.AXIS_BRAKE));
                 rt = Math.max(e.getAxisValue(MotionEvent.AXIS_RTRIGGER), e.getAxisValue(MotionEvent.AXIS_GAS));
@@ -323,7 +324,7 @@ public class MainActivity extends Activity implements SensorEventListener, Input
             synchronized (lock) {
                 int hit = latched;
                 latched = 0;
-                return tilt + "|" + (hasTilt ? 1 : 0) + "|" + lx + "|" + ly + "|" + rx + "|" + Math.max(lt, l2 ? 1f : 0f) + "|"
+                return tilt + "|" + (hasTilt ? 1 : 0) + "|" + lx + "|" + ly + "|" + rx + "|" + ry + "|" + Math.max(lt, l2 ? 1f : 0f) + "|"
                         + Math.max(rt, r2 ? 1f : 0f) + "|" + (keysHeld | hatHeld) + "|" + hit + "|" + padName;
             }
         }
