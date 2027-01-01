@@ -1,11 +1,11 @@
 {
-  "code": 64,
-  "name": "11.2",
+  "code": 65,
+  "name": "11.3",
   "min": 64,
   "notes": [
-    "New track: Magnitude. You shrink into the grass, then into a drop of water, then grow over a city and out among the planets, and back again",
-    "On Magnitude, orange pads make you huge so you can drive over people, and blue pads make you tiny and quick",
-    "Rolls have their own buttons, so you can steer in the air. New tricks to match: knife edge, corkscrew, flat spin and cobra",
-    "Holes in the road are broken to match each track, and the cockpit has been rebuilt"
+    "All eight garage ships have been filmed again in studio light for the loading screens",
+    "Rust Canyon has smoother rocks, rounded edges and softer shadows",
+    "Races have better lighting, with new marble, metal, glass and water",
+    "About, in Settings, shows your version and checks for updates"
   ]
 }

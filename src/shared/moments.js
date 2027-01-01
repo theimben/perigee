@@ -1,3 +1,4 @@
+import { SHOW, WIDE } from './rig.js';
 // Moments: the best few seconds of a race, kept as where everything was rather than as a film. A sample of every ship goes into
 // a fixed block of memory fifteen times a second, which costs next to nothing; the pictures are made afterwards by the game itself.
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), HZ = 15, KEEP = 14, MAXLEN = 8, MOST = 6, SPARE = 2.6, FULL = 12.6; // SPARE: seconds kept either side of what is shown, so that a moment can be made longer as well as shorter
@@ -153,12 +154,12 @@ export class Eye {
     const F = this.duel ? T.way(foc) : T.frameX(foc.dist, foc.x), f = new V3(...F.t), u = new V3(...F.u), r = new V3(...F.r), Y = this.duel ? foc.h : foc.y === undefined ? foc.h : foc.y, here = this.duel ? T.at(foc.p, foc.h, new V3()) : foc.off || foc.sky ? T.point(foc.dist, foc.x, foc.h, new V3()) : T.high(foc.dist, foc.x, Y, new V3());
     // a place given along, across and up from the ship. On a track it follows the road round, and stays off the walls and the ground
     const by = (a, x, h, low = 1.2) => { if (this.duel) return here.clone().addScaledVector(f, a).addScaledVector(r, x).addScaledVector(u, Math.max(h, low - foc.h)); const at = foc.dist + a, [lo, hi] = T.bounds(at, foc.x), X = clamp(foc.x + x, lo + 1.1, hi - 1.1); let g = -99; for (const z of [0, 0.35, 0.7]) g = Math.max(g, T.rise(at - a * z)); return T.high(at, X, Math.max(Y + h, g + low, T.rise(at) + low), new V3()); };
-    let p, q, fov = 62; const sd = this.side;
-    if (v === 2) { p = by(13 - Math.min(5, t * 3), sd * (4.5 - t * 1.2), 0.5 + t * 0.5); q = by(-3, 0, 0.4); fov = 54; }
-    else if (v === 3) { p = by(2.5 + t * 1.6, sd * -9.5, 1 + t * 0.4); q = by(0.8, 0, 0.3); fov = 56; }
+    let p, q, fov = WIDE; const sd = this.side;
+    if (v === 2) { p = by(13 - Math.min(5, t * 3), sd * (4.5 - t * 1.2), 0.5 + t * 0.5); q = by(-3, 0, 0.4); fov = SHOW; }
+    else if (v === 3) { p = by(2.5 + t * 1.6, sd * -9.5, 1 + t * 0.4); q = by(0.8, 0, 0.3); fov = SHOW; }
     else if (v === 4) { if (!this.hold) { const lead = clamp(foc.vs * 0.42, 14, 46); this.hold = this.duel ? here.clone().addScaledVector(f, lead).addScaledVector(r, sd * 9).addScaledVector(u, 3 - foc.h * 0.5) : by(lead, sd * 12, Math.min(1.2, 3.2 - Y), 1.6); } p = this.hold.clone(); q = here.clone().addScaledVector(u, 0.4); fov = clamp(2 * Math.atan(9 / Math.max(6, p.distanceTo(q))) * 57.3, 26, 74); }
-    else if (v === 5 || v === 7) { const w = 0.7 + t * 0.95, D = v === 7 ? 17 : 11.5 + t * 1.2; p = by(Math.cos(w) * D, sd * Math.sin(w) * D, 2.2 + t * 0.7); q = here.clone().addScaledVector(u, 0.3); fov = v === 7 ? 60 : 54; }
-    else if (v === 6) { p = by(-9, 0, 17 + t * 2); q = by(9, 0, 0); fov = 62; }
+    else if (v === 5 || v === 7) { const w = 0.7 + t * 0.95, D = v === 7 ? 17 : 11.5 + t * 1.2; p = by(Math.cos(w) * D, sd * Math.sin(w) * D, 2.2 + t * 0.7); q = here.clone().addScaledVector(u, 0.3); fov = v === 7 ? WIDE : SHOW; }
+    else if (v === 6) { p = by(-9, 0, 17 + t * 2); q = by(9, 0, 0); fov = WIDE; }
     else { const z = clamp(foc.vs / 100, 0, 1.4); p = by(-(8.8 + z * 2.2), 0, 3.1, 1.6); q = by(15, 0, 0.6, 0.4); fov = 60 + z * 13; if (!this.soft || fresh) this.soft = { p: p.clone(), y: 0 }; }
     out.at.copy(p); out.to.copy(q); out.up.copy(u); out.fov = fov; return out;
   }
