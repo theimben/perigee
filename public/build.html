@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Track builder, Perigee</title><link rel="icon" href="data:,">
+<html lang="en"><head><meta charset="utf-8"><title>Track builder, Perigee</title><link rel="icon" href="/s/icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>@font-face{font-family:Archivo;font-weight:100 900;font-stretch:62% 125%;src:url(/s/archivo.woff2) format("woff2")}
 :root{--acc:#ff3d12;--ink:#f5f1e8;--blk:#0b0b0d}
@@ -251,6 +251,9 @@ label{display:block;margin-bottom:6px;font-weight:600}.field{width:min(50vw,440p
 /* in the cockpit the dash has these on its screens */
 .cabin #dash,.cabin:not(.duel) #map{visibility:hidden}.cabin #span{left:calc(max(24px,env(safe-area-inset-left)) + 118px)}
 
+/* dragging with a mouse, in a browser */
+.drags,.drags *{cursor:grabbing!important}.drags .tiles,.drags .list,.drags .grps{scroll-behavior:auto}
+
 /* a track's pictures and map: used by the app, the phone controller, the TV and the website */
 .reel{position:relative;overflow:hidden;background:#1b1916}.reel>i{position:absolute;top:0;left:0;right:0;bottom:0;background:center/cover no-repeat}.reel>i+i{opacity:0;animation:reel 15s 0s infinite}.reel>i+i+i{animation-delay:5s}
 @keyframes reel{0%,29%{opacity:0}35%,62%{opacity:1}68%,100%{opacity:0}}
@@ -315,4 +318,4 @@ window.LOAD=(function(){
 </script>
 <div id="turn"><span>Turn your phone sideways<br><small style="font-size:16px;font-weight:600">or tap here</small></span></div>
 <script>addEventListener('error',function(e){if(!window.__ready)document.querySelector('#veil span').textContent='The track builder could not start in this browser. Try an up-to-date Chrome, Edge, Firefox or Safari. ('+e.message+')'})</script>
-<script>window.__build=1</script><script src="/s/build.js?66-mydjv8mz"></script></body></html>
+<script>window.__build=1</script><script src="/s/build.js?67-mydk9hee"></script></body></html>

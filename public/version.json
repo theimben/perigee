@@ -1,11 +1,10 @@
 {
-  "code": 66,
-  "name": "11.4",
+  "code": 67,
+  "name": "11.5",
   "min": 64,
   "notes": [
-    "Sharp new pictures of every track and arena when you choose where to race",
-    "Touch steering is now the default. Tilt is still in Settings",
-    "Split screen starts on more TVs, and Back works on LG remotes",
-    "The 12 tracks set on Earth have gone, and points spent on them are back in your account"
+    "In a browser, menus and the row of tracks drag with a mouse like they do on a phone",
+    "In a browser, Back goes back a screen or pauses the race instead of leaving the game",
+    "The Perigee icon stays in the browser tab while you play"
   ]
 }
