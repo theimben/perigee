@@ -1,11 +1,11 @@
 {
-  "code": 65,
-  "name": "11.3",
+  "code": 66,
+  "name": "11.4",
   "min": 64,
   "notes": [
-    "All eight garage ships have been filmed again in studio light for the loading screens",
-    "Rust Canyon has smoother rocks, rounded edges and softer shadows",
-    "Races have better lighting, with new marble, metal, glass and water",
-    "About, in Settings, shows your version and checks for updates"
+    "Sharp new pictures of every track and arena when you choose where to race",
+    "Touch steering is now the default. Tilt is still in Settings",
+    "Split screen starts on more TVs, and Back works on LG remotes",
+    "The 12 tracks set on Earth have gone, and points spent on them are back in your account"
   ]
 }

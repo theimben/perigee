@@ -235,13 +235,14 @@ export class Store extends DurableObject {
 
   // ---- tracks
   // what has been changed about each: { hide, need, price, name, place, laps }. The ones that come with the game can't be deleted, only taken out
-  rules() { return (this.rs = this.rs || Object.fromEntries(this.all('SELECT id,o FROM tset').map(r => { const o = JSON.parse(r.o), c = CIRCUITS.find(q => q.id === r.id); return [r.id, c && o.laps ? { ...o, k: o.laps / c.laps } : o]; }))); }
+  // The ones we took out for good go out as hidden too, so that a phone which hasn't updated drops them as well
+  rules() { return (this.rs = this.rs || Object.fromEntries([...this.all('SELECT id,o FROM tset').map(r => { const o = JSON.parse(r.o), c = CIRCUITS.find(q => q.id === r.id); return [r.id, c && o.laps ? { ...o, k: o.laps / c.laps } : o]; }), ...F.OLD.map(id => [id, { hide: 1 }])])); }
   rule(id) { return this.rules()[F.plainId(id)] || {}; }
   nameOf(c) { return this.rule(c.id).name || c.name; }
   laps(id) { const c = CIRCUITS.find(q => q.id === id); return c ? this.rule(id).laps || c.laps : 0; }
   first() { const id = F.ORDER.find(q => !F.GONE.has(q)), c = CIRCUITS.find(q => q.id === id); return c ? { id, name: this.nameOf(c) } : null; }
   setTrack(me, o) {
-    const id = String(o.id || ''), c = F.HOMES.includes(id) && CIRCUITS.find(q => q.id === id), t = !c && /^t\d{1,8}$/.test(id) && this.one('SELECT id,name,lname FROM tracks WHERE id=?', +id.slice(1)); if (!c && !t) return no('That track doesn’t exist.', 404);
+    const id = String(o.id || ''); if (F.OLD.includes(id)) return no('That track isn’t in the game any more.', 404); const c = F.HOMES.includes(id) && CIRCUITS.find(q => q.id === id), t = !c && /^t\d{1,8}$/.test(id) && this.one('SELECT id,name,lname FROM tracks WHERE id=?', +id.slice(1)); if (!c && !t) return no('That track doesn’t exist.', 404);
     const was = this.one('SELECT o FROM tset WHERE id=?', id), r = o.reset ? {} : was ? JSON.parse(was.o) : {}, b = F.baseRung(id), what = c ? this.nameOf(c) : t.lname || t.name, put = (k, v, usual) => { if (v === usual || v === '') delete r[k]; else r[k] = v; }, off = F.HOMES.filter(q => F.GONE.has(q)).length;
     if (o.reset && was && JSON.parse(was.o).hide) r.hide = 1; if (o.hide !== undefined) { if (!c) return no('Take a built track down instead.'); if (o.hide) r.hide = 1; else delete r.hide; }
     for (const [k, hi, say] of [['need', F.EVERY, 'stars'], ['price', 50000, 'points']]) if (o[k] !== undefined) { const v = Number(o[k]); if (!Number.isInteger(v) || v < 0 || v > hi) return no(`Use a whole number of ${say} from 0 to ${hi.toLocaleString('en-GB')}.`); put(k, v, b[k]); }
@@ -257,7 +258,7 @@ export class Store extends DurableObject {
   track(key) { const m = /^t(\d{1,8})-(\d{1,6})$/.exec(key), t = m && this.one('SELECT t.id,t.live,t.lname,t.ver,t.len,x.name by FROM tracks t LEFT JOIN users x ON x.id=t.uid WHERE t.id=? AND t.live IS NOT NULL', +m[1]); return t && t.ver === +m[2] ? this.pub(t) : null; }
   // everything known about one track. Races here are signed-in players only; the guests are in the usage totals
   trackPage(id, p, me) {
-    const home = F.HOMES.includes(id), tid = !home && /^t(\d{1,8})$/.exec(id), t = home ? this.aHome().find(q => q.id === id) : tid && this.one('SELECT t.id,t.name,t.def,t.live,t.lname,t.ver,t.len,t.updated,t.published,x.uname who,x.id uid FROM tracks t LEFT JOIN users x ON x.id=t.uid WHERE t.id=?', +tid[1]); if (!t) return no('That track doesn’t exist.', 404);
+    if (F.OLD.includes(id)) return no('That track isn’t in the game any more.', 404); const home = F.HOMES.includes(id), tid = !home && /^t(\d{1,8})$/.exec(id), t = home ? this.aHome().find(q => q.id === id) : tid && this.one('SELECT t.id,t.name,t.def,t.live,t.lname,t.ver,t.len,t.updated,t.published,x.uname who,x.id uid FROM tracks t LEFT JOIN users x ON x.id=t.uid WHERE t.id=?', +tid[1]); if (!t) return no('That track doesn’t exist.', 404);
     const W = home ? 'track=?' : 'track GLOB ?', v = home ? id : id + '-*', one = (s, ...a) => this.one(s, v, ...a), all = (s, ...a) => this.all(s, v, ...a), page = int(p, 0, 1000, 0), key = home ? (F.rung(id) || {}).key : 'k' + tid[1], g = F.rung(id) || { need: 0, price: 0 };
     const ml = this.all(`SELECT ${MC},reports,u.name,u.uname,EXISTS(SELECT 1 FROM seen s WHERE s.uid=${me.id | 0} AND s.id=m.id) seen FROM moments m JOIN users u ON u.id=m.uid WHERE ${W} AND ${SEE} ORDER BY at DESC LIMIT 13 OFFSET ?`, v, page * 12), moments = { more: ml.length > 12 ? 1 : 0, list: ml.slice(0, 12).map(m => this.mLine(m)), n: one(`SELECT COUNT(*) n FROM moments m JOIN users u ON u.id=m.uid WHERE ${W} AND ${SEE}`).n, all: one(`SELECT COUNT(*) n FROM moments WHERE ${W}`).n }; if (page) return { moments };
     const stars = home ? this.one(`SELECT COUNT(*) n,SUM(m&1) a,SUM(m>>1&1) b,SUM(m>>2&1) c,SUM(m=7) f FROM (SELECT json_extract(feats,'$.s.${id}') m FROM users WHERE json_valid(feats)) WHERE m>0`) : null, live = tid && t.live ? JSON.parse(t.live) : null;

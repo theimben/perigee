@@ -51,7 +51,7 @@ export async function api(req, env, url, ctx) {
       const em = mailOf(b.email); if (!em) return bad(b.email === undefined ? 'You now need an email address to join. Update the app, or join on the website.' : 'Enter a working email address.');
       const w = passOk(p, u); if (w) return bad(w); if (b.agree !== true) return bad('Agree to the terms and confirm you’re 13 or over.');
       if (await store.taken(u.toLowerCase())) return bad('That username is taken.', 409); if (!(await slow('new:', 8, 36e5)) || !(await store.limit('new', 400, 864e5))) return bad('Too many new accounts from here. Try again later.', 429);
-      const made = await store.create({ uname: u, email: em, hash: await hasher(u.toLowerCase()).make(p), name: str(b.name, 40), ship: str(b.ship, 100), pilot: str(b.pilot, 100), app }); if (made.id && canMail(env)) sendConfirm(em, u, await store.mailToken(made.id, 'confirm', em)); return give(made);
+      const made = await store.create({ uname: u, email: em, hash: await hasher(u.toLowerCase()).make(p), name: str(b.name, 40), ship: str(b.ship, 100), pilot: str(b.pilot, 100), app }); if (made.id && canMail(env)) sendConfirm(em, u, await store.mailToken(made.id, 'confirm', em)); return give(made.error || !canMail(env) ? made : { ...made, mailed: 1 });
     }
     if (path === 'login') {
       const u = str(b.username, 40).trim().toLowerCase(), p = str(b.password, 200); if (!userOk(u) || !p || p.length > 100) return bad('Wrong username or password.', 403); if (!(await slow('in:', 40, 15 * 60000))) return bad(WAIT, 429);

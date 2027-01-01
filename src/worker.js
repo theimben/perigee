@@ -6,7 +6,7 @@ import { armCode } from './shared/garage.js';
 import { ARENAS } from './shared/arenas.js';
 import { upCode } from './shared/upgrades.js';
 import { titleOf } from './shared/moments.js';
-import { CIRCUITS, RETIRED } from './shared/track.js';
+import { CIRCUITS, RETIRED } from './shared/track.js'; import { OLD } from './shared/feats.js';
 export { Store, Hasher } from './store.js';
 export { Screen } from './screen.js';
 export { Usage } from './usage.js';
@@ -89,7 +89,7 @@ export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.seen = new Map(); this.rate = new Map();
-    ctx.blockConcurrencyWhile(async () => { this.s = (await ctx.storage.get('s')) || null; if (this.s && (!this.s.track || RETIRED[this.s.track])) Object.assign(this.s, { track: CIRCUITS[0].id, tname: CIRCUITS[0].name, def: null }); });
+    ctx.blockConcurrencyWhile(async () => { this.s = (await ctx.storage.get('s')) || null; if (this.s && (!this.s.track || RETIRED[this.s.track] || OLD.includes(this.s.track))) Object.assign(this.s, { track: CIRCUITS[0].id, tname: CIRCUITS[0].name, def: null }); });
   }
   save() { return this.ctx.storage.put('s', this.s); }
 

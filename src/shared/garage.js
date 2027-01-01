@@ -1,7 +1,7 @@
 // What the garage sells, and the short codes that say what somebody has fitted. Shared by the game, the phone controller,
 // the website and the server. Places in these lists are saved in codes, so only ever add to the end.
 import { costOf, readUps } from './upgrades.js';
-import { COURSES } from './feats.js';
+import { COURSES, OLDKEYS } from './feats.js';
 
 // ---- vehicles. The first four are free. c: main, second and trim colours. pat: the paint job they leave the yard in
 export const CRAFT = [
@@ -38,9 +38,9 @@ const LISTS = { s: CRAFT, f: FINISHES, p: PATS, t: TRAILS, g: GUN_SHOP, d: SIDE_
 export const item = key => { const m = /^([a-z])(\d{1,2})$/.exec(String(key || '')); return (m && LISTS[m[1]] && LISTS[m[1]][+m[2]]) || null; };
 // a track opened at some other price than the usual one says what was paid: 'c5x900'. j is a track that is usually free, k one built on the website
 const PAID = /^([cjk](?:0|[1-9]\d{0,7}))x([1-9]\d{0,4})$/, root = k => k.split('x')[0]; export const isTrackKey = k => /^[cjk]\d/.test(k);
-export const priceOf = key => { const m = PAID.exec(String(key || '')); if (m) return +m[2]; const i = item(key); return i ? i.price || 0 : 0; };
+export const priceOf = key => { if (OLDKEYS.has(root(String(key || '')))) return 0; const m = PAID.exec(String(key || '')); if (m) return +m[2]; const i = item(key); return i ? i.price || 0 : 0; };
 // what somebody owns is a list of keys: 's4,g1,h2'. Free things are never in it
-export const readOwn = s => [...new Set(String(s || '').split(','))].filter(k => PAID.test(k) || (priceOf(k) > 0 && String(+k.slice(1)) === k.slice(1))).sort().filter((k, i, l) => !i || root(l[i - 1]) !== root(k) || !isTrackKey(k));
+export const readOwn = s => [...new Set(String(s || '').split(','))].filter(k => (PAID.test(k) && !OLDKEYS.has(root(k))) || (priceOf(k) > 0 && String(+k.slice(1)) === k.slice(1))).sort().filter((k, i, l) => !i || root(l[i - 1]) !== root(k) || !isTrackKey(k));
 export const ownCode = l => readOwn(l.join(',')).join(',');
 export const ownCost = s => readOwn(s).reduce((a, k) => a + priceOf(k), 0);
 export const spent = (ups, own) => costOf(readUps(ups)) + ownCost(own);
