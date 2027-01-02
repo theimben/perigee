@@ -2,7 +2,6 @@ import { DurableObject } from 'cloudflare:workers';
 import { clean } from './text.js';
 import { api } from './api.js';
 import { readAny, readPilot } from './shared/kit.js';
-import { armCode } from './shared/garage.js';
 import { ARENAS } from './shared/arenas.js';
 import { upCode } from './shared/upgrades.js';
 import { titleOf } from './shared/moments.js';
@@ -51,6 +50,12 @@ async function shown(env, url, id) {
   return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${h(t)}, Perigee</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta property="og:title" content="${h(t)}"><meta property="og:description" content="${h(sub)}">${pic ? `<meta property="og:image" content="${h(pic)}"><meta name="twitter:card" content="summary_large_image">` : ''}<link rel="icon" href="/s/icon.png"><link rel="stylesheet" href="/s/site.css"></head><body><header><a class="logo" href="/">Perigee</a><nav aria-label="Main"><a href="/play">Play</a><a href="/moments">Moments</a></nav></header><main class="onem">${pic ? `<a href="/play?m=${id}"><img src="${h(m.url)}" alt="${h(t)}"></a>` : ''}<div><h1>${h(t)}</h1><p>${h(sub)}</p></div><p class="acts">${gone ? '<a class="btn go" href="/moments">See the gallery</a>' : `<a class="btn go" href="/play?m=${id}">Watch it</a><a class="btn alt" href="/">Get the game</a>`}</p></main></body></html>`, { status: gone ? 404 : 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SAFE } });
 }
 
+// a track somebody has been sent: a small page with its picture, and the way in
+async function gift(env, url, code) {
+  const g = await env.STORE.getByName('main').pass(code), gone = !!g.error, pic = gone ? '' : `/shots/${g.theme ? (CIRCUITS.find(c => c.theme === g.theme && !OLD.includes(c.id)) || CIRCUITS[0]).id : g.track}-1`, t = gone ? 'This link has stopped working' : `${g.name} is yours to race`, sub = gone ? 'Ask whoever sent it for a new one.' : 'You have been sent a track. It opens for free, with no stars or points needed.';
+  return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${h(t)}, Perigee</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta property="og:title" content="${h(t)}"><meta property="og:description" content="${h(sub)}">${pic ? `<meta property="og:image" content="${url.origin}${pic}.jpg"><meta name="twitter:card" content="summary_large_image">` : ''}<link rel="icon" href="/s/icon.png"><link rel="stylesheet" href="/s/site.css"></head><body><header><a class="logo" href="/">Perigee</a><nav aria-label="Main"><a href="/play">Play</a><a href="/moments">Moments</a></nav></header><main class="onem">${pic ? `<a href="/play?g=${code}"><img src="${pic}m.webp" alt="${h(g.name)}"></a>` : ''}<div><h1>${h(t)}</h1><p>${h(sub)}</p></div><p class="acts">${gone ? '<a class="btn go" href="/">Go to Perigee</a>' : `<a class="btn go" href="/play?g=${code}">Race it here</a><a class="btn alt" href="perigee://join?g=${code}">Open in the Android app</a>`}</p>${gone ? '' : '<p class="hint">The Android button needs the app, version 11.6 or newer.</p>'}</main></body></html>`, { status: gone ? 404 : 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SAFE } });
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -58,6 +63,7 @@ export default {
     if (url.pathname.startsWith('/api/')) { try { return await api(req, env, url, ctx); } catch (e) { console.error(e); return Response.json({ error: 'Something went wrong. Try again.' }, { status: 500, headers: { 'Access-Control-Allow-Origin': '*' } }); } }
     if (url.pathname.startsWith('/v/')) return film(req, env);
     if (url.pathname === '/Perigee.apk') return app(req);
+    const gi = /^\/g\/([a-z0-9]{12})$/.exec(url.pathname); if (gi) return gift(env, url, gi[1]);
     const mo = /^\/(m|mp)\/([A-Za-z0-9]{16})(?:-([A-Za-z0-9]{12}))?$/.exec(url.pathname); if (mo && mo[1] === 'm') return shown(env, url, mo[2]);
     if (mo && mo[3]) { const p = await env.STORE.getByName('main').mPic(mo[2], mo[3]), b = p && new Uint8Array(p); return b ? new Response(b, { headers: { 'Content-Type': b[0] === 82 ? 'image/webp' : 'image/jpeg', 'Cache-Control': 'private, max-age=3600', 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin', ...SAFE } }) : new Response('Not found', { status: 404 }); }
     if (url.pathname.startsWith('/tvws/')) return screenJoin(req, env, url);
@@ -119,11 +125,11 @@ export class Room extends DurableObject {
   title() { const h = this.people().find(o => o.p.id === this.s.host); return this.s.title || (h ? h.p.name : 'Pilot') + '’s race'; }
   send(w, o) { try { w.send(typeof o === 'string' ? o : JSON.stringify(o)); } catch { /* closing */ } }
   all(o, not) { const s = JSON.stringify(o); for (const { w } of this.people(not)) this.send(w, s); }
-  lobby(not) { const { code, host, sim, phase, track, tname, cls, fill, equal, mins = 3, pub, auto } = this.s, ps = this.people(not); this.announce(ps, true); this.all({ t: 'lobby', code, host, sim, phase, track, tname, cls, fill, equal, mins, pub, auto, title: this.title(), players: ps.map(({ p }) => ({ id: p.id, u: p.u, voice: p.voice, name: p.name, team: p.team, ship: p.ship, pilot: p.pilot, up: p.up, arms: p.arms, racing: p.racing && !p.nap, nap: p.nap ? 1 : 0 })) }, not); }
+  lobby(not) { const { code, host, sim, phase, track, tname, cls, fill, equal, mins = 3, pub, auto } = this.s, ps = this.people(not); this.announce(ps, true); this.all({ t: 'lobby', code, host, sim, phase, track, tname, cls, fill, equal, mins, pub, auto, title: this.title(), players: ps.map(({ p }) => ({ id: p.id, u: p.u, voice: p.voice, name: p.name, team: p.team, ship: p.ship, pilot: p.pilot, up: p.up, racing: p.racing && !p.nap, nap: p.nap ? 1 : 0 })) }, not); }
 
   // an admin closed the room
   async shut() { for (const o of this.people()) { this.send(o.w, { t: 'no', why: 'An admin closed this room.' }); o.w.serializeAttachment(null); try { o.w.close(4003, 'closed'); } catch { /* closed */ } } if (this.s) { this.s.auto = 0; this.announce([], true); } this.s = null; await this.ctx.storage.deleteAll(); }
-  looks(q, p = {}) { return { name: cleanName(q.name), team: int(q.team, 0, 3, p.team || 0), ship: code(q.ship, readAny), pilot: code(q.pilot, readPilot), up: q.up === undefined ? p.up || upCode('') : upCode(q.up), arms: q.arms === undefined ? p.arms || armCode('') : armCode(q.arms) }; }
+  looks(q, p = {}) { return { name: cleanName(q.name), team: int(q.team, 0, 3, p.team || 0), ship: code(q.ship, readAny), pilot: code(q.pilot, readPilot), up: q.up === undefined ? p.up || upCode('') : upCode(q.up) }; }
   track(w) { if (this.s.def) { const o = { t: 'track', def: this.s.def }; if (w) this.send(w, o); else this.all(o); } }
 
   async fetch(req) {
@@ -195,7 +201,7 @@ export class Room extends DurableObject {
 
   async go() {
     const s = this.s, all = this.people(), awake = all.filter(o => !o.p.nap), ps = awake.length ? awake : all; if (!ps.length) return; s.no = (s.no || 0) + 1;
-    const humans = ps.map(o => ({ pid: o.p.id, name: o.p.name, team: o.p.team, ship: o.p.ship, up: o.p.up, arms: o.p.arms || armCode('') }));
+    const humans = ps.map(o => ({ pid: o.p.id, name: o.p.name, team: o.p.team, ship: o.p.ship, up: o.p.up }));
     for (let i = humans.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [humans[i], humans[j]] = [humans[j], humans[i]]; }
     const bots = s.fill ? [...Array(MAX - humans.length)].map((_, i) => ({ pid: 0, team: i % 4, name: '' })) : [];
     for (const o of ps) { o.p.racing = o.p.open = true; o.w.serializeAttachment(o.p); }

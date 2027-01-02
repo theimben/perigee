@@ -1,10 +1,13 @@
 {
-  "code": 67,
-  "name": "11.5",
-  "min": 64,
+  "code": 68,
+  "name": "11.6",
+  "min": 68,
   "notes": [
-    "In a browser, menus and the row of tracks drag with a mouse like they do on a phone",
-    "In a browser, Back goes back a screen or pauses the race instead of leaving the game",
-    "The Perigee icon stays in the browser tab while you play"
+    "Five ships, all free, each with its own special on a button. New metal paint on all of them",
+    "A simpler garage on one screen. Everything you spent on things that have gone is back as points",
+    "Guns are for the arena now. Races are won with flying and your special",
+    "Real dinosaurs on Extinction, and they fight back",
+    "Moments open faster, behind a loading screen",
+    "Open a friend's link to a track and it's yours for free"
   ]
 }

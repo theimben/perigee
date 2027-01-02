@@ -1,5 +1,5 @@
 // Pilots and ships are stored as short codes, shared by the game, the website and the server.
-import { craftTeam, readCraft, FREE, HEADS, SUITS, EXTRAS } from './garage.js';
+import { craftTeam, readCraft, FREE, EXTRA } from './garage.js';
 // a ship from the website's builder, or one from the garage
 export const readAny = code => readShip(code) || readCraft(code);
 export const BODIES = ['Needle', 'Spear', 'Fork', 'Wedge'], PODS = ['None', 'Pontoons', 'Delta wing', 'Canards', 'Haulers'], TAILS = ['None', 'Twin fins', 'Dorsal', 'Wide wing', 'V tail', 'Halo'], PATTERNS = ['Plain', 'Dipped nose', 'Racing stripes', 'Chevrons', 'Split', 'Checker', 'Zebra'];
@@ -15,9 +15,10 @@ export function readShip(code) {
 export const writeShip = o => ['1', o.body, o.pods, o.tail, o.pattern, o.num, o.a, o.b, o.c, o.glow, o.speed, o.accel, o.handling, o.shield].join('.');
 export function shipTeam(code, name) { const o = readShip(code); return !o ? craftTeam(code, name) : o && { id: 'custom', custom: o, code, name: name || 'Your ship', from: 'Built by you', speed: o.speed / 10, accel: o.accel / 10, handling: o.handling / 10, shield: o.shield / 10, c: ['#' + o.a, '#' + o.b, '#' + o.c], glow: '#' + o.glow }; }
 
-// ---- pilots
+// ---- pilots. Helmets, suits and extras after the free ones used to be for sale
+export const plainPilot = code => { const o = readPilot(code); if (!o) return ''; for (const k in FREE) if (o[k] >= FREE[k]) o[k] = 0; return writePilot(o); };
 export const SKIN = ['f7d7bf', 'eec09c', 'd9a077', 'b97b50', '8f5a37', '63402a', '9fd8c4', 'a9a4e0'], HAIRC = ['1b1614', '4a2f20', '8a5a33', 'd9a94e', 'b8492a', 'b9bcc4', 'ff5f9e', '2ec4d6'];
-export const LOOK = [['skin', 'Skin', 8], ['hair', 'Hair', 9], ['hairc', 'Hair colour', 8], ['eyes', 'Eyes', 5], ['mouth', 'Mouth', 5], ['beard', 'Facial hair', 4], ['extra', 'Extra', FREE.extra + EXTRAS.length], ['helmet', 'Headgear', FREE.helmet + HEADS.length], ['suit', 'Suit', FREE.suit + SUITS.length], ['bg', 'Backdrop', 6]];
+export const LOOK = [['skin', 'Skin', 8], ['hair', 'Hair', 9], ['hairc', 'Hair colour', 8], ['eyes', 'Eyes', 5], ['mouth', 'Mouth', 5], ['beard', 'Facial hair', 4], ['extra', 'Extra', FREE.extra + EXTRA.extra], ['helmet', 'Headgear', FREE.helmet + EXTRA.helmet], ['suit', 'Suit', FREE.suit + EXTRA.suit], ['bg', 'Backdrop', 6]];
 export const DEFAULT_PILOT = '1.1.1.1.0.0.0.0.0.0.0.ff4a1c.17181c';
 const PILOT = /^1((?:\.\d{1,2}){10})\.([0-9a-f]{6})\.([0-9a-f]{6})$/;
 export function readPilot(code) { const m = PILOT.exec(String(code || '')); if (!m) return null; const n = m[1].slice(1).split('.').map(Number); if (n.some((v, i) => v >= LOOK[i][2])) return null; const o = { a: m[2], b: m[3] }; LOOK.forEach(([k], i) => { o[k] = n[i]; }); return o; }

@@ -14,7 +14,7 @@ const RULES = {
   mode: [of('race', 'trial', 'duel', 'online', 'tv'), 5], modef: [of('race', 'trial', 'duel', 'online', 'tv'), 5], trk: [track, 5], trkf: [track, 5], cls: [of(...CLASSES.map(c => c.id)), 5], sofa: [of('1', '2', '3', '4'), 5],
   ctl: [of('tilt', 'touch', 'pad', 'keys'), 5], gfx: [of('0', '1', '2'), 5], ver: [v => /^\d{1,2}\.\d{1,2}$/.test(v), 1], kind: [of('Phone', 'Tablet', 'Computer', 'TV'), 1],
   os: [v => /^Android \d{1,2}$/.test(v) || ['iPhone or iPad', 'Windows', 'Mac', 'Linux', 'Chromebook', 'Samsung TV', 'LG TV', 'Other TV', 'Other'].includes(v), 1],
-  from: [v => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(v) && v.length <= 60, 1], page: [of('home', 'account', 'boards', 'pilot', 'admin', 'privacy'), 3], get: [of('app'), 3], did: [of('daily', 'open', 'buy'), 20], step: [of('raced', 'back'), 1],
+  from: [v => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(v) && v.length <= 60, 1], page: [of('home', 'account', 'boards', 'pilot', 'admin', 'privacy', 'moments', 'terms', 'delete'), 3], get: [of('app'), 3], did: [of('daily', 'open', 'buy'), 20], step: [of('raced', 'back'), 1], went: [of('web'), 1],
   see: [of('setup', 'gallery', 'garage', 'awards', 'online', 'room', 'host', 'join', 'tvhelp', 'tvlobby', 'account', 'signup', 'settings', 'results'), 1],
 };
 export class Usage extends DurableObject {
@@ -46,8 +46,8 @@ export class Usage extends DurableObject {
     const g = {}; for (const r of this.on.values()) { const k = [r.w, r.p, r.d, r.t].join('|'); g[k] = (g[k] || 0) + 1; } const first = q('SELECT MIN(day) d FROM u')[0].d;
     return {
       from, to, first, on: Object.entries(g).map(([k, n]) => { const [w, p, d, t] = k.split('|'); return { w: +w, p, d, t, n }; }),
-      sum: q('SELECT k,v,w,SUM(n) n FROM u WHERE day>=? GROUP BY k,v,w', from).map(r => [r.k, r.v, r.w, r.n]), was: q(`SELECT k,w,SUM(n) n FROM u WHERE day>=? AND day<? AND k IN ${SUM} GROUP BY k,w`, from - days, from).map(r => [r.k, r.w, r.n]),
-      daily: q(`SELECT day,k,w,SUM(n) n FROM u WHERE day>=? AND k IN ('visit','sec','mode') GROUP BY day,k,w`, from).map(r => [r.day - from, r.k, r.w, r.n]), devices: q('SELECT day,v,w,n FROM u WHERE day>=? AND k=\'gap\'', from - days).map(r => [r.day - from, +r.v, r.w, r.n]),
+      sum: q('SELECT k,v,w,SUM(n) n FROM u WHERE day>=? GROUP BY k,v,w', from).map(r => [r.k, r.v, r.w, r.n]), was: q(`SELECT k,w,SUM(n) n FROM u WHERE day>=? AND day<? AND k IN ${SUM} GROUP BY k,w`, from - days, from).concat(q("SELECT 'site' k,w,SUM(n) n FROM u WHERE day>=? AND day<? AND k='in' AND v='site' GROUP BY w", from - days, from)).map(r => [r.k, r.w, r.n]),
+      daily: q(`SELECT day,k,w,SUM(n) n FROM u WHERE day>=? AND k IN ('visit','sec','mode') GROUP BY day,k,w`, from).concat(q("SELECT day,'site' k,w,SUM(n) n FROM u WHERE day>=? AND k='in' AND v='site' GROUP BY day,w", from)).map(r => [r.day - from, r.k, r.w, r.n]), devices: q('SELECT day,v,w,n FROM u WHERE day>=? AND k=\'gap\'', from - days).map(r => [r.day - from, +r.v, r.w, r.n]),
       ages: q("SELECT day,v,w,n FROM u WHERE day>=? AND k='age' AND v IN ('1','7','30')", from).map(r => [r.day - from, +r.v, r.w, r.n]), news: q("SELECT day,w,n FROM u WHERE day>=? AND k='gap' AND v='0'", from - 30).map(r => [r.day - from, r.w, r.n]),
     };
   }

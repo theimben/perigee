@@ -72,6 +72,8 @@ export async function api(req, env, url, ctx) {
   }
 
   const me = token ? await store.who(token) : null;
+  // a link that opens one track for nothing. It works signed in or not
+  if (post && path === 'pass') { const c = str(b.code, 12); if (!(await slow('gp:', 40, 6e5))) return bad(WAIT, 429); return /^[a-z0-9]{12}$/.test(c) ? out(await store.usePass(c, me, !!b.again)) : bad('That link isn’t complete. Open it again from the message.'); }
   if (!post && path === 'me') return send({ user: me ? await store.me(me.id) : null, set: await store.rules() }, 200, jar && !me && !bearer ? { 'Set-Cookie': cookie('', 0) } : {});
   if (!post && path === 'boards') { const cls = +url.searchParams.get('cls'); return send(await store.boards([1, 2, 3].includes(cls) ? cls : 0, me ? me.id : 0)); }
   if (!post && path === 'board') { const cls = +url.searchParams.get('cls'); return send(await store.board(str(url.searchParams.get('track'), 24), [1, 2, 3].includes(cls) ? cls : 0, me ? me.id : 0)); }
@@ -131,6 +133,7 @@ export async function api(req, env, url, ctx) {
   }
   else switch (seg[1]) {
     case 'set': return out(await store.setTrack(me, b));
+    case 'pass': { const r = await store.passFor(me, b); return out(r.code ? { ...r, url: `${url.origin}/g/${r.code}` } : r); }
     case 'film': if (!/^[a-f0-9]{32}$/.test(String(b.id))) return bad('That video has gone.'); await store.note(me, 'Deleted a player’s video'); return send(await env.FILMS.getByName('main').drop([b.id]));
     case 'seen': return send(await store.mSeen(me, b.id === '*' ? '*' : str(b.id, 20), !!b.on));
     case 'moment': return out(await store.mJudge(me, b.id, b.act));

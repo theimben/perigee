@@ -88,12 +88,25 @@ export function trialRun(track, cls = 1) {
   while (!m.finish && T < 480) { T += 1 / 60; r.think(m, 1 / 60); m.in.thrust = 1; r.update(1 / 60); top = Math.max(top, m.vs); for (const e of r.events) { if (e.type === 'wall') hits.push(track.wrap(m.dist)); if (e.type === 'wreck') wrecks++; } }
   return { ok: !!m.finish, lap: m.laps.length ? Math.min(...m.laps) : 0, hits, wrecks, top: top * 3.6, cls: CLASSES[cls].name };
 }
-// turn a home track into points, as a starting shape for a new one
-export function toPoints(def, gap = 118) {
-  const t = new Track(def), n = Math.min(80, Math.max(8, Math.round(t.length / gap))), o = []; for (let i = 0; i < n; i++) { const s = i / n * t.length, f = t.frame(s); o.push({ x: f.p[0], z: f.p[2], y: f.p[1], w: t.scalar(t.w, s), tun: t.scalar(t.tun, s) > 0.5 ? 1 : 0 }); }
+// worlds the builder doesn't have yet, and the nearest one it does
+const NEAR = { toy: 'city', pin: 'city', clock: 'forge', dino: 'wild', dune: 'rust', loud: 'city', sun: 'void', haunt: 'cloud', paper: 'hull', fair: 'city', mars: 'city', chip: 'city', time: 'void', tide: 'sea', beyond: 'void', ruin: 'city', station: 'hull', dim: 'void', scale: 'void', fleet: 'hull', spice: 'rust' };
+export const nearWorld = t => (THEME_IDS.includes(t) ? t : NEAR[t] || 'rust');
+// turn a home track into points, as a starting shape for a new one. Loops come out of the line and go back in as pieces
+export function toPoints(def, theme = nearWorld(def.theme), { gap = 118, size = 1, side = 1 } = {}) {
+  const t = new Track(def), L = t.length, line = [], over = [], rolls = []; let f = 0, last = null;
+  // a road that turns over the end of something and comes back underneath is laid on its side, so that it comes back alongside
+  let over90 = false; for (let s = 0; s < L; s += 8) if (Math.abs(t.scalar(t.ty, s)) > 0.9 && t.scalar(t.loop, s) < 0.01) over90 = true; const lay = p => (over90 ? [p[0] - p[1] * 1.35 * side, p[1] * 0.3, p[2]] : p).map(v => v * size);
+  for (let s = 0, was = 0, tw = 0; s < L; s += 4) {
+    const lo = t.scalar(t.loop, s) > 0.02 || t.scalar(t.loop, Math.min(L - 1, s + 6)) > 0.02 || t.scalar(t.loop, Math.max(0, s - 6)) > 0.02, co = t.scalar(t.cork, s) > 0.5;
+    if (lo) { if (!was) over.push({ s0: s, f }); over[over.length - 1].s1 = s; was = 1; continue; } if (co) { if (!tw) rolls.push({ s0: s }); rolls[rolls.length - 1].s1 = s; } tw = co;
+    const p = lay(t.frame(s).p); if (last) f += was ? Math.min(60, Math.hypot(p[0] - last[0], p[2] - last[2])) : over90 || size !== 1 ? Math.hypot(...p.map((v, k) => v - last[k])) : 4; was = 0; line.push({ s, f, p, w: t.scalar(t.w, s), tun: t.scalar(t.tun, s) > 0.5 ? 1 : 0 }); last = p;
+  }
+  const F = f + 4, n = Math.min(80, Math.max(8, Math.round(F / gap))), find = (k, v) => { let a = 0, z = line.length - 1; while (a < z) { const m = (a + z + 1) >> 1; if (line[m][k] <= v) a = m; else z = m - 1; } const A = line[a], B = line[(a + 1) % line.length], e = (a + 1 < line.length ? B[k] : k === 'f' ? F : L) - A[k]; return [A, B, e > 0 ? Math.min(1, (v - A[k]) / e) : 0]; };
+  const want = [...Array(n)].map((_, i) => { const [A, B, q] = find('f', i / n * F); return { p: A.p.map((v, k) => v + (B.p[k] - v) * q), w: A.w, tun: A.tun }; }), o = want.map(q => ({ x: q.p[0], y: q.p[1], z: q.p[2], w: q.w, tun: q.tun }));
   // points sit a little outside the curve so it passes where the original did
-  for (let k = 0; k < 2; k++) { const { raw, SUB } = spline2(o); o.forEach((p, i) => { const c = raw[i * SUB], s = i / n * t.length, f = t.frame(s); p.x += f.p[0] - c.x; p.z += f.p[2] - c.z; p.y += f.p[1] - c.y; }); }
-  const c = cleanTrack({ theme: def.theme, laps: def.laps, points: o }), was = checkTrack(c).errors.length, uAt = s => s / t.length * n, want = [...t.splits.map(q => ({ k: 'cut', u: uAt((q.a + q.b + 65) / 2), tun: q.tun ? 1 : 0, el: 6 })), ...[...t.jumps, ...t.hops].map(j => ({ k: j.hop ? 'hop' : j.drop ? 'drop' : 'gap', u: uAt(j.s), x: j.x || 0 }))];
-  for (const b of want) { const l = c.bits.length; c.bits = cleanTrack({ ...c, bits: [...c.bits, b] }).bits; if (checkTrack(c).errors.length > was) c.bits.length = l; } return c;
+  for (let k = 0; k < 2; k++) { const { raw, SUB } = spline2(o); o.forEach((p, i) => { const c = raw[i * SUB], g = want[i].p; p.x += g[0] - c.x; p.z += g[2] - c.z; p.y += g[1] - c.y; }); }
+  const c = cleanTrack({ theme, laps: def.laps, points: o }), was = checkTrack(c).errors.length, uAt = s => { const [A, B, q] = find('s', s); return (A.f + ((B.f > A.f ? B.f : F) - A.f) * q) / F * n; }, has = PARTS[theme] || [];
+  const list = [...over.map(q => ({ k: 'loop', u: q.f / F * n, r: (q.s1 - q.s0) / 6.28 })), ...rolls.map(q => ({ k: 'roll', u: uAt((q.s0 + q.s1) / 2), L: q.s1 - q.s0, deg: 360 })), ...t.splits.map(q => ({ k: 'cut', u: uAt((q.a + q.b + 65) / 2), tun: q.tun ? 1 : 0, el: 6 })), ...[...t.jumps, ...t.hops].map(j => ({ k: j.hop ? 'hop' : j.drop ? 'drop' : 'gap', u: uAt(j.s), x: j.x || 0 }))].filter(b => has.includes(b.k));
+  for (const b of list) { const l = c.bits.length; c.bits = cleanTrack({ ...c, bits: [...c.bits, b] }).bits; if (!['loop', 'roll'].includes(b.k) && checkTrack(c).errors.length > was) c.bits.length = l; } return c;
 }
 import { spline as spline2 } from './track.js';

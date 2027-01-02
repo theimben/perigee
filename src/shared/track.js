@@ -356,8 +356,8 @@ export const CIRCUITS = [
       {L:359.5,b:0},
     ] },
   { id: 'extinction', theme: 'dino', name: 'Extinction', place: 'A lost valley, on its last day', laps: 3, lift: 2, pit: [-250, -104], rocks: 0.5, arches: false, sparse: 1.2,
-    tip: 'Dive between the giants’ feet for a boost. Watch the sky.',
-    gates: [{ seg: 0, at: 230, type: 'stomp', P: 3.6 }, { seg: 2, at: 110, type: 'stomp', P: 3.4 }, { seg: 2, at: 230, type: 'stomp', P: 3.1 }, { seg: 6, at: 120, type: 'stomp', P: 3.4 }, { seg: 6, at: 250, type: 'stomp', P: 3 }, { seg: 6, at: 380, type: 'stomp', P: 3.3 }, { seg: 10, at: 130, type: 'stomp', P: 3.2 }, { seg: 10, at: 260, type: 'stomp', P: 2.9 }],
+    tip: 'Shadows show where the feet will land. When a head rears back, be somewhere else.',
+    gates: [{ seg: 0, at: 230, type: 'rex', P: 3.5 }, { seg: 2, at: 90, type: 'cross', P: 6.2, hw: 12, beast: 1 }, { seg: 2, at: 250, type: 'rex', P: 3.2 }, { seg: 6, at: 130, type: 'rex', P: 3.3 }, { seg: 6, at: 270, type: 'cross', P: 5.8, hw: 12, beast: 1 }, { seg: 6, at: 410, type: 'rex', P: 3 }, { seg: 10, at: 130, type: 'rex', P: 3.1 }, { seg: 10, at: 270, type: 'cross', P: 5.6, hw: 12, beast: 1 }],
     cells: [{ seg: 5, at: 80, n: 4, gap: 100, r: 2.2, fast: 1.4 }, { seg: 9, at: 70, n: 4, gap: 90, r: 2.2, fast: 1.5 }],
     jumps: [{ seg: 6, at: 560, type: 'gap' }, { seg: 10, at: 420, type: 'gap' }],
     segs: [
@@ -1208,10 +1208,21 @@ export function gateAt(g, t, w, o = {}) {
 // Every one has a middle c, a half width hw, and k, from 0 when it is clear to 1 when it is shut
 // Then the bigger things: a pendulum swinging across, giant feet coming down in turn, a worm that leaps the road, a train
 // crossing it, and bars that jump up from the floor
-export const BLOCK = { press: 1, snap: 1, pour: 1, swing: 1, stomp: 1, worm: 1, cross: 1, bar: 1, swell: 1 };
+// And the tyrant: two feet that never come down in the same place twice (rex), and jaws that come down in front of them (bite)
+export const BLOCK = { press: 1, snap: 1, pour: 1, swing: 1, stomp: 1, worm: 1, cross: 1, bar: 1, swell: 1, rex: 1, bite: 1 }, BITE = 44;
 export const dice = v => { const h = Math.sin(v * 127.1 + 11.7) * 43758.5453; return h - Math.floor(h); };
 const beat = (f, down, hold, up) => (f < down ? f / down : f < hold ? 1 : f < hold + up ? 1 - (f - hold) / up : 0);
+// where the tyrant's hips have wandered to, half a stride at a time, and where each foot comes down because of it
+const roam = (g, u, w) => w * 0.42 * (0.60 * Math.sin(u * 1.37 + g.sd * 5.1) + 0.40 * Math.sin(u * 3.3 + g.sd * 2.3)), print = (g, i, k, w) => (i ? 1 : -1) * (5.9 + 1.9 * dice(k * 3 + i * 7 + g.sd * 11)) + roam(g, k - i * 0.5 + 0.25, w), soft = s => s * s * (3 - 2 * s);
+function tyrant(g, t, w, o) {
+  const l = o.slabs || (o.slabs = []), tt = t / g.P + g.p; o.c = 0; o.hw = w;
+  if (g.type === 'rex') { l.length = 2; for (let i = 0; i < 2; i++) { const q = l[i] || (l[i] = {}), u = tt + i * 0.5, k = Math.floor(u), f = u - k, a = print(g, i, k, w), b = print(g, i, k + 1, w), s = Math.max(0, (f - 0.58) / 0.42); q.f = f; q.hw = 3.1; q.sw = s; q.to = b; q.up = Math.sin(Math.PI * Math.min(1, s * 1.02)) ** 0.75; q.c = a + (b - a) * soft(Math.min(1, s * 1.15)); q.k = s <= 0 ? 1 : s < 0.06 ? 1 - s / 0.06 : s > 0.93 ? (s - 0.93) / 0.07 : 0; } o.x = (l[0].c + l[1].c) / 2; return; }
+  // the jaws: a look, the head goes up and back, and down it comes. When, where, and whether it means it, change every time
+  l.length = 1; const q = l[0] || (l[0] = {}), u = t / (g.P * 1.06) + g.p * 1.7, n = Math.floor(u), f = u - n, h = dice(n * 1.31 + g.sd * 17), a = 0.34 + 0.22 * dice(n * 2.7 + g.sd * 5), T = f * g.P * 1.06, A = a * g.P * 1.06; q.f = f; q.hw = 3.9; q.c = (h * 2 - 1) * w * 0.66; q.bluff = dice(n * 4.1 + g.sd * 3) < 0.22 ? 1 : 0;
+  const d = T - A; q.rear = d < -0.95 ? 0 : d < -0.25 ? soft((d + 0.95) / 0.7) : d < 0 ? 1 - soft((d + 0.25) / 0.25) * 0.75 : Math.max(0, 0.25 - d * 2); const end = 0.62; q.lunge = d < -0.25 ? 0 : d < 0 ? soft((d + 0.25) / 0.25) : d < end ? 1 : Math.max(0, 1 - soft(Math.min(1, (d - end) / 0.75))); if (q.bluff) q.lunge *= 0.45; q.jaw = d < -0.95 ? 0.25 : d < 0.05 ? 0.25 + 0.75 * soft(Math.min(1, (d + 0.95) / 0.5)) : d < 0.13 ? 1 - (d - 0.05) / 0.08 : d < end ? 0 : 0.25 * Math.min(1, d - end); q.warn = q.bluff ? 0 : d < -0.95 ? 0 : d < 0 ? 0.35 + 0.65 * (d + 0.95) / 0.95 : d < end ? 1 : Math.max(0, 1 - (d - end) * 4); q.k = q.bluff ? 0 : d < -0.06 ? 0 : d < 0 ? (d + 0.06) / 0.06 : d < end ? 1 : Math.max(0, 1 - (d - end) / 0.12);
+}
 function slabs(g, t, w, o) {
+  if (g.type === 'rex' || g.type === 'bite') { tyrant(g, t, w, o); return; }
   const n = g.n || 3, press = g.type === 'press', l = o.slabs || (o.slabs = []); l.length = n; o.c = 0; o.hw = w;
   const T = g.type; if (T === 'swing' || T === 'stomp' || T === 'worm' || T === 'cross') {
     const tt = t / g.P + g.p, N = Math.floor(tt), F = tt - N, m = T === 'swing' ? g.n || 1 : T === 'cross' ? 1 : 2; l.length = m; for (let i = 0; i < m; i++) {
@@ -1374,7 +1385,7 @@ export class Track {
   // things that open, shut or sweep across the track, worked out from the race clock alone
   buildGates(def) {
     this.gates = []; if (!this.segs || !def.gates) return; let at = 0; const st = this.segs.map(g => { const s = at; at += g.L; return s; }), k = this.length / at;
-    this.gates = def.gates.map((g, i) => ({ P: 5, p: i * 0.37, ...g, id: i, s: this.wrap((st[g.seg] + g.at) * k) })).sort((a, b) => a.s - b.s);
+    this.gates = def.gates.map((g, i) => ({ P: 5, p: i * 0.37, ...g, id: i, s: this.wrap((st[g.seg] + g.at) * k) })).flatMap(g => g.type === 'rex' ? [{ ...g, sd: g.id + 1 }, { ...g, type: 'bite', sd: g.id + 1, id: def.gates.length + g.id, s: this.wrap(g.s - BITE) }] : [g]).sort((a, b) => a.s - b.s);
   }
   // where along the lap a list of things begins, given as metres into one of the segments
   place(l) { const at = []; let a = 0; for (const g of this.segs || []) { at.push(a); a += g.L; } return (l || []).map(c => ({ ...c, s: c.s !== undefined ? c.s : this.wrap((at[c.seg] + c.at) * this.length / a) })); }

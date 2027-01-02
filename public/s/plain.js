@@ -1,0 +1,1 @@
+import{p as t,q as e,u as m}from"./c-KOBLMUXO.js";import"./c-P6NWYSI5.js";import"./c-DE5XHAAX.js";t("me").then(s=>{e.me=s.user}).catch(()=>{}).then(()=>m("site",/terms/.test(location.pathname)?"terms":"delete"));
